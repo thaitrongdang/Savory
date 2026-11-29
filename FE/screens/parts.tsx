@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { ArrowLeft, Clock } from 'lucide-react'
 import type { Recipe } from '@/lib/types'
 import { Badge, MoneyText } from '@/components/ui'
+import { Logo } from '@/components/Logo'
 import { useLang } from '@/state/LanguageContext'
 import { trRecipeTitle } from '@/lib/i18n/en'
 import { cn } from '@/lib/format'
@@ -27,24 +28,31 @@ export function AppHeader({
   className?: string
 }) {
   return (
-    <header className={cn('flex items-end justify-between gap-3 px-5 pt-4 pb-4', className)}>
-      <div className="min-w-0">
-        {onBack && (
+    <header className={cn('px-5 pt-3.5 pb-4', className)}>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        {onBack ? (
           <button
             type="button"
             onClick={onBack}
             aria-label={backLabel}
             title={backLabel}
-            className="mb-3 inline-flex h-10 items-center gap-1.5 rounded-full bg-white pr-4 pl-3 text-[13.5px] font-medium text-ink shadow-card transition-colors hover:bg-cream-deep"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white pr-3.5 pl-2.5 text-[13px] font-medium text-ink shadow-card transition-colors hover:bg-cream-deep"
           >
-            <ArrowLeft size={16} strokeWidth={1.9} />
+            <ArrowLeft size={15} strokeWidth={1.9} />
             <span>{backLabel}</span>
           </button>
+        ) : (
+          <Logo className="h-[22px] sm:h-[24px]" />
         )}
-        {eyebrow && <p className="text-[13px] text-muted">{eyebrow}</p>}
-        <h1 className="mt-0.5 text-[28px] leading-[1.16] font-semibold tracking-[-0.03em]">{title}</h1>
+        {onBack && <Logo className="h-[20px]" />}
       </div>
-      {right}
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          {eyebrow && <p className="text-[13px] text-muted">{eyebrow}</p>}
+          <h1 className="mt-0.5 text-[28px] leading-[1.16] font-semibold tracking-[-0.03em]">{title}</h1>
+        </div>
+        {right}
+      </div>
     </header>
   )
 }

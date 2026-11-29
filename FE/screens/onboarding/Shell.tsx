@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { Button } from '@/components/ui'
+import { Logo } from '@/components/Logo'
 import { useLang } from '@/state/LanguageContext'
 import { cn } from '@/lib/format'
 import { StickyCta, focusCls } from '../parts'
@@ -47,7 +48,10 @@ export function OnboardingShell({ step, title, subtitle, children, ctaLabel, onN
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <div className="flex items-center gap-3 px-5 pt-3">
+      <div className="flex items-center justify-center pt-3 pb-1">
+        <Logo className="h-[20px]" />
+      </div>
+      <div className="flex items-center gap-3 px-5 pt-2">
         <button
           type="button"
           onClick={onBack}

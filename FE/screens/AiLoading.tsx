@@ -1,8 +1,9 @@
 'use client'
 
-import { Check, Loader2, Sparkles } from 'lucide-react'
+import { Check, Loader2 } from 'lucide-react'
 import { AI_STEPS } from '@/data/mock'
 import { ProgressRing } from '@/components/ui'
+import { Logo } from '@/components/Logo'
 import { useLang } from '@/state/LanguageContext'
 import { cn } from '@/lib/format'
 
@@ -21,9 +22,13 @@ export function AiLoadingScreen({ done, steps = AI_STEPS, mealCount = 14 }: { do
     <div className="flex min-h-full flex-1 flex-col px-5 pt-10 pb-8">
       <div className="flex flex-col items-center text-center">
         <ProgressRing value={done / steps.length} size={132} stroke={8} color={finished ? '#15803D' : '#E84C2B'}>
-          <span className={cn('flex h-14 w-14 items-center justify-center rounded-full transition-colors duration-500', finished ? 'bg-herb-wash text-herb' : 'bg-terra-wash text-terra')}>
-            {finished ? <Check size={26} strokeWidth={2} className="animate-pop" /> : <Sparkles size={24} strokeWidth={1.6} className="animate-pulse" />}
-          </span>
+          {finished ? (
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-herb-wash text-herb transition-colors duration-500">
+              <Check size={26} strokeWidth={2} className="animate-pop" />
+            </span>
+          ) : (
+            <Logo markOnly className="h-12 w-12 animate-pulse rounded-[14px]" />
+          )}
         </ProgressRing>
         <h1 className="mt-6 text-[26px] leading-[1.16] font-semibold tracking-[-0.03em]">
           {finished ? t('Thực đơn đã sẵn sàng', 'Your meal plan is ready') : t('Savory AI đang lên thực đơn', 'Savory AI is building your plan')}
