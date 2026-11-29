@@ -8,6 +8,23 @@
 > - **Bảng màu Savory đã chốt (dùng chung cho màn Giỏ hàng, QR, Ví):** nền kem ấm `#FAF6F0`, thẻ trắng nổi `#FFFFFF`, chữ/nút đậm `#191A18`, CTA cam đất `#E84C2B`, tiết kiệm xanh `#15803D`.
 > - **Schema & API `profiles`:** bổ sung các trường `adults`, `kids`, `cuisines`, `cuisine_subregions`, `pantry_items`, `meals`, `days`, `keep_goal_simple`, `macro_targets`; bỏ giới hạn cứng trần số người (validate `household_size >= 1`, `weekly_budget_vnd >= 100000`). Bảng `recipes` thêm cột `source_name`.
 > - **Màn Giỏ hàng (`/workspace/cart`):** hiển thị **logo 4 siêu thị** (BHX, GO!, Co.op Online, WinMart) và **icon đường dẫn (`url`)** trên từng sản phẩm để người dùng bấm qua link sản phẩm thật của siêu thị kiểm chứng giá.
+>   → **Đã đổi (brief 29/11): chỉ còn 2 siêu thị Co.op (`coop`) và GO! (`go`)**, vì BHX và WinMart chặn lấy giá tự động.
+
+## Tiến độ (cập nhật 29/11 tối)
+
+**Supabase (project `savory`) — đã chạy:**
+- `001_init.sql`: đủ bảng mục 6.1, RLS, hàm `activate_plan`.
+- `002_store_prices.sql`: nạp qua SQL Editor theo 10 phần nhỏ (file gốc quá lớn cho SQL Editor). Bảng `store_prices` có 3.621 sp (Co.op 1.310, GO! 2.311), RLS chỉ đọc.
+  Hai migration này **chạy tay**, chưa ghi vào lịch sử migration của Supabase CLI. Nếu sau này dùng `npx supabase db push --remote`, chạy trước: `npx supabase migration repair --status applied 001 002 --remote`.
+- Tài khoản demo đã tạo bằng `scripts/seed-demo.ts` (2 người lớn + 1 trẻ, 600k/tuần, dị ứng tôm). Email/mật khẩu nằm trong `.env.local`, không commit.
+
+**API đã chạy thử với tài khoản demo trên Supabase thật:** `auth/demo`, `profile`, `plan/generate|current|swap`, `recipes/[id]`, `taste`, `cart/from-plan`. Tạo plan 2 lần trong tuần chỉ có 1 dòng `budget` 600k trong `wallet_ledger`.
+
+**Đang chờ:**
+- Đăng: seed `recipes` + `ingredients` (lúc đó `POST /api/ratings` và `scripts/seed-prices.ts` mới chạy thật được), `lib/ai/index.ts`.
+- Giỏ hàng với plan mẫu ra ~1,24 triệu so với ngân sách 600k: chi phí ước tính của plan phải khớp giá thật (việc của `generateWeeklyPlan()`).
+
+**Cần thống nhất với Khoa (ghép FE ↔ API):** xem mục "Ghép FE với API" ở PR của nhánh `dung/backend`.
 
 ## Phạm vi
 
@@ -35,30 +52,30 @@
 - [ ] Gửi nhóm: link repo, link Vercel, key Supabase (qua kênh riêng, không dán vào file).
 
 **Chiều**
-- [x] Migration `001_init.sql`: bật `vector`, tạo đủ bảng ở PROJECT.md mục 6.1, index, RLS (user chỉ đọc/ghi dữ liệu của mình; `recipes`, `ingredients`, `ingredient_prices` đọc công khai). — *code xong 29/11, chưa chạy trên Supabase*
+- [x] Migration `001_init.sql`: bật `vector`, tạo đủ bảng ở PROJECT.md mục 6.1, index, RLS (user chỉ đọc/ghi dữ liệu của mình; `recipes`, `ingredients`, `ingredient_prices` đọc công khai). — *xong, đã chạy thử trên Supabase 29/11*
 - [ ] Thêm hàm `match_recipes` do Đăng viết vào migration `002_rag.sql`.
 - [ ] Đăng ký SePay, liên kết tài khoản ngân hàng của đội, lấy API key, cấu hình webhook về `https://<app>.vercel.app/api/webhooks/sepay`.
-- [x] Bảng giá: kiểm tra `/mnt/project-files/momo-contest/prices/` (thread khác đang thu thập), viết `scripts/seed-prices.ts` nạp vào `ingredient_prices`. — *code xong 29/11, chưa chạy trên Supabase*
+- [x] Bảng giá: kiểm tra `/mnt/project-files/momo-contest/prices/` (thread khác đang thu thập), viết `scripts/seed-prices.ts` nạp vào `ingredient_prices`. — *script xong; `store_prices` đã nạp 3.621 sp; map sang `ingredient_prices` chờ Đăng seed `ingredients`*
 
 **Tối**
-- [x] `POST /api/profile`, `GET /api/profile` (validate zod theo `Profile`). — *code xong 29/11, chưa chạy trên Supabase*
-- [x] Tài khoản demo + route/nút đăng nhập nhanh cho landing. — *code xong 29/11, chưa chạy trên Supabase*
+- [x] `POST /api/profile`, `GET /api/profile` (validate zod theo `Profile`). — *xong, đã chạy thử trên Supabase 29/11*
+- [x] Tài khoản demo + route/nút đăng nhập nhanh cho landing. — *xong, đã chạy thử trên Supabase 29/11*
 
 ✅ **Mốc:** Khoa điền onboarding → bản ghi trong `profiles`, chạy trên link Vercel.
 
 ## Chủ nhật, 29/11 — Nối AI
 
 **Sáng**
-- [x] `POST /api/plan/generate`: lấy profile → gọi `generateWeeklyPlan()` của Đăng → lưu `meal_plans` (status `active`, các plan cũ chuyển `done`) → trả `WeeklyPlan`. `maxDuration` của route đặt 60 giây. — *code xong 29/11, chưa chạy trên Supabase*
-- [x] Tạo ghi `wallet_ledger` loại `budget` = ngân sách tuần khi plan được tạo. — *code xong 29/11, chưa chạy trên Supabase*
+- [x] `POST /api/plan/generate`: lấy profile → gọi `generateWeeklyPlan()` của Đăng → lưu `meal_plans` (status `active`, các plan cũ chuyển `done`) → trả `WeeklyPlan`. `maxDuration` của route đặt 60 giây. — *xong, đã chạy thử trên Supabase 29/11*
+- [x] Tạo ghi `wallet_ledger` loại `budget` = ngân sách tuần khi plan được tạo. — *xong, đã chạy thử trên Supabase 29/11*
 
 **Chiều**
-- [x] `GET /api/plan/current`, `POST /api/plan/swap`, `GET /api/recipes/[id]?servings=`. — *code xong 29/11, chưa chạy trên Supabase*
-- [x] Rate limit đơn giản cho route AI (vd 10 lần/giờ/người) để không cháy quota. — *code xong 29/11, chưa chạy trên Supabase*
+- [x] `GET /api/plan/current`, `POST /api/plan/swap`, `GET /api/recipes/[id]?servings=`. — *xong, đã chạy thử trên Supabase 29/11*
+- [x] Rate limit đơn giản cho route AI (vd 10 lần/giờ/người) để không cháy quota. — *xong, đã chạy thử trên Supabase 29/11*
 
 **Tối**
-- [x] `POST /api/ratings` (lưu rồi gọi `updateTasteProfile()`), `GET /api/taste`. — *code xong 29/11, chưa chạy trên Supabase*
-- [x] Bắt đầu `POST /api/cart/from-plan`: gom nguyên liệu 21 bữa → cộng dồn theo `ingredient_id` → quy ra số gói theo `pack_qty` → tính giá bằng `ingredient_prices` (chọn siêu thị rẻ nhất nếu không chỉ định). — *code xong 29/11, chưa chạy trên Supabase*
+- [x] `POST /api/ratings` (lưu rồi gọi `updateTasteProfile()`), `GET /api/taste`. — *xong; lưu đánh giá chờ Đăng seed `recipes` (món mẫu chưa có trong DB)*
+- [x] Bắt đầu `POST /api/cart/from-plan`: gom nguyên liệu 21 bữa → cộng dồn theo `ingredient_id` → quy ra số gói theo `pack_qty` → tính giá bằng `ingredient_prices` (chọn siêu thị rẻ nhất nếu không chỉ định). — *xong, đã chạy thử trên Supabase 29/11*
 
 ✅ **Mốc:** cùng Khoa + Đăng: nhập 600k → plan 7 ngày có công thức trên link Vercel.
 
