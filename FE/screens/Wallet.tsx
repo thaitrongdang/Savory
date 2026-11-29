@@ -12,6 +12,10 @@ interface Props {
   wallet: Wallet
   weekBudget: number
   spent: number
+  /** Phần còn lại theo sổ cái thật (đã trừ tiền chuyển tiết kiệm). Bỏ trống thì = ngân sách − đã chi. */
+  remaining?: number
+  /** Lỗi khi ghi sổ tiết kiệm (vd. vượt số còn lại). */
+  error?: string
   transfer: TransferState
   onRequestTransfer: () => void
   onConfirmTransfer: () => void
@@ -24,10 +28,10 @@ interface Props {
   focus?: string
 }
 
-export function WalletScreen({ wallet, weekBudget, spent, transfer, onRequestTransfer, onConfirmTransfer, onCancelTransfer, account, onLogout, onDeleteData, onEditProfile, onStartNewWeek, focus }: Props) {
+export function WalletScreen({ wallet, weekBudget, spent, remaining: remainingProp, error, transfer, onRequestTransfer, onConfirmTransfer, onCancelTransfer, account, onLogout, onDeleteData, onEditProfile, onStartNewWeek, focus }: Props) {
   const { t } = useLang()
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const remaining = Math.max(0, weekBudget - spent)
+  const remaining = remainingProp ?? Math.max(0, weekBudget - spent)
   const goalPct = Math.min(1, wallet.savingsBalance / wallet.goalAmount)
   const spentPct = Math.min(1, spent / Math.max(1, weekBudget))
 
@@ -169,6 +173,7 @@ export function WalletScreen({ wallet, weekBudget, spent, transfer, onRequestTra
               {t('Tuần này chưa có phần dư để chuyển.', 'No surplus remaining this week.')}
             </p>
           )}
+          {error ? <p className="mt-3 rounded-[14px] bg-alert-wash px-4 py-3 text-[13px] text-alert">{error}</p> : null}
         </Card>
 
         <div>

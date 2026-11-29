@@ -81,9 +81,13 @@ export const savoryApi = {
   buildCartFromPlan: (payload: { plan_id: string; store?: ApiStoreId }) =>
     request<ApiCart>('/api/cart/from-plan', { method: 'POST', body: JSON.stringify(payload) }),
 
-  createOrder: (payload: { plan_id: string; store: ApiStoreId; total_vnd?: number }) =>
+  /** Tạo đơn thật: tổng tiền tính lại ở server; `exclude_ingredient_ids` = món bỏ tick ở giỏ hàng. */
+  createOrder: (payload: { plan_id: string; store: 'coop' | 'go'; exclude_ingredient_ids?: string[] }) =>
     request<ApiOrderCreateResponse>('/api/orders', { method: 'POST', body: JSON.stringify(payload) }),
   getOrderStatus: (orderId: string) => request<ApiOrderStatusResponse>(`/api/orders/${encodeURIComponent(orderId)}`),
+  /** Nút "Giả lập thanh toán" (chỉ tài khoản demo). */
+  simulatePayment: (orderId: string) =>
+    request<ApiOrderStatusResponse>(`/api/orders/${encodeURIComponent(orderId)}/simulate-payment`, { method: 'POST' }),
 
   getWallet: () => request<ApiWallet>('/api/wallet'),
   transferSavings: (amount_vnd: number) =>
