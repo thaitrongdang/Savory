@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { SearchX, UtensilsCrossed } from 'lucide-react'
 import type { Profile } from '@/lib/types'
-import { recipes, stores } from '@/data/mock'
+import { findRecipe, recipes, stores } from '@/data/mock'
+import { listApiRecipes, registerApiRecipes } from '@/lib/api/recipeRegistry'
+import { savoryApi } from '@/lib/api/client'
+import { fromApiRecipe } from '@/lib/api/mappers'
 import { aiStepsFor } from '@/lib/planner'
 import { budgetError, draftCounts } from '@/lib/draft'
 import { useApp } from '@/state/AppStore'
@@ -260,7 +263,7 @@ export function RecipesPage() {
   return (
     <AppViewport bottom={<TabBar />}>
       <RecipesListScreen
-        recipes={recipes}
+        recipes={[...listApiRecipes().filter((r) => planIds.includes(r.id)), ...recipes]}
         query={query}
         onQuery={setQuery}
         filter={filter}
@@ -279,7 +282,34 @@ export function RecipeDetailPage() {
   const id = params?.id ?? ''
   const router = useRouter()
   const { servingsFor, setServings, taste, rate, saved, toggleSave, submitFeedback } = useApp()
-  const recipe = recipes.find((r) => r.id === id)
+  const [, setLoadedTick] = useState(0)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const recipe = findRecipe(id)
+  // Món thật trong DB (id UUID) mở bằng link trực tiếp: lấy từ API rồi đưa vào kho món.
+  useEffect(() => {
+    if (recipe || !id) return
+    let alive = true
+    savoryApi
+      .getRecipe(id)
+      .then((r) => {
+        registerApiRecipes([fromApiRecipe(r)])
+        if (alive) setLoadedTick((n) => n + 1)
+      })
+      .catch(() => {
+        if (alive) setLoadFailed(true)
+      })
+    return () => {
+      alive = false
+    }
+  }, [id, recipe])
+  if (!recipe && !loadFailed) {
+    return (
+      <AppViewport bottom={<TabBar />}>
+        <AppHeader title="Công thức" />
+        <div className="px-5 py-10 text-center text-sm text-[#191A18]/60">Đang tải công thức…</div>
+      </AppViewport>
+    )
+  }
   if (!recipe) {
     return (
       <AppViewport bottom={<TabBar />}>

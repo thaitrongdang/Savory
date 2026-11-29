@@ -1,6 +1,6 @@
-import type { CookTime, CuisineId, DietId, Goal, MealSlot, PlanMeal, Profile, WeeklyPlan } from '@/lib/types'
+import type { CookTime, CuisineId, DietId, Goal, MealSlot, PlanMeal, Profile, Recipe, WeeklyPlan } from '@/lib/types'
 import { portionsOf } from '@/lib/planner'
-import type { ApiPlanMeal, ApiProfile, ApiWeeklyPlan } from './contracts'
+import type { ApiPlanMeal, ApiProfile, ApiRecipe, ApiWeeklyPlan } from './contracts'
 
 const DIET_TO_API: Record<DietId, ApiProfile['diet']> = {
   binh_thuong: 'none',
@@ -183,5 +183,74 @@ export function fromApiWeeklyPlan(api: ApiWeeklyPlan, fallbackPortions = 2): Wee
     portionsPerMeal: api.meals[0]?.servings ?? fallbackPortions,
     summary: api.summary,
     meals,
+  }
+}
+
+/** Các trường thêm mà AI của Đăng trả kèm `GET /api/recipes/[id]` (ngoài contract tối thiểu). */
+type ApiRecipeExtra = ApiRecipe & {
+  meal_type?: ApiPlanMeal['meal'][]
+  diet_tags?: string[]
+  allergens?: string[]
+  equipment?: string[]
+  cuisine?: string
+  cuisine_subregion?: string | null
+  est_cost_per_serving_vnd?: number
+}
+
+const SPICE_HINT = /(muối|đường|tiêu|nước mắm|dầu|hạt nêm|bột ngọt|xì dầu|nước tương|tỏi|hành|gừng|sả|ớt|rau thơm|giấm|chanh)/i
+const API_TO_CUISINE: Record<string, CuisineId> = { viet_nam: 'viet', a_dong: 'a_dong', au_my: 'au_my' }
+const EQUIP_LABEL: Record<string, string> = {
+  stove: 'Bếp gas / bếp từ',
+  rice_cooker: 'Nồi cơm điện',
+  air_fryer: 'Nồi chiên không dầu',
+  nonstick_pan: 'Chảo chống dính',
+  microwave: 'Lò vi sóng',
+  oven: 'Lò nướng',
+  blender: 'Máy xay',
+  pressure_cooker: 'Nồi áp suất',
+  electric_pot: 'Nồi lẩu điện',
+  steamer: 'Xửng hấp',
+}
+
+/** Món từ API (DB, id UUID) → kiểu `Recipe` mà các màn FE đang dùng. */
+export function fromApiRecipe(api: ApiRecipe, opts: { costPerServing?: number; fallbackImage?: string } = {}): Recipe {
+  const r = api as ApiRecipeExtra
+  const equipKey = r.equipment?.[0] ?? 'stove'
+  const diets = (r.diet_tags ?? [])
+    .map((d) => API_TO_DIET[d as ApiProfile['diet']])
+    .filter((d): d is DietId => !!d)
+  return {
+    id: r.id,
+    title: r.name,
+    image: r.image_url || opts.fallbackImage || '',
+    cookMinutes: r.cook_time_min,
+    baseServings: r.base_servings,
+    kcalPerServing: Math.round(r.macros?.kcal ?? 0),
+    proteinG: Math.round(r.macros?.protein_g ?? 0),
+    carbsG: Math.round(r.macros?.carb_g ?? 0),
+    fatG: Math.round(r.macros?.fat_g ?? 0),
+    costPerServing: opts.costPerServing ?? r.est_cost_per_serving_vnd ?? 0,
+    tags: [...(r.cook_time_min <= 30 ? ['Dưới 30 phút'] : []), ...(r.cuisine_subregion ? [r.cuisine_subregion] : [])],
+    equipment: EQUIP_LABEL[equipKey] ?? equipKey,
+    equipmentId: API_TO_EQUIP[equipKey] ?? 'bep',
+    slots: (r.meal_type ?? ['lunch', 'dinner']).map((m) => API_TO_SLOT[m]).filter(Boolean),
+    cuisine: API_TO_CUISINE[r.cuisine ?? ''] ?? 'viet',
+    sub: r.cuisine_subregion ?? '',
+    allergens: r.allergens ?? [],
+    dislikeTags: [],
+    diets: diets.length ? diets : ['binh_thuong'],
+    pantryUses: [],
+    ingredients: r.ingredients.map((i) => ({
+      name: i.name,
+      group: SPICE_HINT.test(i.name) ? 'Gia vị & rau thơm' : 'Nguyên liệu chính',
+      amount: i.qty,
+      unit: i.unit,
+    })),
+    steps: r.steps.map((s) => ({ text: s.text, minutes: s.minutes ?? 0 })),
+    avgRating: 0,
+    ratingCount: 0,
+    source: r.source === 'web' ? 'web' : 'catalog',
+    sourceName: r.source_name ?? 'Savory',
+    sourceUrl: r.source_url ?? '',
   }
 }

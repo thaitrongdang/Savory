@@ -1,4 +1,5 @@
 import type { Cart, CartItem, CuisineId, DietId, Profile, Recipe, Store, StoreId, TasteProfile, Wallet } from '@/lib/types'
+import { getApiRecipe } from '@/lib/api/recipeRegistry'
 
 const ga = '/assets/food/ga.jpg'
 const comnha = '/assets/food/comnha.jpg'
@@ -553,7 +554,9 @@ export const recipes: Recipe[] = [
   },
 ]
 
-export const recipeById = (id: string) => recipes.find((r) => r.id === id) ?? recipes[0]
+/** Tìm món: kho món từ API (id UUID trong DB) trước, rồi 12 món mẫu. Không có → undefined. */
+export const findRecipe = (id: string): Recipe | undefined => getApiRecipe(id) ?? recipes.find((r) => r.id === id)
+export const recipeById = (id: string) => findRecipe(id) ?? recipes[0]
 export const stores: Store[] = [
   { id: 'bhx', name: 'Bách Hoá Xanh', short: 'BHX', tint: '#15803D', searchUrl: 'https://www.bachhoaxanh.com/tim-kiem?key={q}' },
   { id: 'go', name: 'GO!', short: 'GO!', tint: '#DC2626', searchUrl: 'https://www.google.com/search?q=site%3Ago-vietnam.vn+{q}' },
