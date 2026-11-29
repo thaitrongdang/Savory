@@ -1,0 +1,153 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', Inter, 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+
+  --color-cream: #faf6f0;
+  --color-cream-deep: #f3ece2;
+  --color-ink: #191a18;
+  --color-slate-deep: #161a1d;
+  --color-muted: #6c6a64;
+  --color-hairline: rgba(25, 26, 24, 0.08);
+
+  --color-terra: #e84c2b;
+  --color-terra-dark: #c93d1f;
+  --color-terra-wash: #fff1ed;
+  --color-herb: #15803d;
+  --color-herb-wash: #dcfce7;
+  --color-info: #1d4ed8;
+  --color-info-wash: #dbeafe;
+  --color-alert: #dc2626;
+  --color-alert-wash: #fef2f2;
+  --color-amber: #b45309;
+  --color-amber-wash: #fef3c7;
+  --color-gold: #f5b100;
+
+  --shadow-card: 0 2px 12px rgba(25, 26, 24, 0.05), 0 0 0 1px rgba(25, 26, 24, 0.04);
+  --shadow-float: 0 18px 48px -12px rgba(25, 26, 24, 0.22), 0 0 0 1px rgba(25, 26, 24, 0.04);
+  --shadow-image: 0 0 16px -8px rgba(0, 0, 0, 0.25);
+
+  --animate-fade-up: fade-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-fade-in: fade-in 0.4s ease both;
+  --animate-sheet-up: sheet-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pop: pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+  @keyframes pop {
+    from {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--color-terra-wash);
+    color: var(--color-terra-dark);
+  }
+}
+
+@utility display-tight {
+  letter-spacing: -0.03em;
+  line-height: 1.14;
+  font-weight: 600;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.demo-focus,
+.guide-focus {
+  position: relative;
+}
+.demo-focus::after,
+.guide-focus::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 2px solid rgba(232, 76, 43, 0.6);
+  animation: demo-tap 1.2s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes demo-tap {
+  0% {
+    opacity: 1;
+    transform: scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes live-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.live-dot {
+  animation: live-dot 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

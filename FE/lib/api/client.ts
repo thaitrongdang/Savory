@@ -1,0 +1,77 @@
+import type {
+  ApiCart,
+  ApiErrorBody,
+  ApiOrderCreateResponse,
+  ApiOrderStatusResponse,
+  ApiProfile,
+  ApiRecipe,
+  ApiStoreId,
+  ApiTasteProfile,
+  ApiWallet,
+  ApiWeeklyPlan,
+} from './contracts'
+
+export class SavoryApiError extends Error {
+  code: string
+  status: number
+  constructor(status: number, code: string, message: string) {
+    super(message)
+    this.status = status
+    this.code = code
+  }
+}
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(init?.headers ?? {}),
+    },
+  })
+  const data = (await res.json().catch(() => ({}))) as T & Partial<ApiErrorBody>
+  if (!res.ok) {
+    const err = data.error
+    throw new SavoryApiError(
+      res.status,
+      err?.code ?? 'API_ERROR',
+      err?.message ?? 'Không thể kết nối tới máy chủ Savory. Vui lòng thử lại.',
+    )
+  }
+  return data
+}
+
+/**
+ * Typed frontend API client matching `Triển Khai/PROJECT.md` §6.3.
+ * Works out-of-the-box with our Next.js `/api/*` handlers now, and automatically
+ * switches to real Supabase + RAG AI + SePay when Đăng & Dũng plug in their logic.
+ */
+export const savoryApi = {
+  getProfile: () => request<ApiProfile | null>('/api/profile'),
+  saveProfile: (profile: ApiProfile) =>
+    request<{ ok: true }>('/api/profile', { method: 'POST', body: JSON.stringify(profile) }),
+
+  getCurrentPlan: () => request<ApiWeeklyPlan | null>('/api/plan/current'),
+  generatePlan: (payload: { budget_vnd?: number; profile?: ApiProfile }) =>
+    request<ApiWeeklyPlan>('/api/plan/generate', { method: 'POST', body: JSON.stringify(payload) }),
+  swapMeal: (payload: { plan_id: string; day: number; meal: 'breakfast' | 'lunch' | 'dinner'; profile?: ApiProfile }) =>
+    request<ApiWeeklyPlan>('/api/plan/swap', { method: 'POST', body: JSON.stringify(payload) }),
+
+  getRecipe: (id: string, servings?: number) =>
+    request<ApiRecipe>(`/api/recipes/${encodeURIComponent(id)}${servings ? `?servings=${servings}` : ''}`),
+
+  submitRating: (payload: { recipe_id: string; stars: number; comment?: string; reasons?: string[] }) =>
+    request<{ ok: true }>('/api/ratings', { method: 'POST', body: JSON.stringify(payload) }),
+  getTasteProfile: () => request<ApiTasteProfile>('/api/taste'),
+
+  buildCartFromPlan: (payload: { plan_id: string; store?: ApiStoreId }) =>
+    request<ApiCart>('/api/cart/from-plan', { method: 'POST', body: JSON.stringify(payload) }),
+
+  createOrder: (payload: { plan_id: string; store: ApiStoreId; total_vnd?: number }) =>
+    request<ApiOrderCreateResponse>('/api/orders', { method: 'POST', body: JSON.stringify(payload) }),
+  getOrderStatus: (orderId: string) => request<ApiOrderStatusResponse>(`/api/orders/${encodeURIComponent(orderId)}`),
+
+  getWallet: () => request<ApiWallet>('/api/wallet'),
+  transferSavings: (amount_vnd: number) =>
+    request<ApiWallet>('/api/savings/transfer', { method: 'POST', body: JSON.stringify({ amount_vnd }) }),
+}
