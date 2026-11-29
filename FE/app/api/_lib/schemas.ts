@@ -78,3 +78,10 @@ export const CartFromPlanSchema = z.object({
 export const SavingsTransferSchema = z.object({
   amount_vnd: z.number().int('Số tiền phải là số nguyên').min(1000, 'Số tiền chuyển tối thiểu 1.000đ'),
 });
+
+export const CreateOrderSchema = z.object({
+  plan_id: z.string().uuid(),
+  store: z.enum(['coop', 'go'], { message: 'Chỉ hỗ trợ Co.op hoặc GO!' }),
+  // Món người dùng bỏ tick ở màn giỏ hàng (món đã có ở nhà bị bỏ sẵn).
+  exclude_ingredient_ids: z.array(z.string()).max(200).optional(),
+});
