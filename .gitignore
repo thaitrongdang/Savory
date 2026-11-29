@@ -69,3 +69,5 @@ venv/
 docs/prices/*.json
 docs/prices/*.csv
 scripts/out/
+docs/prices/sql-editor/
+supabase/.temp/
