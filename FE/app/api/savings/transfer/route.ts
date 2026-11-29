@@ -1,31 +1,37 @@
-import { NextResponse } from 'next/server'
-import { getServerState } from '@/lib/api/serverStore'
+import { createAdminClient } from '@/lib/supabase/admin';
+import { InsufficientRemainingError, getWallet, transferToSavings, walletWeekStart } from '@/lib/wallet/ledger';
+import { requireUser } from '../../_lib/auth';
+import { ApiError, handle, json, readJson } from '../../_lib/http';
+import { enforceRateLimit } from '../../_lib/rate-limit';
+import { SavingsTransferSchema } from '../../_lib/schemas';
+import { currentWeekStart } from '../../_lib/week';
 
-export async function POST(req: Request) {
+const vnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
+
+/**
+ * POST /api/savings/transfer { amount_vnd } → Wallet (đã cập nhật)
+ * Chỉ khi amount_vnd ≤ remaining_vnd. Ghi wallet_ledger (to_savings, âm) + savings_ledger (dương)
+ * trong một giao dịch (hàm SQL transfer_to_savings, migration 004).
+ */
+export const POST = handle(async (req: Request) => {
+  const { supabase, user } = await requireUser();
+  const { amount_vnd } = SavingsTransferSchema.parse(await readJson(req));
+  await enforceRateLimit(user.id, 'savings', { limit: 30 });
+
+  const week = await walletWeekStart(supabase, user.id, currentWeekStart());
   try {
-    const body = (await req.json()) as { amount_vnd?: number }
-    const amount = Number(body.amount_vnd ?? 0)
-    const state = getServerState()
-
-    if (!Number.isFinite(amount) || amount <= 0 || amount > state.wallet.remaining_vnd) {
-      return NextResponse.json(
-        {
-          error: {
-            code: 'INVALID_TRANSFER_AMOUNT',
-            message: 'Số tiền chuyển tiết kiệm phải lớn hơn 0 và không vượt quá khoản dư tuần.',
-          },
-        },
-        { status: 400 },
-      )
+    await transferToSavings(createAdminClient(), user.id, week, amount_vnd);
+  } catch (err) {
+    if (err instanceof InsufficientRemainingError) {
+      throw new ApiError(
+        400,
+        'INSUFFICIENT_REMAINING',
+        err.remaining > 0
+          ? `Số tiền vượt quá phần còn lại của tuần (${vnd(err.remaining)}).`
+          : 'Tuần này không còn tiền dư để chuyển vào tiết kiệm.',
+      );
     }
-
-    state.wallet.remaining_vnd -= amount
-    state.wallet.savings_total_vnd += amount
-    return NextResponse.json(state.wallet)
-  } catch {
-    return NextResponse.json(
-      { error: { code: 'TRANSFER_FAILED', message: 'Không thể ghi nhận chuyển tiền tiết kiệm.' } },
-      { status: 500 },
-    )
+    throw err;
   }
-}
+  return json(await getWallet(supabase, user.id, week));
+});
