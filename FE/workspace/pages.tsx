@@ -243,6 +243,7 @@ export function PlanPage() {
           onOpenRecipe={(id) => router.push(`/workspace/recipe/${id}`)}
           ratings={app.taste.ratings}
           traits={app.taste.traits}
+          tasteProfile={app.taste}
           onRate={app.rate}
           onSwap={app.swap}
           onCreateCart={() => router.push('/workspace/cart')}
@@ -263,7 +264,7 @@ export function RecipesPage() {
   return (
     <AppViewport bottom={<TabBar />}>
       <RecipesListScreen
-        recipes={[...listApiRecipes().filter((r) => planIds.includes(r.id)), ...recipes]}
+        recipes={[...listApiRecipes().filter((r) => planIds.includes(r.id) || saved.includes(r.id)), ...recipes]}
         query={query}
         onQuery={setQuery}
         filter={filter}

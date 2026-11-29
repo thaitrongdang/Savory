@@ -34,6 +34,8 @@ const CATEGORY_EN: Record<string, string> = {
   'Rau củ': 'Vegetables',
   'Đồ khô & gia vị': 'Pantry & Seasoning',
   'Trái cây & sữa': 'Fruit & Dairy',
+  'Nguyên liệu chính': 'Main Ingredients',
+  'Gia vị & rau thơm': 'Aromatics & Seasonings',
 }
 
 export const DAY_SHORT_EN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']

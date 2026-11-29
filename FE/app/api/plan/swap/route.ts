@@ -12,7 +12,7 @@ export const maxDuration = 60;
 /** POST /api/plan/swap { plan_id, day, meal } → WeeklyPlan (đổi 1 món, giữ ngân sách) */
 export const POST = handle(async (req: Request) => {
   const { supabase, user } = await requireUser();
-  const { plan_id, day, meal } = SwapSchema.parse(await readJson(req));
+  const { plan_id, day, meal, locale } = SwapSchema.parse(await readJson(req));
   await enforceRateLimit(user.id, 'ai_swap', { limit: isDemoUser(user.email) ? 100 : 20 });
 
   const [plan, profile] = await Promise.all([
@@ -23,7 +23,7 @@ export const POST = handle(async (req: Request) => {
 
   let next;
   try {
-    next = await swapMeal(plan, day, meal, profile);
+    next = await swapMeal(plan, day, meal, profile, locale);
   } catch (err) {
     console.error('[plan/swap] AI lỗi', err);
     throw new ApiError(502, 'AI_FAILED', 'Chưa đổi được món. Vui lòng thử lại.');
