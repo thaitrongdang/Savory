@@ -1,0 +1,106 @@
+'use client'
+
+import type { ReactNode } from 'react'
+import { ArrowLeft, Clock } from 'lucide-react'
+import type { Recipe } from '@/lib/types'
+import { Badge, MoneyText } from '@/components/ui'
+import { useLang } from '@/state/LanguageContext'
+import { trRecipeTitle } from '@/lib/i18n/en'
+import { cn } from '@/lib/format'
+
+export const focusCls = (focus: string | undefined, key: string) => (focus === key ? 'demo-focus' : '')
+
+export function AppHeader({
+  eyebrow,
+  title,
+  right,
+  onBack,
+  backLabel = 'Quay lại',
+  className,
+}: {
+  eyebrow?: ReactNode
+  title: ReactNode
+  right?: ReactNode
+  /** Renders a circular ArrowLeft button above the title. */
+  onBack?: () => void
+  backLabel?: string
+  className?: string
+}) {
+  return (
+    <header className={cn('flex items-end justify-between gap-3 px-5 pt-4 pb-4', className)}>
+      <div className="min-w-0">
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label={backLabel}
+            title={backLabel}
+            className="mb-3 inline-flex h-10 items-center gap-1.5 rounded-full bg-white pr-4 pl-3 text-[13.5px] font-medium text-ink shadow-card transition-colors hover:bg-cream-deep"
+          >
+            <ArrowLeft size={16} strokeWidth={1.9} />
+            <span>{backLabel}</span>
+          </button>
+        )}
+        {eyebrow && <p className="text-[13px] text-muted">{eyebrow}</p>}
+        <h1 className="mt-0.5 text-[28px] leading-[1.16] font-semibold tracking-[-0.03em]">{title}</h1>
+      </div>
+      {right}
+    </header>
+  )
+}
+
+export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
+  return (
+    <div className="mb-3 flex items-center justify-between">
+      <h2 className="text-[17px] font-semibold tracking-[-0.02em]">{children}</h2>
+      {aside}
+    </div>
+  )
+}
+
+/** Full-bleed 16:10 food photo card with a dark bottom scrim. */
+export function MealCard({
+  recipe,
+  label,
+  cost,
+  onClick,
+  className,
+}: {
+  recipe: Recipe
+  label?: string
+  cost: number
+  onClick?: () => void
+  className?: string
+}) {
+  const { lang, t } = useLang()
+  const title = trRecipeTitle(recipe.id, recipe.title, lang)
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn('group relative block aspect-[16/10] w-full overflow-hidden rounded-[22px] text-left shadow-card', className)}
+    >
+      <img src={recipe.image} alt={title} className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+      {label && (
+        <Badge tone="white" className="absolute top-3 left-3">
+          {label}
+        </Badge>
+      )}
+      <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+        <p className="text-[18px] leading-[1.18] font-semibold tracking-[-0.02em]">{title}</p>
+        <div className="mt-1.5 flex items-center gap-3 text-[13px] text-white/85">
+          <span className="inline-flex items-center gap-1">
+            <Clock size={13} strokeWidth={1.8} /> {recipe.cookMinutes} {t('phút', 'min')}
+          </span>
+          <span className="h-1 w-1 rounded-full bg-white/50" />
+          <MoneyText value={cost} />
+        </div>
+      </div>
+    </button>
+  )
+}
+
+export function StickyCta({ children }: { children: ReactNode }) {
+  return <div className="sticky bottom-0 z-10 mt-auto bg-gradient-to-t from-cream via-cream/95 to-cream/0 px-5 pt-6 pb-5">{children}</div>
+}

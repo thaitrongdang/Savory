@@ -1,0 +1,132 @@
+/**
+ * Shared Backend & RAG AI API contracts — aligned 1:1 with `Triển Khai/PROJECT.md` §6.2 & §6.3.
+ * Khoa (FE), Đăng (AI RAG), and Dũng (BE/Supabase/SePay) share these exact snake_case wire shapes.
+ */
+
+export type ApiMacroTargets = {
+  kcal_per_day: number
+  protein_g: number
+  carb_g: number
+  fat_g: number
+}
+
+export type ApiProfile = {
+  household_size: number
+  adults?: number
+  kids?: number
+  diet:
+    | 'none'
+    | 'eat_clean'
+    | 'high_protein'
+    | 'vegetarian'
+    | 'vegan'
+    | 'keto'
+    | 'low_carb'
+    | 'mediterranean'
+    | 'low_sugar'
+  cuisines?: string[]
+  cuisine_subregions?: string[]
+  allergies: string[]
+  dislikes: string[]
+  pantry_items?: string[]
+  meals?: ('breakfast' | 'lunch' | 'dinner')[]
+  days?: (1 | 2 | 3 | 4 | 5 | 6 | 7)[]
+  equipment: string[]
+  cook_time_max_min: number
+  weekly_budget_vnd: number
+  goal: 'maintain' | 'lose' | 'gain'
+  keep_goal_simple?: boolean
+  macro_targets?: ApiMacroTargets | null
+}
+
+export type ApiPlanMeal = {
+  day: 1 | 2 | 3 | 4 | 5 | 6 | 7
+  meal: 'breakfast' | 'lunch' | 'dinner'
+  recipe_id: string
+  recipe_name: string
+  servings: number
+  est_cost_vnd: number
+  kcal_per_serving: number
+  reason: string
+}
+
+export type ApiWeeklyPlan = {
+  plan_id: string
+  week_start: string
+  budget_vnd: number
+  est_cost_vnd: number
+  meals: ApiPlanMeal[]
+  summary: string
+}
+
+export type ApiRecipe = {
+  id: string
+  name: string
+  image_url?: string
+  cook_time_min: number
+  base_servings: number
+  ingredients: { name: string; qty: number; unit: string }[]
+  steps: { n: number; text: string; minutes?: number }[]
+  macros: { kcal: number; protein_g: number; carb_g: number; fat_g: number }
+  source: 'seed' | 'web'
+  source_name?: string
+  source_url?: string
+}
+
+export type ApiStoreId = 'bhx' | 'winmart' | 'go' | 'coop'
+
+export type ApiCartItem = {
+  ingredient_id: string
+  name: string
+  need_qty: number
+  need_unit: string
+  product_name: string
+  pack_qty: number
+  pack_unit: string
+  packs: number
+  unit_price_vnd: number
+  line_total_vnd: number
+  store: ApiStoreId
+  url?: string
+}
+
+export type ApiCart = {
+  plan_id: string
+  store: ApiStoreId
+  items: ApiCartItem[]
+  total_vnd: number
+}
+
+export type ApiOrderCreateResponse = {
+  order_id: string
+  total_vnd: number
+  pay_code: string
+  qr_url: string
+}
+
+export type ApiOrderStatusResponse = {
+  order_id: string
+  status: 'pending' | 'paid' | 'delivering' | 'delivered'
+  paid_at?: string
+}
+
+export type ApiWallet = {
+  week_start: string
+  budget_vnd: number
+  spent_vnd: number
+  remaining_vnd: number
+  savings_total_vnd: number
+}
+
+export type ApiTasteProfile = {
+  summary: string
+  liked_tags: string[]
+  disliked_tags: string[]
+}
+
+export type ApiErrorBody = {
+  error: {
+    code: string
+    message: string
+  }
+}
