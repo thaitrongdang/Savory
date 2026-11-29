@@ -5,6 +5,7 @@ import type {
   ApiOrderStatusResponse,
   ApiProfile,
   ApiRecipe,
+  ApiSessionUser,
   ApiStoreId,
   ApiTasteProfile,
   ApiWallet,
@@ -49,6 +50,13 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 export const savoryApi = {
   /** Đăng nhập tài khoản demo phía server (Supabase, ghi cookie phiên). */
   loginDemo: () => request<{ ok: true; user_id: string }>('/api/auth/demo', { method: 'POST' }),
+  /** Tài khoản thật (Supabase Auth): mỗi người một user_id, dữ liệu tách riêng. */
+  register: (payload: { full_name: string; email: string; password: string; remember: boolean }) =>
+    request<{ user: ApiSessionUser }>('/api/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
+  login: (payload: { email: string; password: string; remember: boolean }) =>
+    request<{ user: ApiSessionUser }>('/api/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
+  logout: () => request<{ ok: true }>('/api/auth/logout', { method: 'POST' }),
+  me: () => request<{ user: ApiSessionUser | null }>('/api/auth/me'),
 
   getProfile: () => request<ApiProfile | null>('/api/profile'),
   saveProfile: (profile: ApiProfile) =>

@@ -247,7 +247,7 @@ export function PaymentScreen({ order, store, remainingSec, deliveryStage, onBac
                 focusCls(focus, 'simulate'),
               )}
             >
-              <Zap size={16} strokeWidth={1.8} className="text-terra" /> {t('Giả lập thanh toán thành công (tài khoản Demo)', 'Simulate Payment Success (Demo)')}
+              <Zap size={16} strokeWidth={1.8} className="text-terra" /> {t('Giả lập thanh toán thành công', 'Simulate Payment Success')}
             </button>
           </>
         )}
