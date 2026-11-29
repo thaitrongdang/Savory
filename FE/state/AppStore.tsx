@@ -2,13 +2,31 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Cart, Order, Profile, StoreId, TasteProfile, Wallet, WeeklyPlan } from '@/lib/types'
-import { FEEDBACK_REASONS, cartItems, defaultProfile, defaultTaste, defaultWallet, recipeById, storeTotal, stores } from '@/data/mock'
+import { FEEDBACK_REASONS, cartItems, defaultProfile, defaultTaste, defaultWallet, findRecipe, recipeById, storeTotal, stores } from '@/data/mock'
 import { buildDemoPlan, generatePlan, portionsOf, swapMeal } from '@/lib/planner'
 import { defaultDraft, draftFromProfile, profileFromDraft, type OnboardingDraft } from '@/lib/draft'
 import { savoryApi } from '@/lib/api/client'
-import { fromApiWeeklyPlan, toApiProfile } from '@/lib/api/mappers'
+import { fromApiRecipe, fromApiWeeklyPlan, toApiProfile } from '@/lib/api/mappers'
+import { registerApiRecipes } from '@/lib/api/recipeRegistry'
+import type { ApiWeeklyPlan } from '@/lib/api/contracts'
 
 const USE_API = process.env.NEXT_PUBLIC_USE_API !== 'false'
+
+/** Lấy chi tiết các món trong plan từ API (món thật trong DB) và đưa vào kho món của FE. */
+async function loadPlanRecipes(plan: ApiWeeklyPlan) {
+  const firstMeal = new Map<string, ApiWeeklyPlan['meals'][number]>()
+  for (const m of plan.meals) if (!firstMeal.has(m.recipe_id)) firstMeal.set(m.recipe_id, m)
+  const missing = [...firstMeal.values()].filter((m) => !findRecipe(m.recipe_id))
+  const loaded = await Promise.all(
+    missing.map((m) =>
+      savoryApi
+        .getRecipe(m.recipe_id)
+        .then((r) => fromApiRecipe(r, { costPerServing: Math.round(m.est_cost_vnd / Math.max(1, m.servings)) }))
+        .catch(() => null),
+    ),
+  )
+  registerApiRecipes(loaded.filter((r): r is NonNullable<typeof r> => r !== null))
+}
 
 interface Account {
   email: string
@@ -302,6 +320,11 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       if (USE_API) {
         void savoryApi
           .generatePlan({ budget_vnd: profile.weeklyBudget, profile: toApiProfile(profile) })
+          .then(async (apiPlan) => {
+            // Món thật trong DB (id UUID) chưa có trong 12 món mẫu: lấy chi tiết để các màn hiển thị đúng.
+            await loadPlanRecipes(apiPlan)
+            return apiPlan
+          })
           .then((apiPlan) => {
             patchAccount({ plan: fromApiWeeklyPlan(apiPlan, portionsOf(profile)) })
             setSelectedDay(firstCookDay(profile))
