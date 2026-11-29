@@ -87,6 +87,10 @@ async function main() {
     console.log('--dry-run: không ghi DB.');
     return;
   }
+  // Xoá sạch các dòng mapping cũ từng bị khớp nhầm (hiện điểm < 2.5) trước khi nạp bộ chuẩn mới
+  const { error: delErr } = await admin.from('ingredient_prices').delete().in('store', ['coop', 'go']);
+  if (delErr) throw delErr;
+
   for (let i = 0; i < upserts.length; i += 500) {
     const { error } = await admin
       .from('ingredient_prices')

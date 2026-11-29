@@ -5,6 +5,7 @@ import {
   type BaseUnit,
   type StorePriceRow,
   estimateCost,
+  estimateUnitPrice,
   loadStorePrices,
   matchProduct,
   normalizeName,
@@ -174,27 +175,22 @@ function getCachedProductMatch(
   store: Store,
   unit: BaseUnit,
   storeRows: StorePriceRow[],
+  needQty?: number,
 ): MatchedProductResult {
   let map = productMatchMemo.get(storeRows);
   if (!map) {
     map = new Map();
     productMatchMemo.set(storeRows, map);
   }
-  const cacheKey = `${nameVi}|${store}|${unit}`;
+  const qtyKey = needQty === undefined ? '' : `|${Math.round(needQty * 10)}`;
+  const cacheKey = `${nameVi}|${store}|${unit}${qtyKey}`;
   if (map.has(cacheKey)) {
     return map.get(cacheKey)!;
   }
-  // Khớp 4 tham số giống hệt scripts/seed-prices.ts để đồng nhất 100% với bảng ingredient_prices!
-  const matched = matchProduct(nameVi, store, unit, storeRows);
+  const matched = matchProduct(nameVi, store, unit, storeRows, needQty);
   map.set(cacheKey, matched);
   return matched;
 }
-
-const DEFAULT_FALLBACK_PRICE_PER_UNIT: Record<BaseUnit, number> = {
-  g: 120,
-  ml: 60,
-  'cái': 4000,
-};
 
 function getCachedEstimateCost(
   qty: number,
@@ -211,24 +207,8 @@ function getCachedEstimateCost(
   const key = `${category ?? ''}|${store ?? ''}|${unit}`;
   let perUnit = map.get(key);
   if (perUnit === undefined) {
-    // Khớp chính xác 100% từng phép toán trung vị trong estimateCost() của lib/payments/prices.ts
-    perUnit = DEFAULT_FALLBACK_PRICE_PER_UNIT[unit];
-    if (category) {
-      const samples = storeRows
-        .filter(
-          (r) =>
-            r.category === category &&
-            (!store || r.store === store) &&
-            r.price_per_unit != null &&
-            r.unit != null &&
-            toBaseUnit(1, r.unit).unit === unit,
-        )
-        .map((r) => Number(r.price_per_unit) / toBaseUnit(1, r.unit).qty)
-        .sort((a, b) => a - b);
-      if (samples.length) {
-        perUnit = samples[Math.floor(samples.length / 2)];
-      }
-    }
+    // Gọi trực tiếp hàm chuẩn từ lib/payments/prices.ts để khớp toán học 100% (0đ sai số)
+    perUnit = estimateUnitPrice(unit, storeRows, { category, store });
     map.set(key, perUnit);
   }
   return Math.max(1000, Math.ceil((qty * perUnit) / 1000) * 1000);
@@ -392,7 +372,13 @@ export function consolidateWeeklyBasket(
     const displayName = locale === 'en' ? n.nameEn : n.nameVi;
 
     for (const store of STORES) {
-      const match = getCachedProductMatch(n.nameVi, store, n.unit, storeRows);
+      const seededMatch = getCachedProductMatch(n.nameVi, store, n.unit, storeRows);
+      // Đồng bộ 100% với lib/payments/cart.ts: nếu bảng ingredient_prices không có (score < 2.5),
+      // cart.ts gọi tiếp matchProduct(..., n.qty) có truyền khối lượng cần mua!
+      const match =
+        seededMatch && seededMatch.score >= 2.5
+          ? seededMatch
+          : getCachedProductMatch(n.nameVi, store, n.unit, storeRows, n.qty);
       const baseItem = {
         ingredient_id: n.ingredientId,
         name: displayName,
