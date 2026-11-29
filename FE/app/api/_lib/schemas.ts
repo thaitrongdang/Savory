@@ -74,3 +74,7 @@ export const CartFromPlanSchema = z.object({
   plan_id: z.string().uuid(),
   store: z.enum(['coop', 'go']).optional(),
 });
+
+export const SavingsTransferSchema = z.object({
+  amount_vnd: z.number().int('Số tiền phải là số nguyên').min(1000, 'Số tiền chuyển tối thiểu 1.000đ'),
+});

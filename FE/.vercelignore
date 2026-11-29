@@ -1,0 +1,7 @@
+# Không đưa lên Vercel khi deploy bằng CLI (key đặt trong Vercel → Environment Variables)
+.env
+.env.*
+!.env.example
+node_modules
+.next
+scripts/out
