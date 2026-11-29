@@ -9,7 +9,7 @@ import { cn } from '@/lib/format'
 const AI_STEPS_EN = [
   { title: 'Hard-locking allergens', detail: 'Excluding 100% of Shrimp & Peanuts dishes' },
   { title: 'Matching kitchen appliances', detail: 'Filtering recipes for Stove, Rice Cooker, Air Fryer' },
-  { title: 'RAG pgvector retrieval', detail: 'Ranking 200+ normalized Vietnamese dishes' },
+  { title: 'RAG pgvector retrieval', detail: 'Ranking 364 normalized dishes' },
   { title: 'Balancing weekly nutrition', detail: 'Assembling 14 diverse home-cooked meals' },
   { title: 'Locking budget cap ≤ 600,000đ', detail: 'Verified 486,000đ total — 114,000đ surplus' },
 ]

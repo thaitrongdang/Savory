@@ -1,6 +1,6 @@
 export type Goal = 'can_bang' | 'giam_can' | 'tang_co'
 export type MealSlot = 'sang' | 'trua' | 'toi'
-export type StoreId = 'bhx' | 'go' | 'coop' | 'winmart'
+export type StoreId = 'coop' | 'go'
 export type DietId = 'binh_thuong' | 'eat_clean' | 'giau_dam' | 'an_chay' | 'thuan_chay' | 'keto' | 'low_carb' | 'dia_trung_hai' | 'it_duong'
 export type CuisineId = 'viet' | 'a_dong' | 'au_my'
 export type CookTime = 15 | 30 | 60
