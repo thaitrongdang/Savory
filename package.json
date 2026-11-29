@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:ai": "tsx --test tests/ai/*.test.ts",
+    "seed:recipes": "tsx --env-file=.env.local scripts/seed-recipes.ts",
+    "seed:recipes:dry": "tsx scripts/seed-recipes.ts --dry-run",
+    "eval:ai": "tsx scripts/eval-ai.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
