@@ -1,16 +1,39 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import type { Cart, Order, Profile, StoreId, TasteProfile, Wallet, WeeklyPlan } from '@/lib/types'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import type { Cart, MealSlot, Order, Profile, StoreId, TasteProfile, Wallet, WeeklyPlan } from '@/lib/types'
+import { isValidUuid } from '@/lib/ai/uuid'
 import { FEEDBACK_REASONS, cartItems, defaultProfile, defaultTaste, defaultWallet, findRecipe, recipeById, storeTotal, stores } from '@/data/mock'
 import { buildDemoPlan, generatePlan, portionsOf, swapMeal } from '@/lib/planner'
 import { defaultDraft, draftFromProfile, profileFromDraft, type OnboardingDraft } from '@/lib/draft'
 import { savoryApi } from '@/lib/api/client'
-import { fromApiRecipe, fromApiWeeklyPlan, toApiProfile } from '@/lib/api/mappers'
+import { fromApiCarts, fromApiRecipe, fromApiWeeklyPlan, toApiProfile } from '@/lib/api/mappers'
 import { registerApiRecipes } from '@/lib/api/recipeRegistry'
-import type { ApiWeeklyPlan } from '@/lib/api/contracts'
+import type { ApiPlanMeal, ApiWeeklyPlan } from '@/lib/api/contracts'
+import { useLang } from './LanguageContext'
 
 const USE_API = process.env.NEXT_PUBLIC_USE_API !== 'false'
+
+const SLOT_TO_API: Record<MealSlot, ApiPlanMeal['meal']> = {
+  sang: 'breakfast',
+  trua: 'lunch',
+  toi: 'dinner',
+}
+
+let sessionAuthInFlight: Promise<void> | null = null
+function ensureBackendSession(): Promise<void> {
+  if (!USE_API) return Promise.resolve()
+  if (sessionAuthInFlight) return sessionAuthInFlight
+  sessionAuthInFlight = savoryApi
+    .getProfile()
+    .then(() => undefined)
+    .catch(() => savoryApi.loginDemo().then(() => undefined))
+    .catch(() => undefined)
+    .finally(() => {
+      sessionAuthInFlight = null
+    })
+  return sessionAuthInFlight
+}
 
 /** Lấy chi tiết các món trong plan từ API (món thật trong DB) và đưa vào kho món của FE. */
 async function loadPlanRecipes(plan: ApiWeeklyPlan) {
@@ -70,7 +93,7 @@ interface AppState {
   planError: string
   regenerate: () => void
   finishGeneration: () => void
-  swap: (mealId: string) => boolean
+  swap: (mealId: string) => boolean | Promise<boolean>
   selectedDay: number
   setSelectedDay: (d: number) => void
 
@@ -173,6 +196,7 @@ const randomCode = () => 'SV' + Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQ
 const Ctx = createContext<AppState | null>(null)
 
 export function AppStoreProvider({ children }: { children: ReactNode }) {
+  const { lang } = useLang()
   const [store, setStore] = useState<Persisted>({ accounts: {}, sessionEmail: null })
   const [hydrated, setHydrated] = useState(false)
   useEffect(() => {
@@ -191,8 +215,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [planError, setPlanError] = useState('')
   const [selectedDay, setSelectedDay] = useState(() => firstCookDay(profile))
   const [servings, setServingsMap] = useState<Record<string, number>>({})
-  const [selectedStore, setSelectedStore] = useState<StoreId>('bhx')
+  const [selectedStore, setSelectedStore] = useState<StoreId>('coop')
   const [excluded, setExcluded] = useState<string[]>([])
+  const [realCartData, setRealCartData] = useState<{ planKey: string; cart: Cart } | null>(null)
+  const syncedSessionRef = useRef<string | null>(null)
 
   useEffect(() => {
     if (!hydrated) return
@@ -219,27 +245,125 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setPlanStatus('idle')
     setSelectedDay(firstCookDay(p))
     setServingsMap({})
-    setSelectedStore('bhx')
+    setSelectedStore('coop')
     setExcluded([])
+    setRealCartData(null)
   }
 
+  const refreshTasteFromApi = useCallback(() => {
+    if (!USE_API) return
+    void ensureBackendSession()
+      .then(() => savoryApi.getTasteProfile(lang))
+      .then((tp) => {
+        patchAccount((a) => ({
+          taste: {
+            ...a.taste,
+            aiSummary: tp.summary_vi ?? tp.summary,
+            aiSummaryEn: tp.summary_en ?? tp.summary,
+            aiLikedTags: tp.liked_tags_vi ?? tp.liked_tags,
+            aiLikedTagsEn: tp.liked_tags_en ?? tp.liked_tags,
+            aiDislikedTags: tp.disliked_tags_vi ?? tp.disliked_tags,
+            aiDislikedTagsEn: tp.disliked_tags_en ?? tp.disliked_tags,
+            traits: tp.disliked_tags?.length
+              ? [...new Set([...a.taste.traits, ...tp.disliked_tags])]
+              : a.taste.traits,
+          },
+        }))
+      })
+      .catch(() => {})
+  }, [lang, patchAccount])
+
+  // Khi vào phiên làm việc với API thật: đồng bộ thực đơn đang active & hồ sơ khẩu vị trên Supabase
+  useEffect(() => {
+    if (!hydrated || !USE_API || !store.sessionEmail) return
+    if (syncedSessionRef.current === store.sessionEmail) return
+    syncedSessionRef.current = store.sessionEmail
+
+    let alive = true
+    void ensureBackendSession()
+      .then(() => Promise.all([savoryApi.getCurrentPlan().catch(() => null), savoryApi.getTasteProfile(lang).catch(() => null)]))
+      .then(async ([apiPlan, tp]) => {
+        if (!alive) return
+        if (apiPlan && isValidUuid(apiPlan.plan_id)) {
+          await loadPlanRecipes(apiPlan)
+          if (!alive) return
+          patchAccount((a) => ({
+            plan: fromApiWeeklyPlan(apiPlan, a.profile ? portionsOf(a.profile) : 2),
+          }))
+        }
+        if (tp) {
+          patchAccount((a) => ({
+            taste: {
+              ...a.taste,
+              aiSummary: tp.summary_vi ?? tp.summary,
+              aiSummaryEn: tp.summary_en ?? tp.summary,
+              aiLikedTags: tp.liked_tags_vi ?? tp.liked_tags,
+              aiLikedTagsEn: tp.liked_tags_en ?? tp.liked_tags,
+              aiDislikedTags: tp.disliked_tags_vi ?? tp.disliked_tags,
+              aiDislikedTagsEn: tp.disliked_tags_en ?? tp.disliked_tags,
+            },
+          }))
+        }
+      })
+    return () => {
+      alive = false
+    }
+  }, [hydrated, store.sessionEmail, lang, patchAccount])
+
+  // Tự động dựng giỏ hàng Co.op Online & GO! thật từ `/api/cart/from-plan` bất cứ khi nào plan thật thay đổi (kể cả sau khi swap món!)
+  const planMealSig = plan && isValidUuid(plan.id) ? `${plan.id}:${plan.meals.map((m) => m.recipeId).join(',')}` : ''
+  useEffect(() => {
+    if (!USE_API || !plan || !isValidUuid(plan.id) || !planMealSig) return
+    if (realCartData?.planKey === planMealSig) return
+
+    let alive = true
+    void ensureBackendSession()
+      .then(() =>
+        Promise.all([
+          savoryApi.buildCartFromPlan({ plan_id: plan.id, store: 'coop' }),
+          savoryApi.buildCartFromPlan({ plan_id: plan.id, store: 'go' }),
+        ]),
+      )
+      .then(([coopCart, goCart]) => {
+        if (!alive) return
+        const mapped = fromApiCarts(coopCart, goCart)
+        setRealCartData({ planKey: planMealSig, cart: mapped.cart })
+        setSelectedStore(mapped.cart.selectedStore)
+        setExcluded(mapped.pantryIds)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [plan, planMealSig, realCartData?.planKey])
+
   const enterSession = (acc: Account) => {
+    syncedSessionRef.current = null
     setStore((s) => ({ accounts: { ...s.accounts, [acc.email]: acc }, sessionEmail: acc.email }))
     resetSessionUi(acc.profile)
   }
 
   const loginDemo = () => {
     // Mở phiên Supabase của tài khoản demo (cookie) để các lệnh gọi /api/* chạy trên dữ liệu thật.
-    if (USE_API) void savoryApi.loginDemo().catch(() => {})
+    if (USE_API) void ensureBackendSession()
     enterSession(store.accounts[DEMO_EMAIL] ? normalize(store.accounts[DEMO_EMAIL]) : demoAccount())
   }
   const logout = () => {
+    syncedSessionRef.current = null
     setStore((s) => ({ ...s, sessionEmail: null }))
     resetSessionUi(null)
   }
 
-  const cart: Cart = { items: cartItems, stores, selectedStore }
-  const cartTotal = storeTotal(cartItems, selectedStore, excluded)
+  const activeBaseCart = realCartData && planMealSig && realCartData.planKey === planMealSig ? realCartData.cart : null
+  const effectiveSelectedStore: StoreId = activeBaseCart
+    ? selectedStore === 'coop' || selectedStore === 'go'
+      ? selectedStore
+      : activeBaseCart.selectedStore
+    : selectedStore
+  const cart: Cart = activeBaseCart
+    ? { ...activeBaseCart, selectedStore: effectiveSelectedStore }
+    : { items: cartItems, stores, selectedStore }
+  const cartTotal = storeTotal(cart.items, cart.selectedStore, excluded)
   const order = account?.order ?? null
   const weekBudget = plan?.budget ?? profile?.weeklyBudget ?? defaultProfile.weeklyBudget
   const spent = order?.status === 'paid' ? order.total : cartTotal
@@ -298,9 +422,11 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       setPlanError('')
       setPlanStatus('loading')
       if (USE_API) {
-        void savoryApi.saveProfile(toApiProfile(next)).catch(() => {
-          /* keep optimistic local profile if API is offline */
-        })
+        void ensureBackendSession()
+          .then(() => savoryApi.saveProfile(toApiProfile(next)))
+          .catch(() => {
+            /* keep optimistic local profile if API is offline */
+          })
       }
     },
 
@@ -318,8 +444,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         return setPlanStatus('error')
       }
       if (USE_API) {
-        void savoryApi
-          .generatePlan({ budget_vnd: profile.weeklyBudget, profile: toApiProfile(profile) })
+        const apiProfile = toApiProfile(profile)
+        void ensureBackendSession()
+          .then(() => savoryApi.saveProfile(apiProfile))
+          .then(() => savoryApi.generatePlan({ budget_vnd: profile.weeklyBudget, profile: apiProfile, locale: lang }))
           .then(async (apiPlan) => {
             // Món thật trong DB (id UUID) chưa có trong 12 món mẫu: lấy chi tiết để các màn hiển thị đúng.
             await loadPlanRecipes(apiPlan)
@@ -351,8 +479,27 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         setPlanStatus('error')
       }
     },
-    swap: (mealId) => {
+    swap: async (mealId) => {
       if (!plan || !profile) return false
+      const target = plan.meals.find((m) => m.id === mealId)
+      if (USE_API && target && isValidUuid(plan.id)) {
+        try {
+          await ensureBackendSession()
+          const updatedApiPlan = await savoryApi.swapMeal({
+            plan_id: plan.id,
+            day: target.day + 1,
+            meal: SLOT_TO_API[target.slot],
+            locale: lang,
+          })
+          await loadPlanRecipes(updatedApiPlan)
+          const nextPlan = fromApiWeeklyPlan(updatedApiPlan, portionsOf(profile))
+          const swappedMeal = nextPlan.meals.find((m) => m.day === target.day && m.slot === target.slot)
+          patchAccount({ plan: nextPlan })
+          return Boolean(swappedMeal && swappedMeal.recipeId !== target.recipeId)
+        } catch {
+          return false
+        }
+      }
       const next = swapMeal(plan, mealId, profile, taste.ratings)
       if (!next) return false
       patchAccount({ plan: next })
@@ -372,8 +519,11 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         for (const tag of r.tags) tagAffinity[tag] = Math.max(-1, Math.min(1, (tagAffinity[tag] ?? 0.5) + (stars - 3) * 0.08))
         return { taste: { ...a.taste, ratings: { ...a.taste.ratings, [id]: stars }, tagAffinity } }
       })
-      if (USE_API) {
-        void savoryApi.submitRating({ recipe_id: id, stars }).catch(() => {})
+      if (USE_API && isValidUuid(id)) {
+        void ensureBackendSession()
+          .then(() => savoryApi.submitRating({ recipe_id: id, stars }))
+          .then(() => refreshTasteFromApi())
+          .catch(() => {})
       }
     },
     submitFeedback: (id, reasonIds, text) => {
@@ -390,14 +540,17 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           },
         }
       })
-      if (USE_API) {
-        void savoryApi
-          .submitRating({
-            recipe_id: id,
-            stars: taste.ratings[id] ?? 3,
-            comment: text.trim() || undefined,
-            reasons: learned,
-          })
+      if (USE_API && isValidUuid(id)) {
+        void ensureBackendSession()
+          .then(() =>
+            savoryApi.submitRating({
+              recipe_id: id,
+              stars: taste.ratings[id] ?? 3,
+              comment: text.trim() || undefined,
+              reasons: learned,
+            }),
+          )
+          .then(() => refreshTasteFromApi())
           .catch(() => {})
       }
       return learned
@@ -415,9 +568,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       const id = `DH${Date.now().toString(36).toUpperCase().slice(-6)}`
       const next: Order = {
         id,
-        storeId: selectedStore,
+        storeId: cart.selectedStore,
         total: cartTotal,
-        itemCount: cartItems.length - excluded.length,
+        itemCount: Math.max(0, cart.items.length - excluded.length),
         transferCode: randomCode(),
         createdAt: Date.now(),
         status: 'pending',

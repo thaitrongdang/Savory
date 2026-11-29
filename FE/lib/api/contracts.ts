@@ -44,10 +44,14 @@ export type ApiPlanMeal = {
   meal: 'breakfast' | 'lunch' | 'dinner'
   recipe_id: string
   recipe_name: string
+  recipe_name_vi?: string
+  recipe_name_en?: string
   servings: number
   est_cost_vnd: number
   kcal_per_serving: number
   reason: string
+  reason_vi?: string
+  reason_en?: string
 }
 
 export type ApiWeeklyPlan = {
@@ -57,16 +61,30 @@ export type ApiWeeklyPlan = {
   est_cost_vnd: number
   meals: ApiPlanMeal[]
   summary: string
+  summary_vi?: string
+  summary_en?: string
+  utilization_pct?: number
 }
 
 export type ApiRecipe = {
   id: string
   name: string
+  name_vi?: string
+  name_en?: string
   image_url?: string
   cook_time_min: number
   base_servings: number
-  ingredients: { name: string; qty: number; unit: string }[]
-  steps: { n: number; text: string; minutes?: number }[]
+  ingredients: {
+    ingredient_id?: string
+    name: string
+    name_vi?: string
+    name_en?: string
+    qty: number
+    unit: string
+    unit_vi?: string
+    unit_en?: string
+  }[]
+  steps: { n: number; text: string; text_vi?: string; text_en?: string; minutes?: number }[]
   macros: { kcal: number; protein_g: number; carb_g: number; fat_g: number }
   source: 'seed' | 'web'
   source_name?: string
@@ -88,6 +106,8 @@ export type ApiCartItem = {
   line_total_vnd: number
   store: ApiStoreId
   url?: string
+  is_estimate?: boolean
+  in_pantry?: boolean
 }
 
 export type ApiCart = {
@@ -95,6 +115,7 @@ export type ApiCart = {
   store: ApiStoreId
   items: ApiCartItem[]
   total_vnd: number
+  store_totals?: Partial<Record<ApiStoreId, number>>
 }
 
 export type ApiOrderCreateResponse = {
@@ -120,8 +141,14 @@ export type ApiWallet = {
 
 export type ApiTasteProfile = {
   summary: string
+  summary_vi?: string
+  summary_en?: string
   liked_tags: string[]
+  liked_tags_vi?: string[]
+  liked_tags_en?: string[]
   disliked_tags: string[]
+  disliked_tags_vi?: string[]
+  disliked_tags_en?: string[]
 }
 
 export type ApiErrorBody = {

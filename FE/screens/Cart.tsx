@@ -28,7 +28,7 @@ export function CartScreen({ cart, excluded, onToggleItem, onSelectStore, budget
   const { lang, t } = useLang()
   const totals = cart.stores.map((s) => ({ store: s, total: storeTotal(cart.items, s.id, excluded) }))
   const cheapest = totals.reduce((a, b) => (b.total < a.total ? b : a))
-  const selected = totals.find((t) => t.store.id === cart.selectedStore)!
+  const selected = totals.find((x) => x.store.id === cart.selectedStore) ?? totals[0]
   const categories = [...new Set(cart.items.map((i) => i.category))]
   const toBuy = cart.items.length - excluded.length
   const atHome = cart.items.filter((i) => excluded.includes(i.id)).reduce((s, i) => s + i.prices[cart.selectedStore], 0)
@@ -69,8 +69,10 @@ export function CartScreen({ cart, excluded, onToggleItem, onSelectStore, budget
           </button>
         )}
         <div>
-          <SectionTitle aside={<Badge tone="info">{t('Giá cập nhật 7:00 sáng nay', 'Updated 7:00 AM today')}</Badge>}>
-            {t('So giá 4 siêu thị', 'Compare 4 Supermarkets')}
+          <SectionTitle aside={<Badge tone="info">{t('Giá siêu thị cập nhật thật', 'Live supermarket prices')}</Badge>}>
+            {cart.stores.length === 2
+              ? t('So giá Co.op Online & GO!', 'Compare Co.op Online & GO!')
+              : t(`So giá ${cart.stores.length} siêu thị`, `Compare ${cart.stores.length} Supermarkets`)}
           </SectionTitle>
           <div className="grid grid-cols-2 gap-2.5">
             {totals.map(({ store, total }) => {
@@ -130,13 +132,16 @@ export function CartScreen({ cart, excluded, onToggleItem, onSelectStore, budget
                 .filter((i) => i.category === cat)
                 .map((it) => {
                   const on = !excluded.includes(it.id)
+                  const itemTitle = lang === 'en' ? it.nameEn || it.name : it.name
+                  const qtyText = lang === 'en' ? it.quantityLabelEn || it.quantityLabel : it.quantityLabel
+                  const liveHref = it.urls?.[selected.store.id] || it.url || productUrl(selected.store, it)
                   return (
                     <div key={it.id} className="flex items-center gap-2 py-2.5 pr-3 pl-4">
                       <button
                         type="button"
                         role="checkbox"
                         aria-checked={on}
-                        aria-label={it.name}
+                        aria-label={itemTitle}
                         onClick={() => onToggleItem(it.id)}
                         className="flex min-w-0 flex-1 items-center gap-3 py-1 text-left"
                       >
@@ -144,13 +149,13 @@ export function CartScreen({ cart, excluded, onToggleItem, onSelectStore, budget
                           {on && <Check size={13} strokeWidth={2.8} className="animate-pop" />}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className={cn('block truncate text-[15px] font-medium transition-colors', !on && 'text-muted line-through decoration-ink/30')}>{it.name}</span>
-                          <span className="block text-[12px] text-muted">{on ? it.quantityLabel : t('Đã có ở nhà', 'Already at home')}</span>
+                          <span className={cn('block truncate text-[15px] font-medium transition-colors', !on && 'text-muted line-through decoration-ink/30')}>{itemTitle}</span>
+                          <span className="block truncate text-[12px] text-muted">{on ? qtyText : t('Đã có ở nhà', 'Already at home')}</span>
                         </span>
-                        <MoneyText value={it.prices[cart.selectedStore]} className={cn('text-[14px] font-semibold', !on && 'text-muted line-through')} />
+                        <MoneyText value={it.prices[selected.store.id]} className={cn('text-[14px] font-semibold', !on && 'text-muted line-through')} />
                       </button>
                       <a
-                        href={productUrl(selected.store, it)}
+                        href={liveHref}
                         target="_blank"
                         rel="noopener noreferrer"
                         title={t('Kiểm chứng giá trên siêu thị', 'Verify price on store website')}

@@ -55,17 +55,28 @@ export const savoryApi = {
     request<{ ok: true }>('/api/profile', { method: 'POST', body: JSON.stringify(profile) }),
 
   getCurrentPlan: () => request<ApiWeeklyPlan | null>('/api/plan/current'),
-  generatePlan: (payload: { budget_vnd?: number; profile?: ApiProfile }) =>
+  generatePlan: (payload: { budget_vnd?: number; profile?: ApiProfile; locale?: 'vi' | 'en' }) =>
     request<ApiWeeklyPlan>('/api/plan/generate', { method: 'POST', body: JSON.stringify(payload) }),
-  swapMeal: (payload: { plan_id: string; day: number; meal: 'breakfast' | 'lunch' | 'dinner'; profile?: ApiProfile }) =>
-    request<ApiWeeklyPlan>('/api/plan/swap', { method: 'POST', body: JSON.stringify(payload) }),
+  swapMeal: (payload: {
+    plan_id: string
+    day: number
+    meal: 'breakfast' | 'lunch' | 'dinner'
+    profile?: ApiProfile
+    locale?: 'vi' | 'en'
+  }) => request<ApiWeeklyPlan>('/api/plan/swap', { method: 'POST', body: JSON.stringify(payload) }),
 
-  getRecipe: (id: string, servings?: number) =>
-    request<ApiRecipe>(`/api/recipes/${encodeURIComponent(id)}${servings ? `?servings=${servings}` : ''}`),
+  getRecipe: (id: string, servings?: number, locale?: 'vi' | 'en') => {
+    const qs = new URLSearchParams()
+    if (servings) qs.set('servings', String(servings))
+    if (locale) qs.set('locale', locale)
+    const suffix = qs.toString() ? `?${qs.toString()}` : ''
+    return request<ApiRecipe>(`/api/recipes/${encodeURIComponent(id)}${suffix}`)
+  },
 
   submitRating: (payload: { recipe_id: string; stars: number; comment?: string; reasons?: string[] }) =>
     request<{ ok: true }>('/api/ratings', { method: 'POST', body: JSON.stringify(payload) }),
-  getTasteProfile: () => request<ApiTasteProfile>('/api/taste'),
+  getTasteProfile: (locale?: 'vi' | 'en') =>
+    request<ApiTasteProfile>(`/api/taste${locale ? `?locale=${locale}` : ''}`),
 
   buildCartFromPlan: (payload: { plan_id: string; store?: ApiStoreId }) =>
     request<ApiCart>('/api/cart/from-plan', { method: 'POST', body: JSON.stringify(payload) }),

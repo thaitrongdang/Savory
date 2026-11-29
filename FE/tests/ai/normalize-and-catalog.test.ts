@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import {
   INGREDIENT_CATALOG,
   PRESET_ALLERGENS,
@@ -46,6 +47,16 @@ describe('UUID v5 Determinism & Ingredient Catalog Integrity', () => {
     assert.equal(isValidUuid(id1), true);
     assert.equal(isValidUuid(ingId), true);
     assert.equal(isValidUuid('not-a-uuid'), false);
+
+    // Kiểm chứng SHA-1 thuần TS khớp từng bit với node:crypto createHash('sha1')
+    const ns = Buffer.from('6ba7b8109dad11d180b400c04fd430c8', 'hex');
+    const nb = Buffer.from('savory:recipe:ga-kho-gung'.normalize('NFC'), 'utf8');
+    const h = createHash('sha1').update(ns).update(nb).digest();
+    h[6] = (h[6] & 0x0f) | 0x50;
+    h[8] = (h[8] & 0x3f) | 0x80;
+    const hex = h.subarray(0, 16).toString('hex');
+    const expectedUuid = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+    assert.equal(id1, expectedUuid);
   });
 
   it('guarantees valid UUID, unique name_norm, and exact 15 store_prices categories across all catalog items', () => {
