@@ -163,6 +163,15 @@ export type ApiTasteProfile = {
   ratings_map?: Record<string, number>
 }
 
+/** GET /api/auth/me, POST /api/auth/login|register */
+export type ApiSessionUser = {
+  id: string
+  email: string
+  full_name: string
+  provider: string
+  is_demo: boolean
+}
+
 export type ApiErrorBody = {
   error: {
     code: string
