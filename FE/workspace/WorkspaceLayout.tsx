@@ -46,7 +46,7 @@ export function WorkspaceLayout({ children }: { children: ReactNode }) {
   const [replayNonce, setReplayNonce] = useState(0)
 
   const isDemo = pathname.startsWith('/workspace/demo')
-  const isStandaloneApp = process.env.NEXT_PUBLIC_DEPLOY_MODE === 'app'
+  const isStandaloneApp = true
 
   const setMode = (m: Mode) => {
     if (m === 'demo') {
