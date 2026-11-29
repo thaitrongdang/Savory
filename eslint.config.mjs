@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // App frontend riêng của Khoa, có cấu hình lint/tsconfig riêng
+    "FE/**",
   ]),
 ]);
 
