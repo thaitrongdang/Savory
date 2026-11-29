@@ -40,9 +40,12 @@ export interface PlanMeal {
   day: number
   slot: MealSlot
   recipeId: string
+  recipeName?: string
+  recipeNameEn?: string
   cost: number
   kcal: number
   reason: string
+  reasonEn?: string
   /** Recipes already shown in this slot, so "Đổi món" keeps rotating. */
   tried?: string[]
 }
@@ -57,20 +60,24 @@ export interface WeeklyPlan {
   filteredOutCount: number
   portionsPerMeal: number
   summary: string
+  summaryEn?: string
   meals: PlanMeal[]
 }
 
 export interface Ingredient {
   name: string
+  nameEn?: string
   group: string
   amount: number
   unit: string
+  unitEn?: string
   note?: string
 }
 
 export interface Recipe {
   id: string
   title: string
+  titleEn?: string
   image: string
   cookMinutes: number
   baseServings: number
@@ -101,6 +108,7 @@ export interface Recipe {
 
 export interface RecipeStep {
   text: string
+  textEn?: string
   minutes: number
 }
 
@@ -127,10 +135,16 @@ export interface Order {
 export interface CartItem {
   id: string
   name: string
+  nameEn?: string
   quantityLabel: string
+  quantityLabelEn?: string
   category: string
   prices: Record<StoreId, number>
   recipeIds: string[]
+  url?: string
+  urls?: Partial<Record<StoreId, string>>
+  isEstimate?: boolean
+  inPantry?: boolean
 }
 
 export interface Cart {
@@ -161,4 +175,10 @@ export interface TasteProfile {
   /** Traits learned from low-rating feedback, e.g. "Món nhiều dầu mỡ" */
   traits: string[]
   feedback: Record<string, { reasons: string[]; text: string; at: number }>
+  aiSummary?: string
+  aiSummaryEn?: string
+  aiLikedTags?: string[]
+  aiLikedTagsEn?: string[]
+  aiDislikedTags?: string[]
+  aiDislikedTagsEn?: string[]
 }

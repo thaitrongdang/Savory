@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Ban, Brain, ChevronRight, Clock, Flame, Leaf, LogOut, Moon, PencilLine, RefreshCw, ShoppingBasket, Sparkles, Sun, Sunrise, ThumbsDown, ThumbsUp, TriangleAlert, type LucideIcon } from 'lucide-react'
-import type { MealSlot, PlanMeal, Profile, WeeklyPlan } from '@/lib/types'
+import type { MealSlot, PlanMeal, Profile, TasteProfile, WeeklyPlan } from '@/lib/types'
 import { recipeById } from '@/data/mock'
 import { tasteInsight } from '@/lib/planner'
 import { Badge, Button, Card, Empty, MoneyText, ProgressRing, Stars } from '@/components/ui'
@@ -20,8 +20,9 @@ interface Props {
   ratings: Record<string, number>
   /** Traits learned from recipe feedback */
   traits?: string[]
+  tasteProfile?: TasteProfile
   onRate: (recipeId: string, stars: number) => void
-  onSwap: (mealId: string) => boolean
+  onSwap: (mealId: string) => boolean | Promise<boolean>
   onCreateCart: () => void
   headerRight?: ReactNode
   /** 0..1 — lets the demo animate the budget ring in. */
@@ -41,7 +42,7 @@ function MealCard({
   meal: PlanMeal
   rating: number
   onRate: (n: number) => void
-  onSwap: () => boolean
+  onSwap: () => boolean | Promise<boolean>
   onOpen: () => void
   focus?: string
   /** First card on the day carries the guided-tour anchors. */
@@ -49,17 +50,28 @@ function MealCard({
 }) {
   const { lang, t } = useLang()
   const r = recipeById(meal.recipeId)
-  const title = trRecipeTitle(r.id, r.title, lang)
+  const title =
+    lang === 'en'
+      ? meal.recipeNameEn || r.titleEn || trRecipeTitle(r.id, r.title, lang)
+      : meal.recipeName || r.title
+  const reasonText = lang === 'en' ? meal.reasonEn || meal.reason : meal.reason
   const SlotIcon = SLOT_ICON[meal.slot]
   const [notice, setNotice] = useState<'ok' | 'fail' | null>(null)
+  const [swapping, setSwapping] = useState(false)
   const timer = useRef<number>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
-  const swap = () => {
-    const ok = onSwap()
-    setNotice(ok ? 'ok' : 'fail')
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setNotice(null), 2600)
+  const swap = async () => {
+    if (swapping) return
+    setSwapping(true)
+    try {
+      const ok = await onSwap()
+      setNotice(ok ? 'ok' : 'fail')
+      window.clearTimeout(timer.current)
+      timer.current = window.setTimeout(() => setNotice(null), 2600)
+    } finally {
+      setSwapping(false)
+    }
   }
 
   return (
@@ -94,8 +106,8 @@ function MealCard({
           </span>
           <p className="text-[13px] leading-relaxed">
             <span className="font-medium">{t('Lý do AI chọn', 'Why AI picked this')}</span>
-            <span key={meal.reason} className="animate-fade-in block text-muted">
-              {meal.reason}
+            <span key={reasonText} className="animate-fade-in block text-muted">
+              {reasonText}
             </span>
           </p>
         </div>
@@ -111,11 +123,12 @@ function MealCard({
           <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
-              onClick={swap}
+              onClick={() => void swap()}
+              disabled={swapping}
               data-guide={guide ? 'swap' : undefined}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-cream px-2.5 text-[12.5px] font-medium whitespace-nowrap transition-colors hover:bg-cream-deep"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-cream px-2.5 text-[12.5px] font-medium whitespace-nowrap transition-colors hover:bg-cream-deep disabled:opacity-60"
             >
-              <RefreshCw size={12.5} strokeWidth={1.9} className="shrink-0" /> {t('Đổi món', 'Swap')}
+              <RefreshCw size={12.5} strokeWidth={1.9} className={cn('shrink-0', swapping && 'animate-spin')} /> {swapping ? t('Đang đổi...', 'Swapping...') : t('Đổi món', 'Swap')}
             </button>
             <button
               type="button"
@@ -132,9 +145,41 @@ function MealCard({
   )
 }
 
-function TasteCard({ profile, ratings, traits }: { profile: Profile; ratings: Record<string, number>; traits: string[] }) {
+function TasteCard({
+  profile,
+  ratings,
+  traits,
+  tasteProfile,
+}: {
+  profile: Profile
+  ratings: Record<string, number>
+  traits: string[]
+  tasteProfile?: TasteProfile
+}) {
   const { lang, t: tr } = useLang()
   const insight = tasteInsight(profile, ratings, traits)
+  const likedList =
+    lang === 'en'
+      ? tasteProfile?.aiLikedTagsEn?.length
+        ? tasteProfile.aiLikedTagsEn
+        : insight.liked
+      : tasteProfile?.aiLikedTags?.length
+        ? tasteProfile.aiLikedTags
+        : insight.liked
+  const dislikedList =
+    lang === 'en'
+      ? tasteProfile?.aiDislikedTagsEn?.length
+        ? tasteProfile.aiDislikedTagsEn
+        : insight.dislikes
+      : tasteProfile?.aiDislikedTags?.length
+        ? tasteProfile.aiDislikedTags
+        : insight.dislikes
+  const summaryText =
+    lang === 'en'
+      ? tasteProfile?.aiSummaryEn ||
+        'Prefers quick Vietnamese home-style & air-fryer dishes, strictly blocks allergens, and continuously adapts from your star ratings.'
+      : tasteProfile?.aiSummary || insight.summary
+
   return (
     <Card className="space-y-4">
       <div className="flex items-center gap-3">
@@ -148,18 +193,14 @@ function TasteCard({ profile, ratings, traits }: { profile: Profile; ratings: Re
           </p>
         </div>
       </div>
-      <p className="text-[14px] leading-relaxed text-ink/80">
-        {lang === 'en'
-          ? 'Prefers quick Vietnamese home-style & air-fryer dishes, strictly blocks allergens, and continuously adapts from your star ratings.'
-          : insight.summary}
-      </p>
-      {insight.liked.length > 0 && (
+      <p className="text-[14px] leading-relaxed text-ink/80">{summaryText}</p>
+      {likedList.length > 0 && (
         <div>
           <p className="mb-2 inline-flex items-center gap-1.5 text-[12px] font-medium text-herb">
             <ThumbsUp size={13} strokeWidth={1.8} /> {tr('Thích', 'Liked')}
           </p>
           <div className="flex flex-wrap gap-1.5">
-            {insight.liked.map((x) => (
+            {likedList.map((x) => (
               <Badge key={x} tone="herb">
                 {x}
               </Badge>
@@ -167,7 +208,7 @@ function TasteCard({ profile, ratings, traits }: { profile: Profile; ratings: Re
           </div>
         </div>
       )}
-      {(insight.allergies.length > 0 || insight.dislikes.length > 0) && (
+      {(insight.allergies.length > 0 || dislikedList.length > 0) && (
         <div>
           <p className="mb-2 inline-flex items-center gap-1.5 text-[12px] font-medium text-alert">
             <ThumbsDown size={13} strokeWidth={1.8} /> {tr('Tránh', 'Avoided')}
@@ -178,7 +219,7 @@ function TasteCard({ profile, ratings, traits }: { profile: Profile; ratings: Re
                 {x}
               </Badge>
             ))}
-            {insight.dislikes.map((x) => (
+            {dislikedList.map((x) => (
               <Badge key={x} tone="amber">
                 {x}
               </Badge>
@@ -190,7 +231,7 @@ function TasteCard({ profile, ratings, traits }: { profile: Profile; ratings: Re
   )
 }
 
-export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenRecipe, ratings, traits = [], onRate, onSwap, onCreateCart, headerRight, ringProgress = 1, focus }: Props) {
+export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenRecipe, ratings, traits = [], tasteProfile, onRate, onSwap, onCreateCart, headerRight, ringProgress = 1, focus }: Props) {
   const { lang, t } = useLang()
   const used = plan.budget > 0 ? plan.totalCost / plan.budget : 0
   const over = plan.savings < 0
@@ -235,7 +276,8 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
             <Sparkles size={15} strokeWidth={1.7} className="mt-0.5 shrink-0 text-terra" />
             <p className="text-[13px] leading-relaxed text-ink/80">
               {lang === 'en'
-                ? `Savory selected ${plan.meals.length} balanced meals under your budget with 0% allergens, leaving ${Math.max(0, plan.savings).toLocaleString('en-US')}đ for savings.`
+                ? plan.summaryEn ||
+                  `Savory selected ${plan.meals.length} balanced meals under your budget with 0% allergens, leaving ${Math.max(0, plan.savings).toLocaleString('en-US')}đ for savings.`
                 : plan.summary}
             </p>
           </div>
@@ -308,7 +350,7 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
           </div>
         </div>
 
-        <TasteCard profile={profile} ratings={ratings} traits={traits} />
+        <TasteCard profile={profile} ratings={ratings} traits={traits} tasteProfile={tasteProfile} />
       </div>
     </div>
   )

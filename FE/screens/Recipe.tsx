@@ -158,7 +158,8 @@ export function RecipeScreen({ recipe, servings, onServings, rating, onRate, sav
   const macroKcal = MACROS.map((m) => recipe[m.key] * m.kcalPerG)
   const macroSum = macroKcal.reduce((a, b) => a + b, 0) || 1
   const totalMinutes = recipe.steps.reduce((s, x) => s + x.minutes, 0)
-  const displayTitle = trRecipeTitle(recipe.id, recipe.title, lang)
+  const displayTitle =
+    lang === 'en' ? recipe.titleEn || trRecipeTitle(recipe.id, recipe.title, lang) : recipe.title
 
   return (
     <div className="space-y-5 px-5 pt-2 pb-8">
@@ -324,6 +325,8 @@ export function RecipeScreen({ recipe, servings, onServings, rating, onRate, sav
                     .filter((i) => i.group === g)
                     .map((ing) => {
                       const on = checked.includes(ing.name)
+                      const ingDisplay = lang === 'en' ? ing.nameEn || ing.name : ing.name
+                      const unitDisplay = lang === 'en' ? ing.unitEn || ing.unit : ing.unit
                       return (
                         <button
                           key={ing.name}
@@ -339,10 +342,10 @@ export function RecipeScreen({ recipe, servings, onServings, rating, onRate, sav
                             key={`${ing.name}-${servings}`}
                             className={cn('tabular w-[88px] shrink-0 text-[15px] font-semibold text-terra transition-opacity', scaled && 'animate-fade-in', on && 'line-through opacity-45')}
                           >
-                            {formatAmount(ing.amount * factor)} <span className="font-normal text-terra/70">{ing.unit}</span>
+                            {formatAmount(ing.amount * factor)} <span className="font-normal text-terra/70">{unitDisplay}</span>
                           </span>
                           <span className={cn('flex-1 text-[15px] font-medium text-ink transition-opacity', on && 'line-through opacity-45')}>
-                            {ing.name}
+                            {ingDisplay}
                             {ing.note && <span className="font-normal text-muted">, {ing.note}</span>}
                           </span>
                         </button>
@@ -382,7 +385,7 @@ export function RecipeScreen({ recipe, servings, onServings, rating, onRate, sav
                 <li key={i} className="flex gap-3.5 rounded-[20px] bg-white p-4 shadow-card">
                   <span className="tabular text-[22px] leading-none font-semibold tracking-[-0.03em] text-terra">{String(i + 1).padStart(2, '0')}</span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[15px] leading-relaxed text-ink/90">{s.text}</p>
+                    <p className="text-[15px] leading-relaxed text-ink/90">{lang === 'en' ? s.textEn || s.text : s.text}</p>
                     <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-cream px-2.5 py-1 text-[12px] font-medium text-muted">
                       <Clock size={12} strokeWidth={2} /> {s.minutes} {t('phút', 'min')}
                     </span>
@@ -412,7 +415,7 @@ export function RecipeScreen({ recipe, servings, onServings, rating, onRate, sav
           <div className="animate-fade-up mt-3 flex items-start gap-2 rounded-[16px] bg-herb-wash p-3 text-left">
             <Check size={16} strokeWidth={2.2} className="mt-0.5 shrink-0 text-herb" />
             <p className="text-[13px] leading-relaxed text-ink/80">
-              {t(`Đã ghi nhớ ${rating} sao. Tuần sau Savory sẽ gợi ý thêm món ${recipe.tags[0].toLowerCase()}.`, `Saved ${rating}★. Next week Savory will recommend more dishes like this.`)}
+              {t(`Đã ghi nhớ ${rating} sao. Tuần sau Savory sẽ gợi ý thêm món ${(recipe.tags[0] ?? 'nhà làm').toLowerCase()}.`, `Saved ${rating}★. Next week Savory will recommend more dishes like this.`)}
             </p>
           </div>
         )}

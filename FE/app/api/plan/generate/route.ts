@@ -16,7 +16,7 @@ export const maxDuration = 60;
  */
 export const POST = handle(async (req: Request) => {
   const { supabase, user } = await requireUser();
-  const { budget_vnd } = GeneratePlanSchema.parse(await readJson(req));
+  const { budget_vnd, locale } = GeneratePlanSchema.parse(await readJson(req));
   await enforceRateLimit(user.id, 'ai_plan', { limit: isDemoUser(user.email) ? 60 : 10 });
 
   const profile = await requireProfile(supabase, user.id);
@@ -25,7 +25,7 @@ export const POST = handle(async (req: Request) => {
   const started = Date.now();
   let plan;
   try {
-    plan = await generateWeeklyPlan(user.id, profile, budget);
+    plan = await generateWeeklyPlan(user.id, profile, budget, locale);
   } catch (err) {
     console.error('[plan/generate] AI lỗi', err);
     throw new ApiError(502, 'AI_FAILED', 'AI đang bận, chưa tạo được thực đơn. Vui lòng thử lại sau giây lát.');

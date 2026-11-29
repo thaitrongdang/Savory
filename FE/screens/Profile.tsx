@@ -53,7 +53,7 @@ export function ProfileScreen({
   onLogout,
   onDeleteAccount,
 }: Props) {
-  const { t } = useLang()
+  const { lang, t } = useLang()
   const [editingName, setEditingName] = useState(false)
   const [nameInput, setNameInput] = useState(session.name)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -198,6 +198,13 @@ export function ProfileScreen({
                         {a}
                       </span>
                     ))}
+                  </div>
+                )}
+
+                {(taste.aiSummary || taste.aiSummaryEn) && (
+                  <div className="rounded-[14px] bg-info-wash/60 px-3 py-2.5 text-[12.5px] leading-relaxed text-ink/85">
+                    <span className="font-semibold text-info">{t('Khẩu vị AI:', 'AI Palate:')} </span>
+                    {lang === 'en' ? taste.aiSummaryEn || taste.aiSummary : taste.aiSummary}
                   </div>
                 )}
 
