@@ -1,15 +1,5 @@
 /**
  * Điểm nối duy nhất giữa API route và phần AI của Đăng (PROJECT.md mục 6.4).
- *
- * KHI ĐĂNG MERGE `lib/ai/index.ts`: thay dòng export bên dưới bằng
- *     export * from '@/lib/ai';
- * (hoặc chỉ re-export những hàm đã xong, phần còn lại giữ từ './ai-fallback').
+ * Đã kết nối trực tiếp vào `lib/ai` (RAG + OpenAI Structured Outputs + Gộp giỏ hàng Co.op/GO! + Học khẩu vị).
  */
-export {
-  generateWeeklyPlan,
-  swapMeal,
-  getRecipe,
-  updateTasteProfile,
-  getTasteProfile,
-  estimateIngredientCost,
-} from './ai-fallback';
+export * from '@/lib/ai';
