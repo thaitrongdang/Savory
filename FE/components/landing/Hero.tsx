@@ -142,7 +142,7 @@ export function Hero() {
               <div>
                 <p className="text-[13px] text-muted">{t('Tiết kiệm ngay', 'Saved this week')}</p>
                 <p className="text-[18px] leading-tight font-semibold tracking-[-0.02em]">
-                  <CountUp to={114000} prefix="+" suffix="đ" duration={1500} className="text-herb" />{' '}
+                  <CountUp to={113500} prefix="+" suffix="đ" duration={1500} className="text-herb" />{' '}
                   <span className="text-[14px] font-normal text-muted">{t('tuần này', 'surplus')}</span>
                 </p>
               </div>
@@ -151,7 +151,7 @@ export function Hero() {
               <div className="h-full w-[81%] rounded-full bg-herb" />
             </div>
             <p className="mt-2 text-[12px] text-muted">
-              {t('Đi chợ', 'Groceries')} <MoneyText value={486000} className="font-medium text-ink" /> / {t('ngân sách', 'budget')}{' '}
+              {t('Đi chợ', 'Groceries')} <MoneyText value={486500} className="font-medium text-ink" /> / {t('ngân sách', 'budget')}{' '}
               <MoneyText value={600000} />
             </p>
           </div>
@@ -191,13 +191,13 @@ export function Hero() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="text-[12.5px] font-medium text-muted">{t('Tiết kiệm tuần này', 'Saved this week')}</p>
-                  <p className="tabular text-[17px] leading-tight font-semibold tracking-[-0.02em] text-herb">+114.000đ</p>
+                  <p className="tabular text-[17px] leading-tight font-semibold tracking-[-0.02em] text-herb">+113.500đ</p>
                 </div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/[0.06]">
                   <div className="h-full w-[81%] rounded-full bg-herb" />
                 </div>
                 <p className="mt-1.5 text-[11.5px] text-muted">
-                  {t('Đi chợ', 'Groceries')} <MoneyText value={486000} className="font-medium text-ink" /> / {t('ngân sách', 'budget')}{' '}
+                  {t('Đi chợ', 'Groceries')} <MoneyText value={486500} className="font-medium text-ink" /> / {t('ngân sách', 'budget')}{' '}
                   <MoneyText value={600000} />
                 </p>
               </div>

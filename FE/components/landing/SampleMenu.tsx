@@ -25,14 +25,14 @@ export function SampleMenu() {
             <div>
               <p className="text-[13px] font-medium tracking-wide text-terra uppercase sm:text-[14px]">{t('Thực đơn mẫu', 'Sample Menu')}</p>
               <h2 className="mt-2.5 max-w-[620px] text-[30px] leading-[1.15] font-semibold tracking-[-0.03em] sm:mt-3 sm:text-[48px]">
-                {t('Một tuần cơm nhà, gói gọn trong 486.000đ.', 'A full week of home cooking, all within 486,000đ.')}
+                {t('Một tuần cơm nhà, gói gọn trong 486.500đ.', 'A full week of home cooking, all within 486,500đ.')}
               </h2>
               <div className="mt-4 flex flex-wrap gap-2 sm:mt-5">
                 <Badge tone="neutral">{t('2 người · Duy trì', '2 people · Maintain')}</Badge>
                 <Badge tone="alert">{t('Không tôm, không đậu phộng', 'No shrimp, no peanuts')}</Badge>
                 <Badge tone="amber">{t('Không cay', 'Non-spicy')}</Badge>
                 <Badge tone="herb">
-                  {t('Dư', 'Saved')} <MoneyText value={114000} sign />
+                  {t('Dư', 'Saved')} <MoneyText value={113500} sign />
                 </Badge>
               </div>
             </div>

@@ -105,7 +105,7 @@ const STEPS: Step[] = [
         </ProgressRing>
         <div>
           <p className="text-[13px] text-muted">{t('Tuần này dư', 'Weekly surplus')}</p>
-          <MoneyText value={114000} sign className="text-[24px] font-semibold tracking-[-0.02em] text-herb" />
+          <MoneyText value={113500} sign className="text-[24px] font-semibold tracking-[-0.02em] text-herb" />
           <p className="text-[12px] text-muted">
             {t('Quỹ Đà Lạt', 'Da Lat Trip Fund')} · <MoneyText value={1364000} />
           </p>

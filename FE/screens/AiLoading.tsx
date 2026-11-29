@@ -11,7 +11,7 @@ const AI_STEPS_EN = [
   { title: 'Matching kitchen appliances', detail: 'Filtering recipes for Stove, Rice Cooker, Air Fryer' },
   { title: 'RAG pgvector retrieval', detail: 'Ranking 364 normalized dishes' },
   { title: 'Balancing weekly nutrition', detail: 'Assembling 14 diverse home-cooked meals' },
-  { title: 'Locking budget cap ≤ 600,000đ', detail: 'Verified 486,000đ total — 114,000đ surplus' },
+  { title: 'Locking budget cap ≤ 600,000đ', detail: 'Verified 486,500đ total — 113,500đ surplus' },
 ]
 
 export function AiLoadingScreen({ done, steps = AI_STEPS, mealCount = 14 }: { done: number; steps?: Array<{ title: string; detail: string }>; mealCount?: number }) {
