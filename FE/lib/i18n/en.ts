@@ -65,3 +65,14 @@ export function trDayLong(day: number, lang: Lang) {
 export function trSlot(slot: MealSlot, lang: Lang) {
   return lang === 'en' ? SLOT_LABEL_EN[slot] : SLOT_LABEL[slot]
 }
+
+export function trTxLabel(viLabel: string, lang: Lang) {
+  if (lang !== 'en') return viLabel
+  const surplusMatch = viLabel.match(/^Dư ngân sách tuần\s+(.+)$/i)
+  if (surplusMatch) return `Budget surplus · Week ${surplusMatch[1]}`
+  const groceryMatch = viLabel.match(/^Đi chợ\s+(.+)$/i)
+  if (groceryMatch) return `Groceries · ${groceryMatch[1]}`
+  const saveMatch = viLabel.match(/^Tiết kiệm\s+(.+)$/i)
+  if (saveMatch) return `Savings · ${saveMatch[1]}`
+  return viLabel
+}

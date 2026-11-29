@@ -170,10 +170,7 @@ export function PlanPage() {
   const menu = !desktop && profile && (
     <ProfileMenu
       name={session?.name ?? profile.displayName}
-      onEdit={() => {
-        app.startEditProfile()
-        router.push('/workspace/onboarding')
-      }}
+      onEdit={() => router.push('/workspace/profile')}
       onRegenerate={app.regenerate}
       onLogout={() => {
         app.logout()
@@ -247,6 +244,10 @@ export function PlanPage() {
           onRate={app.rate}
           onSwap={app.swap}
           onCreateCart={() => router.push('/workspace/cart')}
+          onChangePlan={() => {
+            app.startEditProfile()
+            router.push('/workspace/onboarding')
+          }}
           headerRight={menu}
         />
       )}
@@ -447,14 +448,7 @@ export function WalletPage() {
           deleteAccount()
           router.push('/workspace')
         }}
-        onEditProfile={
-          profile
-            ? () => {
-                startEditProfile()
-                router.push('/workspace/onboarding')
-              }
-            : undefined
-        }
+        onEditProfile={() => router.push('/workspace/profile')}
         onStartNewWeek={(mode) => {
           startNewWeek(mode)
           router.push(mode === 'edit' ? '/workspace/onboarding' : '/workspace/plan')
