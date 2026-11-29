@@ -24,6 +24,7 @@ interface Props {
   onRate: (recipeId: string, stars: number) => void
   onSwap: (mealId: string) => boolean | Promise<boolean>
   onCreateCart: () => void
+  onChangePlan?: () => void
   headerRight?: ReactNode
   /** 0..1 — lets the demo animate the budget ring in. */
   ringProgress?: number
@@ -231,7 +232,7 @@ function TasteCard({
   )
 }
 
-export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenRecipe, ratings, traits = [], tasteProfile, onRate, onSwap, onCreateCart, headerRight, ringProgress = 1, focus }: Props) {
+export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenRecipe, ratings, traits = [], tasteProfile, onRate, onSwap, onCreateCart, onChangePlan, headerRight, ringProgress = 1, focus }: Props) {
   const { lang, t } = useLang()
   const used = plan.budget > 0 ? plan.totalCost / plan.budget : 0
   const over = plan.savings < 0
@@ -281,9 +282,16 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
                 : plan.summary}
             </p>
           </div>
-          <Button block variant="primary" onClick={onCreateCart} data-guide="create-cart" icon={<ShoppingBasket size={16} strokeWidth={1.8} />}>
-            {t('Tạo giỏ hàng siêu thị', 'Build Supermarket Cart')}
-          </Button>
+          <div className="space-y-2">
+            <Button block variant="primary" onClick={onCreateCart} data-guide="create-cart" icon={<ShoppingBasket size={16} strokeWidth={1.8} />}>
+              {t('Tạo giỏ hàng siêu thị', 'Go to supermarket cart')}
+            </Button>
+            {onChangePlan && (
+              <Button block variant="secondary" onClick={onChangePlan} icon={<PencilLine size={15} strokeWidth={1.8} />}>
+                {t('Thay đổi kế hoạch tuần', 'Change your plan')}
+              </Button>
+            )}
+          </div>
         </Card>
 
         <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-1" role="tablist" aria-label={t('Chọn ngày', 'Select day')}>
@@ -357,6 +365,7 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
 }
 
 export function ProfileMenu({ name, onEdit, onRegenerate, onLogout }: { name: string; onEdit: () => void; onRegenerate: () => void; onLogout: () => void }) {
+  const { t } = useLang()
   const [open, setOpen] = useState(false)
   const item = 'flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-left text-[14px] hover:bg-cream'
   return (
@@ -364,7 +373,7 @@ export function ProfileMenu({ name, onEdit, onRegenerate, onLogout }: { name: st
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        aria-label="Tài khoản"
+        aria-label={t('Tài khoản', 'Account')}
         aria-expanded={open}
         className="flex h-10 w-10 items-center justify-center rounded-full bg-ink text-[14px] font-medium text-white"
       >
@@ -372,16 +381,16 @@ export function ProfileMenu({ name, onEdit, onRegenerate, onLogout }: { name: st
       </button>
       {open && (
         <>
-          <button type="button" aria-label="Đóng menu" className="fixed inset-0 z-30 cursor-default" onClick={() => setOpen(false)} />
+          <button type="button" aria-label={t('Đóng menu', 'Close menu')} className="fixed inset-0 z-30 cursor-default" onClick={() => setOpen(false)} />
           <div className="animate-fade-in absolute top-12 right-0 z-40 w-[220px] rounded-[18px] bg-white p-1.5 shadow-float">
             <button type="button" className={item} onClick={() => (setOpen(false), onEdit())}>
-              <PencilLine size={16} strokeWidth={1.7} /> Chỉnh hồ sơ gia đình
+              <PencilLine size={16} strokeWidth={1.7} /> {t('Hồ sơ cá nhân', 'Edit profile')}
             </button>
             <button type="button" className={item} onClick={() => (setOpen(false), onRegenerate())}>
-              <RefreshCw size={16} strokeWidth={1.7} /> Tạo lại thực đơn
+              <RefreshCw size={16} strokeWidth={1.7} /> {t('Tạo lại thực đơn', 'Regenerate plan')}
             </button>
             <button type="button" className={cn(item, 'text-alert')} onClick={() => (setOpen(false), onLogout())}>
-              <LogOut size={16} strokeWidth={1.7} /> Đăng xuất
+              <LogOut size={16} strokeWidth={1.7} /> {t('Đăng xuất', 'Sign out')}
             </button>
           </div>
         </>

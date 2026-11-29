@@ -3,6 +3,7 @@ import { ArrowDownLeft, ArrowUpRight, Check, Flame, Loader2, Lock, LogOut, Penci
 import type { Wallet } from '@/lib/types'
 import { Button, Card, IconBadge, MoneyText } from '@/components/ui'
 import { useLang } from '@/state/LanguageContext'
+import { trTxLabel } from '@/lib/i18n/en'
 import { cn } from '@/lib/format'
 import { AppHeader, SectionTitle, focusCls } from './parts'
 
@@ -29,7 +30,7 @@ interface Props {
 }
 
 export function WalletScreen({ wallet, weekBudget, spent, remaining: remainingProp, error, transfer, onRequestTransfer, onConfirmTransfer, onCancelTransfer, account, onLogout, onDeleteData, onEditProfile, onStartNewWeek, focus }: Props) {
-  const { t } = useLang()
+  const { lang, t } = useLang()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const remaining = remainingProp ?? Math.max(0, weekBudget - spent)
   const goalPct = Math.min(1, wallet.savingsBalance / wallet.goalAmount)
@@ -188,7 +189,7 @@ export function WalletScreen({ wallet, weekBudget, spent, remaining: remainingPr
                   <div key={tx.id} className={cn('flex items-center gap-3 px-4 py-3.5', i === 0 && tx.date === 'Hôm nay' && 'animate-fade-up bg-herb-wash/50')}>
                     <IconBadge icon={saving ? ArrowDownLeft : ArrowUpRight} tone={saving ? 'herb' : 'neutral'} size={36} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px]">{tx.label}</span>
+                      <span className="block truncate text-[15px]">{trTxLabel(tx.label, lang)}</span>
                       <span className="block text-[12px] text-muted">{tx.date === 'Hôm nay' ? t('Hôm nay', 'Today') : tx.date}</span>
                     </span>
                     <MoneyText value={tx.amount} sign className={cn('text-[15px] font-medium', saving ? 'text-herb' : 'text-ink')} />
