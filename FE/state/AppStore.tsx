@@ -138,7 +138,7 @@ interface AppState {
   createOrder: () => Promise<string>
   /** Mã QR hết hạn: tạo đơn mới (đơn thật) hoặc làm mới mã (đơn cục bộ). Trả về id đơn mới. */
   renewOrder: () => Promise<string | null>
-  /** Nút "Giả lập thanh toán": đơn thật gọi API (chỉ tài khoản demo). */
+  /** Nút "Giả lập thanh toán": đơn thật gọi API (mọi tài khoản, chỉ đơn của chính mình). */
   markPaid: () => Promise<void>
   /** Đọc lại trạng thái đơn thật (màn thanh toán gọi mỗi 3 giây). */
   syncOrder: () => Promise<void>
