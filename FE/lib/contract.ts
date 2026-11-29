@@ -46,4 +46,16 @@ export type Cart = Omit<ApiCart, 'store' | 'items'> & {
   store_totals?: Record<Store, number>;
 };
 
-export type ApiError = { error: { code: string; message: string } };
+/** Một dòng lịch sử ở màn Ví (gộp wallet_ledger của tuần + savings_ledger). */
+export type WalletTransaction = {
+  id: string;
+  kind: 'budget' | 'spend' | 'to_savings';
+  amount_vnd: number; // dấu theo sổ cái: budget +, spend −, to_savings −
+  label: string;
+  created_at: string;
+};
+
+/** `GET /api/wallet`: Wallet (PROJECT.md 6.2) + lịch sử giao dịch của tuần. */
+export type WalletDetail = Wallet & { transactions: WalletTransaction[] };
+
+export type ApiError ={ error: { code: string; message: string } };
