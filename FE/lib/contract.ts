@@ -25,7 +25,9 @@ export type MealType = 'breakfast' | 'lunch' | 'dinner';
 export type Day = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export type MacroTargets = ApiMacroTargets;
-export type Profile = ApiProfile;
+// PROJECT.md 6.2: `diet: string` (AI của Đăng dùng thêm giá trị như 'pescatarian');
+// zod ở /api/profile vẫn chỉ nhận 9 giá trị onboarding.
+export type Profile = Omit<ApiProfile, 'diet'> & { diet: string };
 export type PlanMeal = ApiPlanMeal;
 export type WeeklyPlan = ApiWeeklyPlan;
 export type Recipe = ApiRecipe;

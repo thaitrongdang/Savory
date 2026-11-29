@@ -68,6 +68,6 @@ venv/
 # dữ liệu giá thô (nặng), giữ seed_prices.sql
 docs/prices/*.json
 docs/prices/*.csv
-scripts/out/
+**/scripts/out/
 docs/prices/sql-editor/
 supabase/.temp/
