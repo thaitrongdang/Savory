@@ -342,6 +342,7 @@ export function CartPage() {
   useDemoFallback()
   const router = useRouter()
   const { cart, excluded, toggleItem, selectStore, weekBudget, plan, createOrder, order } = useApp()
+  const checkingOut = useRef(false)
   return (
     <AppViewport bottom={<TabBar />}>
       <CartScreen
@@ -351,7 +352,15 @@ export function CartPage() {
         onSelectStore={selectStore}
         budget={weekBudget}
         mealCount={plan?.meals.length ?? 14}
-        onCheckout={() => router.push(`/workspace/pay/${createOrder()}`)}
+        onCheckout={() => {
+          if (checkingOut.current) return // chặn bấm 2 lần tạo 2 đơn
+          checkingOut.current = true
+          void createOrder()
+            .then((id) => router.push(`/workspace/pay/${id}`))
+            .finally(() => {
+              checkingOut.current = false
+            })
+        }}
         onBack={() => router.push('/workspace/plan')}
         pendingOrder={order?.status === 'pending' ? order : null}
         onResumeOrder={() => order && router.push(`/workspace/pay/${order.id}`)}
@@ -364,7 +373,16 @@ export function PayPage() {
   const params = useParams<{ orderId: string }>()
   const orderId = params?.orderId ?? ''
   const router = useRouter()
-  const { order, markPaid, renewOrder } = useApp()
+  const { order, markPaid, renewOrder, syncOrder, orderError } = useApp()
+  // Đơn thật: hỏi trạng thái mỗi 3 giây (webhook SePay xác nhận ở server), dừng khi đã giao.
+  const polling = !!order?.server && order.id === orderId && order.deliveryStatus !== 'delivered'
+  const syncRef = useRef(syncOrder)
+  syncRef.current = syncOrder
+  useEffect(() => {
+    if (!polling) return
+    const t = setInterval(() => void syncRef.current(), 3000)
+    return () => clearInterval(t)
+  }, [polling])
   if (!order || order.id !== orderId) {
     return (
       <AppViewport bottom={<TabBar />}>
@@ -380,9 +398,14 @@ export function PayPage() {
       <PaymentScreen
         order={order}
         store={stores.find((s) => s.id === order.storeId)!}
+        error={orderError}
         onBack={() => router.push('/workspace/cart')}
-        onSimulatePaid={markPaid}
-        onRenew={renewOrder}
+        onSimulatePaid={() => void markPaid()}
+        onRenew={() => {
+          void renewOrder().then((id) => {
+            if (id && id !== order.id) router.replace(`/workspace/pay/${id}`)
+          })
+        }}
         onWallet={() => router.push('/workspace/wallet')}
         onPlan={() => router.push('/workspace/plan')}
       />
@@ -393,25 +416,27 @@ export function PayPage() {
 export function WalletPage() {
   useDemoFallback()
   const router = useRouter()
-  const { wallet, weekBudget, spent, weekTransferred, transferSavings, startNewWeek, session, logout, deleteAccount, profile, startEditProfile } = useApp()
+  const { wallet, weekBudget, spent, remaining, weekTransferred, transferSavings, refreshWallet, walletError, startNewWeek, session, logout, deleteAccount, profile, startEditProfile } = useApp()
   const [ui, setUi] = useState<'idle' | 'confirm' | 'moving'>('idle')
+  // Ví thật: đọc sổ cái mỗi lần mở màn Ví.
   useEffect(() => {
-    if (ui !== 'moving') return
-    const t = setTimeout(() => {
-      transferSavings()
-      setUi('idle')
-    }, 1100)
-    return () => clearTimeout(t)
-  }, [ui, transferSavings])
+    void refreshWallet()
+  }, [refreshWallet, session?.email])
   return (
     <AppViewport bottom={<TabBar />}>
       <WalletScreen
         wallet={wallet}
         weekBudget={weekBudget}
         spent={spent}
+        remaining={remaining}
+        error={walletError}
         transfer={weekTransferred ? 'done' : ui}
         onRequestTransfer={() => setUi('confirm')}
-        onConfirmTransfer={() => setUi('moving')}
+        onConfirmTransfer={() => {
+          // Người dùng đã bấm xác nhận: ghi sổ (thật hoặc cục bộ) rồi mới đóng hộp xác nhận.
+          setUi('moving')
+          void transferSavings().finally(() => setUi('idle'))
+        }}
         onCancelTransfer={() => setUi('idle')}
         account={session ?? undefined}
         onLogout={() => {

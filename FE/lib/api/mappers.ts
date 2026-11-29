@@ -1,7 +1,7 @@
-import type { Cart, CartItem, CookTime, CuisineId, DietId, Goal, MealSlot, PlanMeal, Profile, Recipe, Store, WeeklyPlan } from '@/lib/types'
+import type { Cart, CartItem, CookTime, CuisineId, DietId, Goal, MealSlot, Order, PlanMeal, Profile, Recipe, Store, WalletTransaction, WeeklyPlan } from '@/lib/types'
 import { getCatalogIngredient } from '@/lib/ai/dietary-catalog'
 import { portionsOf } from '@/lib/planner'
-import type { ApiCart, ApiPlanMeal, ApiProfile, ApiRecipe, ApiWeeklyPlan } from './contracts'
+import type { ApiCart, ApiOrder, ApiPlanMeal, ApiProfile, ApiRecipe, ApiWallet, ApiWeeklyPlan } from './contracts'
 
 const DIET_TO_API: Record<DietId, ApiProfile['diet']> = {
   binh_thuong: 'none',
@@ -384,5 +384,58 @@ export function fromApiCarts(coopCart: ApiCart, goCart: ApiCart): { cart: Cart; 
       selectedStore,
     },
     pantryIds,
+  }
+}
+
+/** Đơn thật từ API → kiểu `Order` của FE (status FE chỉ có pending/paid; trạng thái giao hàng để riêng). */
+export function fromApiOrder(api: ApiOrder): Order {
+  return {
+    id: api.order_id,
+    storeId: api.store,
+    total: api.total_vnd,
+    itemCount: api.items.length,
+    transferCode: api.pay_code,
+    createdAt: new Date(api.created_at).getTime(),
+    status: api.status === 'pending' ? 'pending' : 'paid',
+    ...(api.paid_at ? { paidAt: new Date(api.paid_at).getTime() } : {}),
+    server: true,
+    qrUrl: api.qr_url,
+    bankAccount: api.bank_account,
+    bankCode: api.bank_code,
+    expiresAt: new Date(api.expires_at).getTime(),
+    ...(api.status !== 'pending' ? { deliveryStatus: api.status } : {}),
+  }
+}
+
+/** Ví thật từ API → số liệu cho màn Ví. */
+export function fromApiWallet(api: ApiWallet): {
+  budget: number
+  spent: number
+  remaining: number
+  savings: number
+  transactions: WalletTransaction[]
+  transferredThisWeek: boolean
+} {
+  const today = new Date().toDateString()
+  const txs = api.transactions ?? []
+  return {
+    budget: api.budget_vnd,
+    spent: api.spent_vnd,
+    remaining: api.remaining_vnd,
+    savings: api.savings_total_vnd,
+    transferredThisWeek: txs.some((t) => t.kind === 'to_savings'),
+    transactions: txs
+      .filter((t) => t.kind !== 'budget')
+      .map((t) => {
+        const d = new Date(t.created_at)
+        return {
+          id: t.id,
+          label: t.label,
+          date: d.toDateString() === today ? 'Hôm nay' : d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }),
+          // Màn Ví: tiết kiệm hiện số dương (tiền vào sổ), đi chợ hiện số âm.
+          amount: t.kind === 'to_savings' ? -t.amount_vnd : t.amount_vnd,
+          kind: t.kind === 'to_savings' ? 'tiet_kiem' : 'di_cho',
+        }
+      }),
   }
 }
