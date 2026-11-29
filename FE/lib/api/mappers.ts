@@ -68,6 +68,9 @@ const EQUIP_TO_API: Record<string, string> = {
   noi_ap_suat: 'pressure_cooker',
   noi_dien: 'electric_pot',
   noi_hap: 'steamer',
+  ap_suat: 'pressure_cooker',
+  lau: 'electric_pot',
+  xung_hap: 'steamer',
 }
 
 const API_TO_EQUIP: Record<string, string> = Object.fromEntries(
