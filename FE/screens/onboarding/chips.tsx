@@ -1,13 +1,15 @@
-import { useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import {
+  Amphora,
   Bean,
   Bone,
+  Box,
   Candy,
   Check,
   Cherry,
   CircleDot,
-  Drumstick,
   Droplet,
+  Drumstick,
   Egg,
   Fish,
   Flame,
@@ -17,6 +19,7 @@ import {
   Nut,
   Package,
   Plus,
+  Search,
   Shell,
   Sparkle,
   Sprout,
@@ -25,11 +28,11 @@ import {
   Umbrella,
   Utensils,
   Wheat,
-  Amphora,
-  Box,
   type LucideIcon,
 } from 'lucide-react'
+import { searchIngredients } from '@/lib/ai/dietary-catalog'
 import { cn } from '@/lib/format'
+import { useLang } from '@/state/LanguageContext'
 
 type Tint = 'terra' | 'amber' | 'info' | 'herb' | 'alert' | 'neutral'
 
@@ -106,43 +109,138 @@ export function IconChip({ label, active, tone, onClick, className }: { label: s
 }
 
 export function AddCustom({ placeholder, onAdd, existing }: { placeholder: string; onAdd: (v: string) => void; existing: string[] }) {
+  const { lang, t } = useLang()
+  const listboxId = useId()
   const [text, setText] = useState('')
   const [error, setError] = useState('')
-  const submit = () => {
-    const v = text.trim().replace(/\s+/g, ' ')
+  const [open, setOpen] = useState(false)
+  const [activeIdx, setActiveIdx] = useState(-1)
+  const blurTimer = useRef<number>(undefined)
+
+  const suggestions = useMemo(() => {
+    const q = text.trim()
+    if (!q) return []
+    const existingLower = new Set(existing.map((e) => e.toLowerCase()))
+    return searchIngredients(q, lang, 6).filter(
+      (s) => !existingLower.has(s.name_vi.toLowerCase()) && !existingLower.has(s.name_en.toLowerCase()),
+    )
+  }, [text, lang, existing])
+
+  const commitValue = (rawVal: string) => {
+    const v = rawVal.trim().replace(/\s+/g, ' ')
     if (!v) return
     const label = v.charAt(0).toUpperCase() + v.slice(1)
     if (existing.some((e) => e.toLowerCase() === label.toLowerCase())) {
-      setError('Mục này đã có trong danh sách.')
+      setError(t('Mục này đã có trong danh sách.', 'Already in your list.'))
       return
     }
     onAdd(label)
     setText('')
     setError('')
+    setOpen(false)
+    setActiveIdx(-1)
   }
+
+  const showDropdown = open && suggestions.length > 0
+
   return (
-    <div className="mt-3">
+    <div className="relative mt-3">
       <div className="flex gap-2">
-        <input
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value)
-            setError('')
-          }}
-          onKeyDown={(e) => e.key === 'Enter' && submit()}
-          placeholder={placeholder}
-          maxLength={30}
-          className="h-11 min-w-0 flex-1 rounded-full border border-ink/10 bg-white px-4 text-[14px] outline-none transition-all placeholder:text-muted/70 focus:border-terra focus:shadow-[0_0_0_4px_rgba(232,76,43,0.14)]"
-        />
+        <div className="relative min-w-0 flex-1">
+          <Search size={15} strokeWidth={1.9} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
+          <input
+            role="combobox"
+            aria-expanded={showDropdown}
+            aria-controls={listboxId}
+            aria-activedescendant={showDropdown && activeIdx >= 0 ? `${listboxId}-${activeIdx}` : undefined}
+            aria-autocomplete="list"
+            value={text}
+            onFocus={() => {
+              window.clearTimeout(blurTimer.current)
+              setOpen(true)
+            }}
+            onBlur={() => {
+              blurTimer.current = window.setTimeout(() => setOpen(false), 140)
+            }}
+            onChange={(e) => {
+              setText(e.target.value)
+              setError('')
+              setOpen(true)
+              setActiveIdx(-1)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown' && suggestions.length > 0) {
+                e.preventDefault()
+                setOpen(true)
+                setActiveIdx((i) => (i + 1) % suggestions.length)
+              } else if (e.key === 'ArrowUp' && suggestions.length > 0) {
+                e.preventDefault()
+                setActiveIdx((i) => (i <= 0 ? suggestions.length - 1 : i - 1))
+              } else if (e.key === 'Escape') {
+                setOpen(false)
+                setActiveIdx(-1)
+              } else if (e.key === 'Enter') {
+                e.preventDefault()
+                if (showDropdown && activeIdx >= 0 && suggestions[activeIdx]) {
+                  // Lưu tên tiếng Việt chuẩn hóa để đồng bộ với DB, UI tự dịch khi bật EN
+                  commitValue(lang === 'en' ? suggestions[activeIdx].name_en : suggestions[activeIdx].name_vi)
+                } else {
+                  commitValue(text)
+                }
+              }
+            }}
+            placeholder={placeholder}
+            maxLength={40}
+            className="h-11 w-full rounded-full border border-ink/10 bg-white pr-4 pl-9 text-[14px] outline-none transition-all placeholder:text-muted/70 focus:border-terra focus:shadow-[0_0_0_4px_rgba(232,76,43,0.14)]"
+          />
+        </div>
         <button
           type="button"
-          onClick={submit}
+          onClick={() => commitValue(text)}
           disabled={!text.trim()}
           className="inline-flex h-11 shrink-0 items-center gap-1 rounded-full bg-ink px-4 text-[14px] font-medium text-white transition-opacity disabled:opacity-30"
         >
-          <Plus size={15} strokeWidth={2} /> Thêm
+          <Plus size={15} strokeWidth={2} /> {t('Thêm', 'Add')}
         </button>
       </div>
+
+      {showDropdown && (
+        <ul
+          id={listboxId}
+          role="listbox"
+          className="animate-fade-in absolute right-0 left-0 z-30 mt-1.5 max-h-56 overflow-y-auto rounded-[20px] border border-ink/10 bg-white p-1.5 shadow-[0_12px_32px_rgba(25,26,24,0.14)]"
+        >
+          {suggestions.map((item, idx) => {
+            const active = idx === activeIdx
+            const primary = lang === 'en' ? item.name_en : item.name_vi
+            const secondary = lang === 'en' ? item.name_vi : item.name_en
+            return (
+              <li
+                key={item.id}
+                id={`${listboxId}-${idx}`}
+                role="option"
+                aria-selected={active}
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  commitValue(primary)
+                }}
+                onMouseEnter={() => setActiveIdx(idx)}
+                className={cn(
+                  'flex cursor-pointer items-center justify-between gap-2 rounded-[14px] px-3 py-2 text-left transition-colors',
+                  active ? 'bg-cream text-ink' : 'text-ink hover:bg-cream/70',
+                )}
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <IngredientIcon name={item.name_vi} size={26} />
+                  <span className="truncate text-[14px] font-medium">{primary}</span>
+                </span>
+                <span className="shrink-0 truncate text-[12px] text-muted">{secondary}</span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
       {error && <p className="mt-1.5 px-4 text-[12px] text-alert">{error}</p>}
     </div>
   )
