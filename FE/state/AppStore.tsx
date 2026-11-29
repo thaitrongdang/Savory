@@ -275,6 +275,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         patchAccount((a) => ({
           taste: {
             ...a.taste,
+            ratings: tp.ratings_map ? { ...tp.ratings_map, ...a.taste.ratings } : a.taste.ratings,
             aiSummary: tp.summary_vi ?? tp.summary,
             aiSummaryEn: tp.summary_en ?? tp.summary,
             aiLikedTags: tp.liked_tags_vi ?? tp.liked_tags,
@@ -291,8 +292,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, [lang, patchAccount])
 
   // Khi vào phiên làm việc với API thật: đồng bộ thực đơn đang active & hồ sơ khẩu vị trên Supabase
+  // (bỏ qua đọc plan cũ nếu người dùng vừa bấm hoàn tất Onboarding / đang sinh thực đơn mới!)
   useEffect(() => {
-    if (!hydrated || !USE_API || !store.sessionEmail) return
+    if (!hydrated || !USE_API || !store.sessionEmail || planStatus === 'loading') return
     if (syncedSessionRef.current === store.sessionEmail) return
     syncedSessionRef.current = store.sessionEmail
 
@@ -312,6 +314,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           patchAccount((a) => ({
             taste: {
               ...a.taste,
+              ratings: tp.ratings_map ? { ...tp.ratings_map, ...a.taste.ratings } : a.taste.ratings,
               aiSummary: tp.summary_vi ?? tp.summary,
               aiSummaryEn: tp.summary_en ?? tp.summary,
               aiLikedTags: tp.liked_tags_vi ?? tp.liked_tags,
@@ -325,7 +328,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     return () => {
       alive = false
     }
-  }, [hydrated, store.sessionEmail, lang, patchAccount])
+  }, [hydrated, store.sessionEmail, planStatus, lang, patchAccount])
 
   // Tự động dựng giỏ hàng Co.op Online & GO! thật từ `/api/cart/from-plan` bất cứ khi nào plan thật thay đổi (kể cả sau khi swap món!)
   const planMealSig = plan && isValidUuid(plan.id) ? `${plan.id}:${plan.meals.map((m) => m.recipeId).join(',')}` : ''
@@ -478,6 +481,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     completeOnboarding: () => {
       const base = account ?? newAccount(`khach-${Date.now()}@savory.vn`, '', 'Bạn')
       const next = profileFromDraft(draft, { id: profile?.id ?? `p_${Date.now()}`, displayName: base.name, email: base.email })
+      syncedSessionRef.current = base.email
       setStore((s) => ({ accounts: { ...s.accounts, [base.email]: { ...base, profile: next, plan: null } }, sessionEmail: base.email }))
       setSelectedDay(firstCookDay(next))
       setPlanError('')

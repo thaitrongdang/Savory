@@ -160,6 +160,7 @@ export type ApiTasteProfile = {
   disliked_tags: string[]
   disliked_tags_vi?: string[]
   disliked_tags_en?: string[]
+  ratings_map?: Record<string, number>
 }
 
 export type ApiErrorBody = {

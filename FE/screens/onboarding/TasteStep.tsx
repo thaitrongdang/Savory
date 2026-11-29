@@ -15,22 +15,42 @@ const CUISINE_ICON: Record<CuisineId, LucideIcon> = { viet: Soup, a_dong: Soup, 
 const CUISINE_TINT: Record<CuisineId, string> = { viet: 'bg-terra-wash text-terra', a_dong: 'bg-alert-wash text-alert', au_my: 'bg-amber-wash text-amber' }
 
 const DIET_EN: Record<string, string> = {
-  thuong: 'Regular',
+  binh_thuong: 'Regular',
   eat_clean: 'Eat Clean',
-  chay: 'Vegetarian',
-  low_carb: 'Low-carb',
-  khong_gluten: 'Gluten-free',
+  giau_dam: 'High Protein',
+  an_chay: 'Vegetarian',
+  thuan_chay: 'Vegan',
+  keto: 'Keto',
+  low_carb: 'Low-Carb',
+  dia_trung_hai: 'Mediterranean',
+  it_duong: 'Low Sugar',
 }
 const CUISINE_EN: Record<CuisineId, string> = {
   viet: 'Vietnamese',
   a_dong: 'East Asian',
   au_my: 'Western',
 }
+const SUBREGION_EN: Record<string, string> = {
+  'Miền Bắc': 'Northern VN',
+  'Miền Trung': 'Central VN',
+  'Miền Nam': 'Southern VN',
+  'Hàn Quốc': 'Korean',
+  'Nhật Bản': 'Japanese',
+  'Thái Lan': 'Thai',
+  'Trung Hoa': 'Chinese',
+  'Mì Ý': 'Pasta',
+  'Áp chảo': 'Pan-seared',
+  Salad: 'Salad',
+  Sandwich: 'Sandwich',
+}
 const DISLIKE_EN: Record<string, string> = {
   'Hành tây': 'Onion',
   'Mướp đắng': 'Bitter melon',
+  'Khổ qua': 'Bitter melon',
   'Nội tạng': 'Offal',
   'Ớt cay': 'Spicy chili',
+  'Đồ cay': 'Spicy food',
+  'Nấm': 'Mushrooms',
   'Rau mùi': 'Cilantro',
   'Mắm tôm': 'Shrimp paste',
   'Cần tây': 'Celery',
@@ -94,7 +114,7 @@ export function TasteStep({ draft, update, focus }: StepProps) {
                     </span>
                     <span className="min-w-0">
                       <span className="block text-[15px] font-medium">{lang === 'en' ? (CUISINE_EN[c.id] ?? c.label) : c.label}</span>
-                      <span className="block truncate text-[12px] text-muted">{on && subs.length ? subs.join(', ') : on ? t('Mọi vùng miền / phong cách', 'All regions & styles') : c.subs.join(' · ')}</span>
+                      <span className="block truncate text-[12px] text-muted">{on && subs.length ? subs.map((s) => (lang === 'en' ? (SUBREGION_EN[s] ?? s) : s)).join(', ') : on ? t('Mọi vùng miền / phong cách', 'All regions & styles') : c.subs.map((s) => (lang === 'en' ? (SUBREGION_EN[s] ?? s) : s)).join(' · ')}</span>
                     </span>
                   </button>
                   <button
@@ -123,7 +143,7 @@ export function TasteStep({ draft, update, focus }: StepProps) {
                           )}
                         >
                           {subOn && <Check size={12} strokeWidth={2.6} />}
-                          {s}
+                          {lang === 'en' ? (SUBREGION_EN[s] ?? s) : s}
                         </button>
                       )
                     })}
