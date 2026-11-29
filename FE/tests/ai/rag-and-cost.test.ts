@@ -224,4 +224,59 @@ describe('Cross-Recipe Consolidation & Zero-Drift Parity with lib/payments/cart.
     assert.equal(plan.est_cost_vnd, dungCart.total_vnd, 'plan.est_cost_vnd must equal /api/cart/from-plan total_vnd');
     assert.deepEqual(aiCart.store_totals, dungCart.store_totals);
   });
+
+  it('enforces strict subregion filtering, high weekly dish diversity, and clean supermarket SKU matching', async () => {
+    const storeRows = getSyncStorePriceRows();
+    const goChicken = matchProduct('Ức gà', 'go', 'g', storeRows);
+    assert.ok(!goChicken || !goChicken.row.name.toLowerCase().includes('xông khói'), 'Must never match smoked chicken');
+
+    const coopSoy = matchProduct('Nước tương', 'coop', 'ml', storeRows);
+    assert.ok(!coopSoy || !coopSoy.row.name.toLowerCase().includes('kikkoman'), 'Must prefer standard soy sauce over Kikkoman');
+
+    const goCabbageEst = await estimateIngredientCost('ing-bap-cai-trang', 1800, 'g', 'go');
+    assert.ok(goCabbageEst <= 120000, `Expected realistic GO! cabbage estimate <= 120k, got ${goCabbageEst}`);
+
+    const koreanFiltered = filterCandidateRecipes(
+      SEED_RECIPES,
+      {
+        household_size: 2,
+        diet: 'none',
+        cuisines: ['a_dong'],
+        cuisine_subregions: ['Hàn Quốc'],
+        allergies: [],
+        dislikes: [],
+        equipment: [],
+        cook_time_max_min: 60,
+        weekly_budget_vnd: 800000,
+        goal: 'maintain',
+      },
+      'dinner',
+    );
+    assert.ok(koreanFiltered.length >= 12, `Expected >= 12 Korean dinners, got ${koreanFiltered.length}`);
+    assert.ok(koreanFiltered.every((r) => r.cuisine_subregion === 'Hàn Quốc'));
+
+    // Kiểm tra 14 bữa trưa + tối trong tuần không lặp món nào (14/14 unique!)
+    const variedPlan = await generateWeeklyPlan(
+      'test-diversity-user',
+      {
+        household_size: 2,
+        diet: 'eat_clean',
+        cuisines: ['viet_nam', 'a_dong', 'au_my'],
+        allergies: [],
+        dislikes: [],
+        pantry_items: ['Muối', 'Dầu ăn', 'Gạo'],
+        meals: ['lunch', 'dinner'],
+        days: [1, 2, 3, 4, 5, 6, 7],
+        equipment: ['stove', 'rice_cooker', 'nonstick_pan', 'air_fryer'],
+        cook_time_max_min: 45,
+        weekly_budget_vnd: 750000,
+        goal: 'maintain',
+      },
+      750000,
+      'vi',
+      { skipWebSearch: true },
+    );
+    const uniqueDishIds = new Set(variedPlan.meals.map((m) => m.recipe_id));
+    assert.equal(uniqueDishIds.size, 14, `Expected 14/14 unique lunch+dinner dishes, got ${uniqueDishIds.size}`);
+  });
 });

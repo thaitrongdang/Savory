@@ -1,10 +1,10 @@
 {
-  "id": "e8295b18-3d01-55cd-80c5-c7402da568a8",
-  "slug": "gen-vn-xao-toi-com-dau-ga-bau-sao",
-  "name": "Đậu gà xào tỏi bầu non & cơm trắng",
-  "name_vi": "Đậu gà xào tỏi bầu non & cơm trắng",
-  "name_en": "Garlic Stir-Fried Chickpeas with bottle gourd & Jasmine Rice",
-  "image_url": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=80",
+  "id": "66b74491-0a8f-5aa4-98d7-fc51d06e3a4b",
+  "slug": "hv-vn-nam-2-p2-fried-tofu-with-lemongrass-and-chili",
+  "name": "Đậu hũ chiên sả ớt",
+  "name_vi": "Đậu hũ chiên sả ớt",
+  "name_en": "Fried Tofu with Lemongrass and Chili",
+  "image_url": "/assets/food/dauphu.jpg",
   "cuisine": "viet_nam",
   "cuisine_subregion": "Miền Nam",
   "meal_type": [
@@ -12,57 +12,59 @@
     "dinner"
   ],
   "diet_tags": [
-    "vegan",
     "vegetarian",
-    "mediterranean",
-    "eat_clean",
-    "low_sugar"
+    "vegan",
+    "keto",
+    "low_carb",
+    "low_sugar",
+    "eat_clean"
   ],
-  "allergens": [],
+  "allergens": [
+    "đậu nành"
+  ],
   "equipment": [
-    "stove",
-    "rice_cooker"
+    "stove"
   ],
   "cook_time_min": 20,
   "base_servings": 2,
-  "est_cost_per_serving_vnd": 15000,
+  "est_cost_per_serving_vnd": 6000,
   "ingredients": [
     {
-      "ingredient_id": "fc75b51e-0559-5c2f-8c02-e07079c4c6f4",
-      "name": "Đậu gà",
-      "name_vi": "Đậu gà",
-      "name_en": "Chickpeas",
-      "qty": 300,
+      "ingredient_id": "b2520fd2-9e01-5384-9244-99fb0523cd6f",
+      "name": "Đậu hũ trắng",
+      "name_vi": "Đậu hũ trắng",
+      "name_en": "Firm tofu",
+      "qty": 250,
       "unit": "g",
       "unit_vi": "g",
       "unit_en": "g"
     },
     {
-      "ingredient_id": "48c2e244-52fa-5279-aeb9-d9188a340400",
-      "name": "Bầu",
-      "name_vi": "Bầu",
-      "name_en": "Bottle gourd",
-      "qty": 350,
-      "unit": "g",
-      "unit_vi": "g",
-      "unit_en": "g"
-    },
-    {
-      "ingredient_id": "5f995b46-cf20-5e09-b3da-9d1ceed23396",
-      "name": "Gạo Jasmine",
-      "name_vi": "Gạo Jasmine",
-      "name_en": "Jasmine rice",
-      "qty": 230,
-      "unit": "g",
-      "unit_vi": "g",
-      "unit_en": "g"
-    },
-    {
-      "ingredient_id": "63eacb20-d43a-5817-b713-21ca7544fa03",
-      "name": "Tỏi",
-      "name_vi": "Tỏi",
-      "name_en": "Garlic",
+      "ingredient_id": "4a2987c4-d154-50df-85f2-f8ce2d5b2e11",
+      "name": "Sả cây",
+      "name_vi": "Sả cây",
+      "name_en": "Lemongrass",
       "qty": 20,
+      "unit": "g",
+      "unit_vi": "g",
+      "unit_en": "g"
+    },
+    {
+      "ingredient_id": "66c79bf3-129c-594c-96c3-f401959642ea",
+      "name": "Ớt hiểm",
+      "name_vi": "Ớt hiểm",
+      "name_en": "Fresh bird-eye chili",
+      "qty": 6,
+      "unit": "g",
+      "unit_vi": "g",
+      "unit_en": "g"
+    },
+    {
+      "ingredient_id": "aa33a254-8058-56f2-94f3-13a7f28869cd",
+      "name": "Muối biển",
+      "name_vi": "Muối biển",
+      "name_en": "Sea salt",
+      "qty": 6,
       "unit": "g",
       "unit_vi": "g",
       "unit_en": "g"
@@ -72,60 +74,47 @@
       "name": "Dầu ăn",
       "name_vi": "Dầu ăn",
       "name_en": "Vegetable cooking oil",
-      "qty": 15,
+      "qty": 40,
       "unit": "ml",
       "unit_vi": "ml",
       "unit_en": "ml"
-    },
-    {
-      "ingredient_id": "aa33a254-8058-56f2-94f3-13a7f28869cd",
-      "name": "Muối biển",
-      "name_vi": "Muối biển",
-      "name_en": "Sea salt",
-      "qty": 4,
-      "unit": "g",
-      "unit_vi": "g",
-      "unit_en": "g"
-    },
-    {
-      "ingredient_id": "053255c2-e92c-5d5d-970c-c8d58c727c66",
-      "name": "Tiêu đen",
-      "name_vi": "Tiêu đen",
-      "name_en": "Black pepper",
-      "qty": 1,
-      "unit": "g",
-      "unit_vi": "g",
-      "unit_en": "g"
     }
   ],
   "steps": [
     {
       "n": 1,
-      "text": "Vo gạo nấu cơm bằng nồi cơm điện. Sơ chế sạch đậu gà và bầu non, cắt miếng vừa ăn.",
-      "text_vi": "Vo gạo nấu cơm bằng nồi cơm điện. Sơ chế sạch đậu gà và bầu non, cắt miếng vừa ăn.",
-      "text_en": "Start steamed rice in the rice cooker. Prep chickpeas and bottle gourd into bite-sized pieces.",
-      "minutes": 6
+      "text": "Đậu hũ cắt miếng vừa ăn, ướp với muối và tiêu.",
+      "text_vi": "Đậu hũ cắt miếng vừa ăn, ướp với muối và tiêu.",
+      "text_en": "Cut the tofu into bite-sized pieces, marinate with salt and pepper.",
+      "minutes": 5
     },
     {
       "n": 2,
-      "text": "Phi thơm tỏi băm với dầu ăn trên bếp lửa lớn, cho đậu gà vào xào săn 5 phút.",
-      "text_vi": "Phi thơm tỏi băm với dầu ăn trên bếp lửa lớn, cho đậu gà vào xào săn 5 phút.",
-      "text_en": "Sauté minced garlic in oil over high heat and sear chickpeas for 5 minutes.",
-      "minutes": 6
+      "text": "Cho dầu vào chảo, phi thơm sả và ớt, sau đó cho đậu hũ vào chiên vàng.",
+      "text_vi": "Cho dầu vào chảo, phi thơm sả và ớt, sau đó cho đậu hũ vào chiên vàng.",
+      "text_en": "Heat oil in a pan, sauté lemongrass and chili until fragrant, then add the tofu and fry until golden.",
+      "minutes": 5
     },
     {
       "n": 3,
-      "text": "Cho bầu non vào đảo nhanh tay 4 phút giữ độ giòn xanh, nêm muối tiêu vừa ăn rồi dọn cùng cơm nóng.",
-      "text_vi": "Cho bầu non vào đảo nhanh tay 4 phút giữ độ giòn xanh, nêm muối tiêu vừa ăn rồi dọn cùng cơm nóng.",
-      "text_en": "Toss in bottle gourd for 4 minutes until crisp-tender, season with salt and pepper, and serve with hot rice.",
-      "minutes": 8
+      "text": "Chiên đều các mặt cho đến khi đậu hũ giòn.",
+      "text_vi": "Chiên đều các mặt cho đến khi đậu hũ giòn.",
+      "text_en": "Fry until all sides are crispy.",
+      "minutes": 5
+    },
+    {
+      "n": 4,
+      "text": "Dọn ra đĩa và thưởng thức.",
+      "text_vi": "Dọn ra đĩa và thưởng thức.",
+      "text_en": "Serve on a plate and enjoy.",
+      "minutes": 5
     }
   ],
   "macros": {
-    "kcal": 458,
-    "protein_g": 22,
-    "carb_g": 61,
-    "fat_g": 14
+    "kcal": 300,
+    "protein_g": 20,
+    "carb_g": 15,
+    "fat_g": 15
   },
   "source": "seed",
   "source_name": "Savory Bếp Việt Chuẩn Hóa",
