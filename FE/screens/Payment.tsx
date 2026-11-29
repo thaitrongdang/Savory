@@ -85,7 +85,9 @@ export function PaymentScreen({ order, store, remainingSec, deliveryStage, onBac
   const serverStage = order.deliveryStatus === 'delivered' ? 3 : order.deliveryStatus === 'delivering' ? 2 : Math.min(1, localStage)
   const stage = deliveryStage ?? (order.server ? serverStage : localStage)
   // Ảnh VietQR thật từ SePay khi đã cấu hình tài khoản nhận; chưa có thì giữ QR minh hoạ.
-  const realQr = order.qrUrl && order.bankAccount ? order.qrUrl : null
+  // Ảnh không tải được (vd. cấu hình tài khoản nhận sai, mạng chặn qr.sepay.vn) → về QR minh hoạ thay vì ảnh vỡ.
+  const [failedQr, setFailedQr] = useState<string | null>(null)
+  const realQr = order.qrUrl && order.bankAccount && failedQr !== order.qrUrl ? order.qrUrl : null
 
   const header = (
     <div className="px-5 pt-3 pb-4">
@@ -206,7 +208,14 @@ export function PaymentScreen({ order, store, remainingSec, deliveryStage, onBac
           <div className="mx-auto mt-4 w-fit rounded-[20px] bg-white p-3 ring-1 ring-ink/[0.06]">
             {realQr ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={realQr} alt={t('Mã VietQR thanh toán', 'VietQR payment code')} width={208} height={208} className="h-[208px] w-[208px] object-contain" />
+              <img
+                src={realQr}
+                alt={t('Mã VietQR thanh toán', 'VietQR payment code')}
+                width={208}
+                height={208}
+                onError={() => setFailedQr(realQr)}
+                className="h-[208px] w-[208px] object-contain"
+              />
             ) : (
               <QrGraphic seed={order.transferCode.charCodeAt(2) * 97 + order.total / 1000} size={208} />
             )}
