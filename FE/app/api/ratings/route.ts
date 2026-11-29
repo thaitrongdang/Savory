@@ -1,32 +1,37 @@
-import { NextResponse } from 'next/server'
-import { updateTasteProfile } from '@/lib/ai'
-import { getServerState } from '@/lib/api/serverStore'
+import { updateTasteProfile } from '../_lib/ai';
+import { requireUser } from '../_lib/auth';
+import { errors, handle, json, readJson } from '../_lib/http';
+import { enforceRateLimit } from '../_lib/rate-limit';
+import { RatingSchema } from '../_lib/schemas';
 
-export async function POST(req: Request) {
-  try {
-    const body = (await req.json()) as { recipe_id?: string; stars?: number; comment?: string; reasons?: string[] }
-    if (!body.recipe_id || typeof body.stars !== 'number' || body.stars < 1 || body.stars > 5) {
-      return NextResponse.json(
-        { error: { code: 'INVALID_RATING', message: 'Đánh giá cần từ 1 đến 5 sao.' } },
-        { status: 400 },
-      )
-    }
-    const state = getServerState()
-    state.ratings.push({
-      recipe_id: body.recipe_id,
-      stars: body.stars,
-      comment: body.comment,
-      created_at: new Date().toISOString(),
-    })
-    if (body.reasons?.length) {
-      state.taste.disliked_tags = [...new Set([...state.taste.disliked_tags, ...body.reasons])]
-    }
-    await updateTasteProfile('demo-user')
-    return NextResponse.json({ ok: true })
-  } catch {
-    return NextResponse.json(
-      { error: { code: 'RATING_FAILED', message: 'Không thể lưu đánh giá lúc này.' } },
-      { status: 500 },
-    )
+export const maxDuration = 30;
+
+/**
+ * POST /api/ratings { recipe_id, stars, comment? } → { ok: true }
+ * Lưu đánh giá rồi gọi updateTasteProfile(). Cập nhật khẩu vị lỗi không làm hỏng lượt chấm.
+ */
+export const POST = handle(async (req: Request) => {
+  const { supabase, user } = await requireUser();
+  const input = RatingSchema.parse(await readJson(req));
+  await enforceRateLimit(user.id, 'ratings', { limit: 60 });
+
+  const { reasons, ...rating } = input;
+  const comment = [reasons?.length ? `Lý do: ${reasons.join('; ')}` : '', rating.comment ?? '']
+    .filter(Boolean)
+    .join('. ');
+  const { error } = await supabase
+    .from('ratings')
+    .insert({ user_id: user.id, ...rating, comment: comment || undefined });
+  if (error) {
+    // 23503: recipe_id không tồn tại · 22P02: không phải uuid
+    if (error.code === '23503' || error.code === '22P02') throw errors.notFound('món ăn');
+    throw error;
   }
-}
+
+  try {
+    await updateTasteProfile(user.id);
+  } catch (err) {
+    console.error('[ratings] updateTasteProfile lỗi', err);
+  }
+  return json({ ok: true });
+});

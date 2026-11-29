@@ -1,43 +1,26 @@
-import { NextResponse } from 'next/server'
-import { cartItems, stores } from '@/data/mock'
-import type { ApiCart, ApiStoreId } from '@/lib/api/contracts'
+import { createAdminClient } from '@/lib/supabase/admin';
+import { buildCartFromPlan } from '@/lib/payments/cart';
+import { estimateIngredientCost, getRecipe } from '../../_lib/ai';
+import { requireUser } from '../../_lib/auth';
+import { handle, json, readJson } from '../../_lib/http';
+import { requirePlan } from '../../_lib/plan';
+import { getProfile } from '../../_lib/profile';
+import { CartFromPlanSchema } from '../../_lib/schemas';
 
-export async function POST(req: Request) {
-  try {
-    const body = (await req.json().catch(() => ({}))) as { plan_id?: string; store?: ApiStoreId }
-    const store: ApiStoreId = body.store ?? 'bhx'
-    const storeMeta = stores.find((s) => s.id === store) ?? stores[0]
+export const maxDuration = 30;
 
-    const items = cartItems.map((it) => {
-      const price = it.prices[store] ?? it.prices.bhx
-      return {
-        ingredient_id: it.id,
-        name: it.name,
-        need_qty: 1,
-        need_unit: it.quantityLabel,
-        product_name: `${it.name} (${it.quantityLabel})`,
-        pack_qty: 1,
-        pack_unit: it.quantityLabel,
-        packs: 1,
-        unit_price_vnd: price,
-        line_total_vnd: price,
-        store,
-        url: storeMeta.searchUrl.replace('{q}', encodeURIComponent(it.name)),
-      }
-    })
-
-    const cart: ApiCart = {
-      plan_id: body.plan_id ?? 'plan_demo',
-      store,
-      items,
-      total_vnd: items.reduce((sum, x) => sum + x.line_total_vnd, 0),
-    }
-
-    return NextResponse.json(cart)
-  } catch {
-    return NextResponse.json(
-      { error: { code: 'CART_BUILD_FAILED', message: 'Không thể tạo giỏ hàng siêu thị lúc này.' } },
-      { status: 500 },
-    )
-  }
-}
+/** POST /api/cart/from-plan { plan_id, store? } → Cart (không truyền store → chọn siêu thị rẻ nhất) */
+export const POST = handle(async (req: Request) => {
+  const { supabase, user } = await requireUser();
+  const { plan_id, store } = CartFromPlanSchema.parse(await readJson(req));
+  const [plan, profile] = await Promise.all([
+    requirePlan(supabase, user.id, plan_id),
+    getProfile(supabase, user.id),
+  ]);
+  const cart = await buildCartFromPlan(
+    plan,
+    { store, pantryItems: profile?.pantry_items },
+    { admin: createAdminClient(), getRecipe, estimateIngredientCost },
+  );
+  return json(cart);
+});
