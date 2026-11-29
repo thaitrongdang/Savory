@@ -1,13 +1,29 @@
-import { ChefHat } from 'lucide-react'
 import { cn } from '@/lib/format'
 
-export function Logo({ dark, className }: { dark?: boolean; className?: string }) {
+export function Logo({
+  dark,
+  markOnly,
+  className,
+}: {
+  dark?: boolean
+  markOnly?: boolean
+  className?: string
+}) {
+  if (markOnly) {
+    return (
+      <img
+        src="/assets/logo-mark.png"
+        alt="Savory"
+        className={cn('h-8 w-8 shrink-0 object-contain select-none', className)}
+      />
+    )
+  }
+
   return (
-    <span className={cn('inline-flex items-center gap-2', className)}>
-      <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-terra text-white">
-        <ChefHat size={17} strokeWidth={1.8} />
-      </span>
-      <span className={cn('text-[19px] font-semibold tracking-[-0.03em]', dark ? 'text-white' : 'text-ink')}>savory</span>
-    </span>
+    <img
+      src={dark ? '/assets/logo-dark.png' : '/assets/logo-light.png'}
+      alt="Savory"
+      className={cn('h-7 w-auto shrink-0 object-contain select-none sm:h-8', className)}
+    />
   )
 }

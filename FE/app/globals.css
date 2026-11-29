@@ -143,6 +143,28 @@
   animation: live-dot 1.4s ease-in-out infinite;
 }
 
+@keyframes savory-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+.savory-marquee {
+  animation: savory-marquee 85s linear infinite;
+  will-change: transform;
+}
+.savory-marquee-slow {
+  animation: savory-marquee 55s linear infinite;
+  will-change: transform;
+}
+
+html.landing-smooth-snap {
+  scroll-behavior: smooth;
+  scroll-padding-top: 76px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
