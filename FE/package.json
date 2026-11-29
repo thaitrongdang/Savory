@@ -6,7 +6,11 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:ai": "tsx --test tests/ai/*.test.ts",
+    "seed:recipes": "tsx --env-file=.env.local scripts/seed-recipes.ts",
+    "seed:recipes:dry": "tsx scripts/seed-recipes.ts --dry-run",
+    "eval:ai": "tsx --env-file=.env.local scripts/eval-ai.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

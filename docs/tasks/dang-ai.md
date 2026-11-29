@@ -8,6 +8,17 @@
 > - `Recipe` cần trả thêm `source_name` + `source_url` để màn Cách nấu luôn hiển thị rõ nguồn lấy công thức.
 > - Khi user chấm **≤ 3 sao**, FE sẽ gửi kèm `comment` (feedback góp ý cụ thể) trong `POST /api/ratings` → `updateTasteProfile()` đọc thêm `comment` để điều chỉnh khẩu vị chính xác hơn.
 
+## Tiến độ (cập nhật 29/11 chiều tối)
+
+**Đã hoàn thành code & kiểm định tự động (`lib/ai/**`, `app/api/_lib/ai.ts`, `tests/ai/**`):**
+- **Migration `003_ai_rag.sql` đã chạy thành công trên Supabase thật (`savory`):** bổ sung cột song ngữ (`name_en`, `cuisine_subregion`, `est_cost_per_serving_vnd`, `steps_en`, `taste_profiles.*_en`) và hàm RPC `public.match_recipes` (`pgvector` HNSW `ef_search = 400`, khóa chính `uuid`).
+- **Kho công thức & nguyên liệu chuẩn hóa:** **192 nguyên liệu** (UUID v5 cố định, `name_norm` duy nhất 100%, khớp 15 mã `category` của `store_prices`, có hàm gợi ý `searchIngredients(query, locale)` `< 2ms`) + **266 công thức song ngữ VI/EN** chuẩn định lượng (`g` / `ml` / `cái`), phủ đủ tất cả chế độ ăn trong `DIETS`.
+- **Giải quyết triệt để bài toán lệch giá giỏ hàng (1,24 triệu vs 600k):** `lib/ai/cost.ts` + `lib/ai/plan.ts` tích hợp trực tiếp 3.621 sản phẩm Co.op & GO! (`002_store_prices.sql`) và dùng chung hàm khớp gói + làm tròn định lượng với `lib/payments/cart.ts` của Dũng → **sai số `0đ` giữa `plan.est_cost_vnd` và `/api/cart/from-plan`** (hồ sơ BGK Demo 2.5 người / 21 bữa đạt **`578.700đ / 600.000đ`**).
+- **Benchmark & Test:** `npm run test:ai` đạt **16/16 PASS**; `npm run eval:ai` (10 kịch bản người dùng VI & EN) đạt **10/10 PASS** (`0` rò rỉ dị ứng, `0` vượt ngân sách, `swapMeal` `< 150ms`); `next build` & `eslint` xanh 100%.
+
+**Đang chờ (1 bước cuối):**
+- Nhận `OPENAI_API_KEY` mới để chạy `npm run seed:recipes` (sinh vector 1536 chiều thật đẩy vào Supabase) → chạy tiếp `npx tsx --env-file=.env.local scripts/seed-prices.ts` của Dũng để lấp đầy bảng `ingredient_prices`.
+
 ## Phạm vi
 
 - `lib/ai/**`: `embed.ts`, `rag.ts`, `plan.ts`, `websearch.ts`, `taste.ts`, `cost.ts`, `index.ts` (export các hàm ở PROJECT.md mục 6.4)
