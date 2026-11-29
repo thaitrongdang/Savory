@@ -63,12 +63,16 @@ function getPrimaryProteinKey(recipe: BilingualRecipe): string | null {
   return null;
 }
 
+/**
+ * Thứ Hai của tuần hiện tại theo giờ Việt Nam (UTC+7), dạng 'YYYY-MM-DD'.
+ * Không dùng giờ máy chủ: trên Vercel (UTC) hay máy local (UTC+7) bản cũ lệch 1 ngày quanh nửa đêm,
+ * ví dụ 01h sáng Thứ Hai giờ VN ra Chủ nhật, nên plan và sổ cái ví bị gán sai tuần.
+ */
 function getMondayDateString(now = new Date()): string {
-  const d = new Date(now);
-  const day = d.getDay();
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-  d.setDate(diff);
-  return d.toISOString().slice(0, 10);
+  const vn = new Date(now.getTime() + 7 * 3600_000);
+  const dow = vn.getUTCDay(); // 0 = Chủ nhật
+  vn.setUTCDate(vn.getUTCDate() + (dow === 0 ? -6 : 1 - dow));
+  return vn.toISOString().slice(0, 10);
 }
 
 function computeEffectiveServings(profile: ProfileWithLocale): number {

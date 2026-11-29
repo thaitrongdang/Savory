@@ -201,7 +201,7 @@ export function tasteInsight(p: Profile, ratings: Record<string, number>, traits
   return { summary, liked: liked.slice(0, 6), allergies: p.allergies, dislikes: [...p.dislikes, ...disliked, ...traits], ratedCount: Object.keys(ratings).length }
 }
 
-/** Fixed demo week (14 meals, 486.000đ) used by the auto demo and the demo account. */
+/** Fixed demo week (14 meals, 486.500đ) used by the auto demo and the demo account. */
 const DEMO_MEALS: Array<[string, number]> = [
   ['ga-chien-sa', 32000],
   ['canh-chua-ca', 38000],
