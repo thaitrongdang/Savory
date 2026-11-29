@@ -43,11 +43,11 @@ const TICK_MS = 850
 const noop = () => {}
 const demoDraft = defaultDraft()
 const DEMO_ORDER: Order = {
-  id: 'DH7K2Q9',
-  storeId: 'bhx',
+  id: 'SVK3SJM4',
+  storeId: 'coop',
   total: 486000,
   itemCount: 10,
-  transferCode: 'SV7K2Q',
+  transferCode: 'SVK3SJM4',
   createdAt: 0,
   status: 'pending',
   paidAt: 0,
@@ -198,8 +198,8 @@ const STEPS: DemoStep[] = [
         t,
         [
           [0, 'Lọc cứng dị ứng tôm & đậu phộng'],
-          [2, 'Truy vấn RAG kho 200+ món Việt'],
-          [4, 'Ghép 14 bữa & tính giá 4 siêu thị'],
+          [2, 'Truy vấn RAG kho 364 món'],
+          [4, 'Ghép 14 bữa & tính giá Co.op · GO!'],
           [5, 'Khoá trần ≤ 600.000đ — dư 114.000đ'],
         ],
         'Khởi động Savory AI',
@@ -267,16 +267,16 @@ const STEPS: DemoStep[] = [
   {
     code: '07',
     shortLabel: 'GIỎ & QR',
-    title: 'So giá 4 siêu thị & VietQR SePay',
+    title: 'So giá Co.op · GO! & VietQR SePay',
     role: 'FINTECH',
     watchTarget: 'XEM: THANH TOÁN',
     description:
-      'Gom nguyên liệu cả tuần vào giỏ hàng, chọn Bách Hoá Xanh (rẻ nhất 486.000đ), quét mã VietQR và nhận xác nhận tự động qua Webhook SePay.',
+      'Gom nguyên liệu cả tuần vào giỏ hàng, chọn Co.op Online (rẻ hơn GO! 61.000đ, chỉ 486.000đ), quét mã VietQR và nhận xác nhận tự động qua Webhook SePay.',
     ticks: 10,
     scrollTopAt: [4],
     status: (t) =>
       t < 3
-        ? 'So giá 4 siêu thị — Bách Hoá Xanh rẻ nhất 486.000đ'
+        ? 'So giá 2 siêu thị — Co.op Online rẻ nhất 486.000đ'
         : t < 5
           ? 'Tạo đơn & sinh mã VietQR SePay'
           : t < 7
@@ -293,7 +293,7 @@ const STEPS: DemoStep[] = [
           mealCount={14}
           onCheckout={noop}
           onBack={noop}
-          focus={at(t, { 1: 'store-bhx', 3: 'checkout' })}
+          focus={at(t, { 1: 'store-coop', 3: 'checkout' })}
         />
       ) : (
         <PaymentScreen
@@ -340,10 +340,8 @@ const STEPS: DemoStep[] = [
 ]
 
 const STORE_PRICES: Array<{ id: StoreId; name: string; price: number; best?: boolean }> = [
-  { id: 'bhx', name: 'Bách Hoá Xanh', price: 486000, best: true },
-  { id: 'go', name: 'GO!', price: 495000 },
-  { id: 'coop', name: 'Co.op Online', price: 504000 },
-  { id: 'winmart', name: 'WinMart', price: 512000 },
+  { id: 'coop', name: 'Co.op Online', price: 486000, best: true },
+  { id: 'go', name: 'GO!', price: 547000 },
 ]
 
 const DEMO_STEP_EN: Array<{
@@ -374,7 +372,7 @@ const DEMO_STEP_EN: Array<{
     title: 'RAG filtering & VND budget lock',
     role: 'AI RAG + RULES',
     description: 'pgvector RAG retrieves compatible dishes with 0% allergens; LLM plans 14 meals and pure code guarantees cost ≤ cap.',
-    status: 'Querying 200+ dishes & locking ≤ 600,000đ',
+    status: 'Querying 364 dishes & locking ≤ 600,000đ',
   },
   {
     title: '7-day meal plan with 114,000đ surplus',
@@ -391,7 +389,7 @@ const DEMO_STEP_EN: Array<{
   {
     title: '4-chain grocery cart & SePay VietQR',
     role: 'FINTECH · SEPAY',
-    description: 'Compare real prices across 4 supermarkets (Bach Hoa Xanh cheapest at 486,000đ) and pay directly via VietQR.',
+    description: 'Compare real prices at Co.op Online & GO! (Co.op cheapest at 486,000đ) and pay directly via VietQR.',
     status: 'Cheapest at Bach Hoa Xanh · VietQR confirmed',
   },
   {
@@ -483,7 +481,7 @@ function LiveContextRail({ step, tick }: { step: number; tick: number }) {
             <div className="mb-3 flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink">
                 <Store size={14} className="text-terra" />
-                {t('So giá 4 siêu thị', '4-Chain Comparison')}
+                {t('So giá Co.op · GO!', 'Co.op vs GO! prices')}
               </span>
               {paid && <span className="text-[11px] font-semibold text-herb">VietQR ✓</span>}
             </div>
@@ -518,8 +516,8 @@ function LiveContextRail({ step, tick }: { step: number; tick: number }) {
             </div>
             <p className="mt-2.5 text-[12.5px] leading-relaxed text-muted">
               {t(
-                'Truy xuất 200+ món Việt hợp bếp, ghép thành 14 bữa trong tuần với tổng chi phí 486.000đ (81% trần ngân sách).',
-                'Retrieved 200+ kitchen-matched recipes and planned 14 weekly meals totaling 486,000đ (81% of budget cap).',
+                'Truy xuất kho 364 món, lọc món hợp bếp, ghép thành 14 bữa trong tuần với tổng chi phí 486.000đ (81% trần ngân sách).',
+                'Searched 364 recipes for kitchen-matched dishes and planned 14 weekly meals totaling 486,000đ (81% of budget cap).',
               )}
             </p>
             <div className="mt-3 flex items-center gap-2 rounded-2xl bg-white px-3 py-2 text-[11.5px] text-ink shadow-xs">
