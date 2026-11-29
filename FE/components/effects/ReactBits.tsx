@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useLang } from '@/state/LanguageContext'
+import { Logo } from '@/components/Logo'
 import { cn } from '@/lib/format'
-import GhostFibers from './GhostFibers'
+import Grainient from './Grainient'
 
 /**
  * 1. BlurText — inspired by https://reactbits.dev/text-animations/blur-text
@@ -40,17 +41,17 @@ export function BlurText({
 
   const words = text.split(' ')
   return (
-    <span ref={ref} className={cn('inline-block', className)}>
+    <span ref={ref} className={cn('inline', className)}>
       {words.map((word, idx) => (
         <span
           key={`${word}-${idx}`}
           style={{
             transitionDelay: `${idx * delay}ms`,
-            filter: shown ? 'blur(0px)' : 'blur(10px)',
+            filter: shown ? 'blur(0px)' : 'blur(14px)',
             opacity: shown ? 1 : 0,
-            transform: shown ? 'translate3d(0,0,0)' : 'translate3d(0,14px,0)',
+            transform: shown ? 'translate3d(0,0,0)' : 'translate3d(0,18px,0)',
           }}
-          className="inline-block transition-all duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] will-change-[transform,opacity,filter]"
+          className="inline-block transition-all duration-[850ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,opacity,filter]"
         >
           {word}
           {idx < words.length - 1 ? '\u00A0' : ''}
@@ -686,46 +687,33 @@ export function RoutePreloader() {
         }}
       />
 
-      {/* Lightweight GPU-tuned GhostFibers (dpr=1, 2 layers, 38 threads = ~12x lighter for silky 60fps in Firefox) */}
+      {/* Swapped from Hero: Savory-tuned Grainient OKLab silk + grain backdrop */}
       <div
         aria-hidden
         className={cn(
           'pointer-events-none absolute inset-0 transition-opacity duration-500',
-          isActive ? 'opacity-85' : 'opacity-0',
+          isActive ? 'opacity-100' : 'opacity-0',
         )}
       >
-        <GhostFibers
-          glowColor="#E84C2B"
-          secondaryColor="#D97706"
-          lineColor="#9A3412"
-          gradient="depth"
-          layers={2}
-          twist={1.15}
-          threads={38}
-          density={0.62}
-          particles={0.25}
-          fiberStyle="dots"
-          depthOfField={0.85}
-          hoverEffect="focus"
-          speed={0.55}
-          flow={0.42}
-          brightness={0.95}
-          vignette={0.28}
-          grain={0.03}
-          dpr={1}
-          lightMode
+        <Grainient
+          colors={['#FAF6F0', '#FAF6F0', '#FBE6D8', '#F5B596', '#E8613E']}
+          type="linear"
+          angle={322}
+          flow={1.15}
+          scale={1.05}
+          speed={0.65}
+          silk={0.45}
+          grainAmount={0.065}
+          grainSize={1.2}
+          interactive={false}
           intro={false}
-          paused={!isActive}
-          mouseInteraction={isActive}
         />
+        <div className="absolute inset-0 bg-[radial-gradient(65%_70%_at_78%_62%,rgba(250,246,240,0.58)_0%,rgba(250,246,240,0)_72%)]" />
       </div>
 
-      {/* Top editorial bar: SAVORY • on left, route path on right */}
+      {/* Top editorial bar: Savory logo on left, route path on right */}
       <div className="relative z-10 flex items-center justify-between px-7 pt-7 sm:px-12 sm:pt-10">
-        <span className="inline-flex items-center gap-1.5 text-[15px] font-bold tracking-[0.06em] text-ink uppercase">
-          SAVORY
-          <span className="h-1.5 w-1.5 rounded-full bg-terra" />
-        </span>
+        <Logo className="h-6 sm:h-7" />
         <span className="font-mono text-[11.5px] font-medium tracking-[0.14em] text-muted uppercase">
           {meta.pathLabel}
         </span>

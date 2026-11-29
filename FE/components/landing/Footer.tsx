@@ -4,11 +4,12 @@ import Link from 'next/link'
 import { Lock, ShieldCheck } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui'
-import { ScrollReveal, triggerRoutePreload } from '@/components/effects/ReactBits'
+import { BlurText, ScrollReveal, triggerRoutePreload } from '@/components/effects/ReactBits'
 import { useLang } from '@/state/LanguageContext'
+import { PartnerLogoMarquee } from './MarqueeRibbon'
 
 export function Footer() {
-  const { t } = useLang()
+  const { lang, t } = useLang()
   return (
     <footer className="pt-14 pb-8 sm:pt-24 sm:pb-10">
       <div className="mx-auto max-w-[1200px] px-4 sm:px-8">
@@ -16,7 +17,7 @@ export function Footer() {
           <div className="flex flex-col items-start justify-between gap-6 rounded-[24px] bg-white p-6 shadow-card sm:gap-8 sm:rounded-[32px] sm:p-8 md:flex-row md:items-center lg:p-12">
           <div>
             <h2 className="text-[26px] leading-[1.16] font-semibold tracking-[-0.03em] sm:text-[38px]">
-              {t('Tuần này nhà mình ăn gì?', "What's for dinner this week?")}
+              <BlurText key={lang} text={t('Tuần này nhà mình ăn gì?', "What's for dinner this week?")} delay={55} />
             </h2>
             <p className="mt-2 text-[15px] text-muted sm:text-[17px]">
               {t('Để Savory lo — bạn chỉ việc nấu và tiết kiệm.', 'Let Savory plan it — you just cook and save.')}
@@ -32,6 +33,8 @@ export function Footer() {
           </div>
         </div>
         </ScrollReveal>
+
+        <PartnerLogoMarquee label={t('Đồng hành & Cuộc thi', 'Built for & Supported by')} />
 
         <div className="mt-10 grid gap-7 md:mt-16 md:grid-cols-[1.2fr_1fr_1.4fr] md:gap-10">
           <div>

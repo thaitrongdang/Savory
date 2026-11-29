@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Ban, Check, Database, ShieldAlert, Star, Store } from 'lucide-react'
 import { cartItems, stores, storeTotal } from '@/data/mock'
 import { Button, MoneyText } from '@/components/ui'
-import { AuroraBackdrop, Magnet, ScrollReveal, SpotlightCard } from '@/components/effects/ReactBits'
+import { AuroraBackdrop, BlurText, Magnet, ScrollReveal, SpotlightCard } from '@/components/effects/ReactBits'
 import { useLang } from '@/state/LanguageContext'
 import { cn } from '@/lib/format'
 
@@ -12,7 +12,7 @@ const card = 'rounded-[22px] bg-white/[0.04] p-5 ring-1 ring-white/10 backdrop-b
 const STORE_TOTALS = stores.map((s) => storeTotal(cartItems, s.id))
 
 export function Intelligence() {
-  const { t } = useLang()
+  const { lang, t } = useLang()
   const [tab, setTab] = useState<0 | 1 | 2>(0)
 
   const ragCard = (
@@ -131,7 +131,7 @@ export function Intelligence() {
             <div className="max-w-[720px]">
               <p className="text-[13px] font-medium tracking-wide text-[#ff8a6b] uppercase sm:text-[14px]">Savory AI</p>
               <h2 className="mt-2.5 text-[28px] leading-[1.15] font-semibold tracking-[-0.03em] sm:mt-3 sm:text-[52px]">
-                {t('Thông minh ở từng nguyên liệu.', 'Intelligence down to every ingredient.')}
+                <BlurText key={lang} text={t('Thông minh ở từng nguyên liệu.', 'Intelligence down to every ingredient.')} delay={55} />
               </h2>
               <p className="mt-3.5 text-[14.5px] leading-[1.55] text-white/60 sm:mt-5 sm:text-[18px]">
                 {t(

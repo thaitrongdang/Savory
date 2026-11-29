@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { Logo } from '@/components/Logo'
 import { useLang } from '@/state/LanguageContext'
 import { cn } from '@/lib/format'
 
@@ -126,10 +127,7 @@ export function WelcomePreloader() {
 
       {/* Top editorial header */}
       <div className="relative z-10 flex items-center justify-between gap-3 px-6 pt-7 sm:px-14 sm:pt-12">
-        <span className="inline-flex items-center gap-1.5 text-[10px] font-medium tracking-[0.2em] text-[#FAF6F0]/60 uppercase sm:gap-2 sm:text-[11px] sm:tracking-[0.26em]">
-          <span className="h-1.5 w-1.5 rounded-full bg-terra" />
-          {t('Bếp Việt Thông Minh', 'Smart Vietnamese Kitchen')}
-        </span>
+        <Logo dark className="h-6 sm:h-7" />
         <span className="font-mono text-[9.5px] tracking-[0.16em] text-[#FAF6F0]/45 uppercase sm:text-[10.5px] sm:tracking-[0.2em]">
           MOMO · 2026
         </span>
