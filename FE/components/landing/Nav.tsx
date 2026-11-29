@@ -12,6 +12,7 @@ export function Nav() {
     { href: '#thuc-don', label: t('Thực đơn mẫu', 'Sample Menu') },
     { href: '#cach-hoat-dong', label: t('Cách hoạt động', 'How It Works') },
     { href: '#savory-ai', label: 'Savory AI' },
+    { href: '#doi-ngu', label: t('Đội ngũ', 'Team') },
   ]
 
   return (
@@ -44,7 +45,7 @@ export function Nav() {
             className="inline-flex h-9 items-center justify-center rounded-full bg-terra px-3.5 text-[12.5px] font-semibold whitespace-nowrap text-white shadow-[0_6px_16px_-6px_rgba(232,76,43,0.55)] transition-all active:scale-[0.97] hover:bg-terra-dark sm:h-11 sm:px-5 sm:text-[14px]"
           >
             {t('Mở app', 'Launch')}
-            <span className="hidden sm:inline">{t(' Savory', ' App')}</span>
+            <span className="hidden sm:inline">&nbsp;{t('Savory', 'App')}</span>
           </Link>
         </div>
       </nav>

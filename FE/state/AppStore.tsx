@@ -153,6 +153,7 @@ interface AppState {
   /** Đọc lại ví thật từ /api/wallet. */
   refreshWallet: () => Promise<void>
   transferSavings: () => Promise<void>
+  updateSavingsGoal: (goalName: string, goalAmount: number) => void
   walletError: string
   /** Reset weekly order/plan/cart for a brand-new week while preserving savings balance & learned AI taste profile. */
   startNewWeek: (mode: 'edit' | 'quick') => void
@@ -162,6 +163,7 @@ interface AppState {
 const STORAGE_KEY = 'savory:v2'
 const DEMO_EMAIL = defaultProfile.email
 const emptyTaste: TasteProfile = { ratings: {}, tagAffinity: {}, traits: [], feedback: {} }
+const emptyWallet: Wallet = { savingsBalance: 0, goalName: '', goalAmount: 0, streakWeeks: 0, transactions: [] }
 
 function currentIsoWeekKey(now = new Date()): string {
   const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
@@ -198,7 +200,7 @@ const normalize = (a: Partial<Account> & Pick<Account, 'email'>): Account => {
     profile: null,
     plan: null,
     saved: [],
-    wallet: defaultWallet,
+    wallet: a.email === DEMO_EMAIL ? defaultWallet : { ...emptyWallet },
     weekTransferred: false,
     order: null,
     ...a,
@@ -210,7 +212,7 @@ const normalize = (a: Partial<Account> & Pick<Account, 'email'>): Account => {
 }
 
 const newAccount = (email: string, password: string, name: string): Account =>
-  normalize({ email, password, name, wallet: { ...defaultWallet, savingsBalance: 0, streakWeeks: 0, transactions: [] } })
+  normalize({ email, password, name, wallet: { ...emptyWallet } })
 
 const demoAccount = (): Account =>
   normalize({
@@ -781,11 +783,19 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     spent,
     remaining,
     wallet: serverWallet
-      ? { ...(account?.wallet ?? defaultWallet), savingsBalance: serverWallet.savings, transactions: serverWallet.transactions }
-      : (account?.wallet ?? defaultWallet),
+      ? { ...(account?.wallet ?? emptyWallet), savingsBalance: serverWallet.savings, transactions: serverWallet.transactions }
+      : (account?.wallet ?? emptyWallet),
     weekTransferred: serverWallet ? serverWallet.transferredThisWeek && serverWallet.remaining <= 0 : (account?.weekTransferred ?? false),
     refreshWallet,
     walletError,
+    updateSavingsGoal: (goalName, goalAmount) =>
+      patchAccount((a) => ({
+        wallet: {
+          ...a.wallet,
+          goalName: goalName.trim(),
+          goalAmount: Math.max(0, Math.round(goalAmount)),
+        },
+      })),
     transferSavings: async () => {
       setWalletError('')
       if (serverWallet) {
