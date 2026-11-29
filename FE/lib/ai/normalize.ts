@@ -98,24 +98,69 @@ const EXCLUSION_GROUPS: Record<string, { terms: string[]; safeCompounds?: string
     safeCompounds: ['gạo thơm', 'gạo jasmine', 'dầu mè thơm', 'rau thơm', 'hành thơm', 'nấm hương thơm'],
   },
   pork: {
-    terms: ['thịt heo', 'thịt lợn', 'ba chỉ heo', 'ba rọi heo', 'ba rọi', 'thịt vai heo', 'sườn heo', 'sườn non heo', 'heo xay', 'lợn xay', 'mỡ heo', 'gan heo', 'tim heo', 'chân giò heo', 'chả lụa', 'lạp xưởng', 'pork', 'bacon', 'lard'],
+    terms: ['thịt heo', 'thịt lợn', 'ba chỉ heo', 'ba rọi heo', 'ba rọi', 'thịt vai heo', 'nạc vai heo', 'sườn heo', 'sườn non heo', 'heo xay', 'lợn xay', 'mỡ heo', 'gan heo', 'tim heo', 'chân giò heo', 'chả lụa', 'lạp xưởng', 'pork', 'bacon', 'lard'],
   },
   beef: {
     terms: ['thịt bò', 'thịt đùi bò', 'bò thăn', 'bắp bò', 'bò xay', 'bò bằm', 'bò viên', 'gân bò', 'beef', 'steak', 'sirloin'],
+    safeCompounds: ['quả bơ', 'trái bơ', 'bơ lạt', 'bơ đậu phộng'],
+  },
+  chicken: {
+    terms: ['gà', 'thịt gà', 'ức gà', 'đùi gà', 'đùi gà góc tư', 'cánh gà', 'chân gà', 'gà xé', 'gà ta', 'chicken', 'chicken breast', 'chicken thigh', 'chicken thighs', 'chicken wing'],
+    safeCompounds: ['nấm đùi gà', 'đậu gà', 'trứng gà', 'hạt nêm gà', 'king oyster mushroom', 'king oyster mushrooms', 'chickpea', 'chickpeas'],
+  },
+  duck: {
+    terms: ['vịt', 'thịt vịt', 'ức vịt', 'vịt quay', 'duck', 'duck breast'],
+    safeCompounds: ['trứng vịt', 'hột vịt', 'trứng vịt lộn'],
+  },
+  red_meat: {
+    terms: [
+      'thịt đỏ', 'red meat', 'thịt bò', 'thịt đùi bò', 'bò thăn', 'bắp bò', 'bò xay', 'bò bằm', 'bò viên', 'gân bò', 'beef', 'steak', 'sirloin',
+      'thịt heo', 'thịt lợn', 'ba chỉ heo', 'ba rọi heo', 'ba rọi', 'thịt vai heo', 'nạc vai heo', 'sườn heo', 'sườn non heo', 'heo xay', 'lợn xay', 'chả lụa', 'lạp xưởng', 'pork', 'bacon', 'thịt cừu', 'thịt dê', 'lamb',
+    ],
+    safeCompounds: ['quả bơ', 'trái bơ', 'bơ lạt', 'bơ đậu phộng'],
   },
   spicy: {
-    terms: ['ớt', 'đồ cay', 'ớt hiểm', 'ớt bột', 'sa tế', 'tương ớt', 'gochujang', 'spicy', 'spicy food', 'chili', 'chilli', 'sriracha'],
+    terms: ['ớt', 'ớt cay', 'đồ cay', 'vị cay', 'ớt hiểm', 'ớt bột', 'sa tế', 'tương ớt', 'gochujang', 'spicy', 'spicy food', 'chili', 'chilli', 'sriracha'],
     safeCompounds: ['ớt chuông', 'ớt chuông đỏ đà lạt', 'ớt ngọt', 'bell pepper', 'bell peppers'],
   },
   shrimp_paste: {
     terms: ['mắm tôm', 'mắm nêm', 'mắm ruốc', 'shrimp paste', 'fermented shrimp paste'],
+  },
+  fermented: {
+    terms: ['đồ lên men', 'lên men', 'muối chua', 'kim chi', 'kimchi', 'dưa cải chua', 'dưa chua', 'cải chua', 'mắm tôm', 'mắm nêm', 'mắm ruốc', 'chao', 'tương miso', 'miso', 'tempeh', 'fermented', 'fermented food', 'pickled'],
+  },
+  fried_oily: {
+    terms: ['đồ chiên', 'đồ rán', 'chiên giòn', 'chiên xù', 'rán giòn', 'ngập dầu', 'nhiều dầu mỡ', 'đồ dầu mỡ', 'mỡ heo', 'tóp mỡ', 'deep fried', 'greasy'],
+    safeCompounds: ['nồi chiên không dầu', 'air fryer', 'air-fryer'],
+  },
+  onion: {
+    terms: ['hành tây', 'onion', 'onions', 'yellow onion', 'red onion'],
+  },
+  all_onions: {
+    terms: ['hành', 'các loại hành', 'hành lá', 'hành hoa', 'hành tây', 'hành tím', 'hành khô', 'hành phi', 'hẹ', 'onion', 'onions', 'scallion', 'scallions', 'shallot', 'shallots', 'chives'],
+    safeCompounds: ['hạnh nhân', 'hành nhân'],
+  },
+  garlic: {
+    terms: ['tỏi', 'tỏi băm', 'tỏi phi', 'garlic'],
+  },
+  onion_garlic: {
+    terms: ['hành tỏi', 'ngũ vị tân', 'hành lá', 'hành hoa', 'hành tây', 'hành tím', 'hành khô', 'tỏi', 'tỏi băm', 'hẹ', 'onion', 'onions', 'garlic', 'scallion', 'shallot'],
+    safeCompounds: ['hạnh nhân', 'hành nhân'],
+  },
+  coconut: {
+    terms: ['dừa', 'nước cốt dừa', 'cốt dừa', 'nước dừa', 'cơm dừa', 'dừa nạo', 'coconut', 'coconut milk', 'coconut cream', 'coconut water'],
+    safeCompounds: ['dưa leo', 'dưa chuột', 'dưa cải', 'dưa chua', 'dưa hấu', 'dứa'],
+  },
+  celery: {
+    terms: ['cần tây', 'rau cần', 'celery'],
   },
   mushroom: {
     terms: ['nấm', 'nấm đông cô', 'nấm hương', 'nấm kim châm', 'nấm đùi gà', 'nấm bào ngư', 'nấm bào ngư xám', 'nấm sò', 'nấm rơm', 'nấm mèo', 'mộc nhĩ', 'mushroom', 'mushrooms', 'shiitake', 'enoki'],
     safeCompounds: ['hạt nêm'],
   },
   offal: {
-    terms: ['nội tạng', 'gan heo', 'lòng heo', 'tim heo', 'cật', 'phèo', 'bao tử heo', 'offal', 'organ meat', 'organ meats', 'liver'],
+    terms: ['nội tạng', 'lòng', 'gan heo', 'lòng heo', 'tim heo', 'cật', 'phèo', 'bao tử heo', 'mề gà', 'lòng gà', 'tiết', 'offal', 'organ meat', 'organ meats', 'liver'],
+    safeCompounds: ['lòng đào', 'lòng đỏ', 'lòng trắng'],
   },
   pork_fat: {
     terms: ['mỡ heo', 'mỡ lợn', 'tóp mỡ', 'pork fat', 'lard'],
@@ -199,13 +244,64 @@ const UNAMBIGUOUS_ASCII_ALIASES: Record<string, string> = {
   'mo heo': 'pork_fat',
   'mo lon': 'pork_fat',
   'pork fat': 'pork_fat',
+  'thit ga': 'chicken',
+  'uc ga': 'chicken',
+  'dui ga': 'chicken',
+  'canh ga': 'chicken',
+  'chicken': 'chicken',
+  'thit vit': 'duck',
+  'vit': 'duck',
+  'duck': 'duck',
+  'thit bo': 'beef',
+  'beef': 'beef',
+  'thit heo': 'pork',
+  'thit lon': 'pork',
+  'pork': 'pork',
+  'thit do': 'red_meat',
+  'red meat': 'red_meat',
+  'do tanh': 'seafood',
+  'mui tanh': 'seafood',
+  'ca tanh': 'fish',
+  'do len men': 'fermented',
+  'mon len men': 'fermented',
+  'fermented': 'fermented',
+  'kim chi': 'fermented',
+  'kimchi': 'fermented',
+  'do chien': 'fried_oily',
+  'do chien ran': 'fried_oily',
+  'nhieu dau mo': 'fried_oily',
+  'do dau mo': 'fried_oily',
+  'hanh tay': 'onion',
+  'onion': 'onion',
+  'onions': 'onion',
+  'cac loai hanh': 'all_onions',
+  'hanh toi': 'onion_garlic',
+  'toi': 'garlic',
+  'garlic': 'garlic',
+  'nuoc cot dua': 'coconut',
+  'cot dua': 'coconut',
+  'coconut': 'coconut',
+  'can tay': 'celery',
+  'celery': 'celery',
+  'nam': 'mushroom',
+  'mushroom': 'mushroom',
+  'mushrooms': 'mushroom',
 };
+
+// Trigger bổ sung cho các cụm mô tả tự nhiên tiếng Việt có dấu
+TRIGGER_TO_GROUP.set('đồ tanh', 'seafood');
+TRIGGER_TO_GROUP.set('mùi tanh', 'seafood');
+TRIGGER_TO_GROUP.set('cá tanh', 'fish');
 
 for (const [ascii, group] of Object.entries(UNAMBIGUOUS_ASCII_ALIASES)) {
   ASCII_FALLBACK_TO_GROUP.set(ascii, group);
 }
 
+const AMBIGUOUS_ASCII_KEYS = new Set(['bo', 'ca', 'me', 'thom', 'dua', 'ga', 'go', 'la', 'sa']);
+
 const CATALOG_TERM_EXPANSION = new Map<string, string[]>();
+const CATALOG_ASCII_EXPANSION = new Map<string, string[]>();
+
 for (const item of INGREDIENT_CATALOG) {
   const family = Array.from(
     new Set(
@@ -216,7 +312,55 @@ for (const item of INGREDIENT_CATALOG) {
   );
   for (const term of family) {
     CATALOG_TERM_EXPANSION.set(term, family);
+    const ascii = toAsciiSearchKey(term);
+    if (ascii.length >= 3 && !AMBIGUOUS_ASCII_KEYS.has(ascii) && !CATALOG_ASCII_EXPANSION.has(ascii)) {
+      CATALOG_ASCII_EXPANSION.set(ascii, family);
+    }
   }
+}
+
+/** Bộ nhớ đệm các luật mở rộng ngữ nghĩa do AI (`dietary-compiler.ts`) biên dịch từ chuỗi tự nhập mới. */
+const COMPILED_CUSTOM_RULES = new Map<string, { terms: string[]; safeCompounds: string[] }>();
+
+export function stripNaturalDietaryPrefix(raw: string): string {
+  return normalizeVietnameseText(raw)
+    .replace(
+      /^(tôi\s+|mình\s+|em\s+|nhà mình\s+)?(bị\s+)?(dị ứng với|dị ứng|không ăn được|ko ăn được|không ăn|ko ăn|k ăn|không thích ăn|không thích|ko thích|ghét ăn|ghét|kiêng ăn|kiêng|tránh ăn|tránh|sợ mùi|sợ|hạn chế|allergic to|intolerant to|avoid|no|dislike|hate|don't eat|do not eat)\s+/i,
+      '',
+    )
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function registerCompiledDietaryRule(
+  rawInput: string,
+  terms: string[],
+  safeCompounds: string[] = [],
+): void {
+  const cleanedKey = stripNaturalDietaryPrefix(rawInput);
+  if (!cleanedKey || terms.length === 0) return;
+  const normTerms = Array.from(new Set(terms.map(normalizeVietnameseText).filter(Boolean)));
+  const normSafe = Array.from(new Set(safeCompounds.map(normalizeVietnameseText).filter(Boolean)));
+  COMPILED_CUSTOM_RULES.set(cleanedKey, { terms: normTerms, safeCompounds: normSafe });
+  const asciiKey = toAsciiSearchKey(cleanedKey);
+  if (asciiKey && !AMBIGUOUS_ASCII_KEYS.has(asciiKey)) {
+    COMPILED_CUSTOM_RULES.set(asciiKey, { terms: normTerms, safeCompounds: normSafe });
+  }
+}
+
+export function isTermKnownDeterministically(rawInput: string): boolean {
+  const lc = stripNaturalDietaryPrefix(rawInput);
+  if (!lc) return true;
+  if (lc === 'bơ') return true;
+  const ascii = toAsciiSearchKey(lc);
+  return Boolean(
+    TRIGGER_TO_GROUP.has(lc) ||
+      ASCII_FALLBACK_TO_GROUP.has(ascii) ||
+      CATALOG_TERM_EXPANSION.has(lc) ||
+      CATALOG_ASCII_EXPANSION.has(ascii) ||
+      COMPILED_CUSTOM_RULES.has(lc) ||
+      COMPILED_CUSTOM_RULES.has(ascii),
+  );
 }
 
 export interface ExclusionRule {
@@ -234,8 +378,9 @@ export interface ExpandedExclusions {
 }
 
 function buildRuleForSingleInput(raw: string): ExclusionRule | null {
-  const lc = normalizeVietnameseText(raw);
+  const lc = stripNaturalDietaryPrefix(raw);
   if (!lc) return null;
+  const ascii = toAsciiSearchKey(lc);
 
   if (lc === 'bơ') {
     const group = EXCLUSION_GROUPS.avocado;
@@ -248,8 +393,7 @@ function buildRuleForSingleInput(raw: string): ExclusionRule | null {
     };
   }
 
-  const directGroupKey =
-    TRIGGER_TO_GROUP.get(lc) ?? ASCII_FALLBACK_TO_GROUP.get(toAsciiSearchKey(lc));
+  const directGroupKey = TRIGGER_TO_GROUP.get(lc) ?? ASCII_FALLBACK_TO_GROUP.get(ascii);
   if (directGroupKey && EXCLUSION_GROUPS[directGroupKey]) {
     const group = EXCLUSION_GROUPS[directGroupKey];
     const terms = group.terms.map(normalizeVietnameseText);
@@ -261,7 +405,17 @@ function buildRuleForSingleInput(raw: string): ExclusionRule | null {
     };
   }
 
-  const catalogFamily = CATALOG_TERM_EXPANSION.get(lc);
+  const compiled = COMPILED_CUSTOM_RULES.get(lc) ?? COMPILED_CUSTOM_RULES.get(ascii);
+  if (compiled) {
+    return {
+      rawInput: raw,
+      terms: compiled.terms,
+      normAsciiTerms: compiled.terms.map(normalizeName),
+      safeCompounds: compiled.safeCompounds,
+    };
+  }
+
+  const catalogFamily = CATALOG_TERM_EXPANSION.get(lc) ?? CATALOG_ASCII_EXPANSION.get(ascii);
   if (catalogFamily) {
     return {
       rawInput: raw,
@@ -274,7 +428,7 @@ function buildRuleForSingleInput(raw: string): ExclusionRule | null {
   return {
     rawInput: raw,
     terms: [lc],
-    normAsciiTerms: [normalizeName(lc)],
+    normAsciiTerms: [ascii],
     safeCompounds: [],
   };
 }
@@ -337,6 +491,21 @@ export function textMatchesExclusionRule(rawText: string, rule: ExclusionRule): 
   for (const term of rule.terms) {
     if (getWordBoundaryRegex(term).test(cleaned)) {
       return true;
+    }
+  }
+
+  // Hỗ trợ người dùng gõ tiếng Việt không dấu cho cụm từ tự nhập đủ dài (>= 5 ký tự hoặc >= 2 từ, không mơ hồ)
+  const cleanedAscii = toAsciiSearchKey(cleaned);
+  if (cleanedAscii) {
+    for (const asciiTerm of rule.normAsciiTerms) {
+      if (
+        asciiTerm &&
+        !AMBIGUOUS_ASCII_KEYS.has(asciiTerm) &&
+        (asciiTerm.length >= 5 || asciiTerm.includes(' ')) &&
+        getWordBoundaryRegex(asciiTerm).test(cleanedAscii)
+      ) {
+        return true;
+      }
     }
   }
   return false;
