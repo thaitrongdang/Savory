@@ -3,7 +3,7 @@
  * Keeps end-to-end API testing functional with zero external credentials required.
  */
 
-import { defaultApiProfileFallback } from '@/lib/ai'
+import { defaultProfile } from '@/data/mock'
 import type {
   ApiOrderStatusResponse,
   ApiProfile,
@@ -11,6 +11,27 @@ import type {
   ApiWallet,
   ApiWeeklyPlan,
 } from './contracts'
+
+// Hồ sơ mặc định cho các route mock còn lại (orders, wallet, savings, webhook — thay bằng bản thật ngày 30/11).
+const defaultApiProfileFallback: ApiProfile = {
+  household_size: defaultProfile.adults + defaultProfile.children * 0.5,
+  adults: defaultProfile.adults,
+  kids: defaultProfile.children,
+  diet: 'none',
+  cuisines: ['viet_nam'],
+  cuisine_subregions: ['Miền Nam'],
+  allergies: defaultProfile.allergies,
+  dislikes: defaultProfile.dislikes,
+  pantry_items: defaultProfile.pantry,
+  meals: ['lunch', 'dinner'],
+  days: [1, 2, 3, 4, 5, 6, 7],
+  equipment: ['stove', 'rice_cooker', 'air_fryer', 'nonstick_pan'],
+  cook_time_max_min: defaultProfile.maxCookMinutes,
+  weekly_budget_vnd: defaultProfile.weeklyBudget,
+  goal: 'maintain',
+  keep_goal_simple: true,
+  macro_targets: null,
+}
 
 interface ServerState {
   profile: ApiProfile
