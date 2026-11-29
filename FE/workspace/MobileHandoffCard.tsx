@@ -7,16 +7,20 @@ import { useApp } from '@/state/AppStore'
 import { useLang } from '@/state/LanguageContext'
 import { Button } from '@/components/ui'
 
+const CONFIGURED_APP_URL = process.env.NEXT_PUBLIC_APP_URL?.trim()
+
 export function MobileHandoffCard() {
   const { t } = useLang()
   const router = useRouter()
   const { reset, startEditProfile } = useApp()
-  const [mobileUrl, setMobileUrl] = useState('https://savory.vercel.app/workspace')
+  const [mobileUrl, setMobileUrl] = useState(CONFIGURED_APP_URL || 'https://savory.vercel.app/workspace')
   const [copied, setCopied] = useState(false)
   const [resetDone, setResetDone] = useState(false)
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (CONFIGURED_APP_URL) {
+      setMobileUrl(CONFIGURED_APP_URL)
+    } else if (typeof window !== 'undefined') {
       setMobileUrl(`${window.location.origin}/workspace`)
     }
   }, [])

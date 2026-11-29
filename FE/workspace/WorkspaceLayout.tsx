@@ -46,6 +46,7 @@ export function WorkspaceLayout({ children }: { children: ReactNode }) {
   const [replayNonce, setReplayNonce] = useState(0)
 
   const isDemo = pathname.startsWith('/workspace/demo')
+  const isStandaloneApp = process.env.NEXT_PUBLIC_DEPLOY_MODE === 'app'
 
   const setMode = (m: Mode) => {
     if (m === 'demo') {
@@ -78,7 +79,7 @@ export function WorkspaceLayout({ children }: { children: ReactNode }) {
 
               <div className="flex items-center gap-2">
                 <LanguageToggle compact />
-                {!isDemo && (
+                {!isStandaloneApp && !isDemo && (
                   <button
                     type="button"
                     onClick={() => setMode('demo')}
@@ -87,12 +88,14 @@ export function WorkspaceLayout({ children }: { children: ReactNode }) {
                     <Play size={13} className="fill-terra text-terra" /> {t('Xem Demo', 'Watch Demo')}
                   </button>
                 )}
-                <Link
-                  href="/"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-[13px] font-medium text-ink shadow-card transition-colors hover:bg-cream-deep"
-                >
-                  <ArrowLeft size={14} strokeWidth={1.8} /> {t('Trang chủ', 'Home')}
-                </Link>
+                {!isStandaloneApp && (
+                  <Link
+                    href="/"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-[13px] font-medium text-ink shadow-card transition-colors hover:bg-cream-deep"
+                  >
+                    <ArrowLeft size={14} strokeWidth={1.8} /> {t('Trang chủ', 'Home')}
+                  </Link>
+                )}
               </div>
             </header>
 

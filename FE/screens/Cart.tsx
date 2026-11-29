@@ -1,4 +1,26 @@
-import { Check, ExternalLink, Leaf, QrCode, ShoppingBasket, Sparkles, Store, TriangleAlert, Trophy } from 'lucide-react'
+import {
+  Apple,
+  Beef,
+  Carrot,
+  Check,
+  Drumstick,
+  Egg,
+  ExternalLink,
+  Fish,
+  Leaf,
+  Milk,
+  Package,
+  QrCode,
+  Salad,
+  ShoppingBasket,
+  Sparkles,
+  Store,
+  TriangleAlert,
+  Trophy,
+  Utensils,
+  Wheat,
+  type LucideIcon,
+} from 'lucide-react'
 import type { Cart, StoreId } from '@/lib/types'
 import { productUrl, storeTotal } from '@/data/mock'
 import { Button, Card, Empty, MoneyText } from '@/components/ui'
@@ -22,6 +44,31 @@ interface Props {
   pendingOrder?: { id: string; total: number } | null
   onResumeOrder?: () => void
   focus?: string
+}
+
+function categoryMeta(cat: string): { icon: LucideIcon; cls: string } {
+  const c = cat.toLowerCase()
+  if (c.includes('thịt') || c.includes('cá') || c.includes('chính')) return { icon: Beef, cls: 'bg-terra-wash text-terra' }
+  if (c.includes('trứng') || c.includes('đậu')) return { icon: Egg, cls: 'bg-amber-wash text-amber' }
+  if (c.includes('rau') || c.includes('củ')) return { icon: Salad, cls: 'bg-herb-wash text-herb' }
+  if (c.includes('trái') || c.includes('sữa')) return { icon: Milk, cls: 'bg-info-wash text-info' }
+  if (c.includes('khô') || c.includes('gia vị')) return { icon: Wheat, cls: 'bg-amber-wash text-amber' }
+  return { icon: Package, cls: 'bg-cream-deep text-ink/70' }
+}
+
+function itemIconMeta(name: string): { icon: LucideIcon; cls: string } {
+  const n = name.toLowerCase()
+  if (n.includes('gà')) return { icon: Drumstick, cls: 'bg-terra-wash text-terra' }
+  if (n.includes('cá') || n.includes('tôm') || n.includes('mực')) return { icon: Fish, cls: 'bg-info-wash text-info' }
+  if (n.includes('thịt') || n.includes('bò') || n.includes('heo') || n.includes('ba chỉ')) return { icon: Beef, cls: 'bg-terra-wash text-terra' }
+  if (n.includes('trứng')) return { icon: Egg, cls: 'bg-amber-wash text-amber' }
+  if (n.includes('đậu')) return { icon: Utensils, cls: 'bg-amber-wash text-amber' }
+  if (n.includes('cà chua') || n.includes('cà rốt') || n.includes('khoai')) return { icon: Carrot, cls: 'bg-terra-wash text-terra' }
+  if (n.includes('rau') || n.includes('cải') || n.includes('hành') || n.includes('sả')) return { icon: Leaf, cls: 'bg-herb-wash text-herb' }
+  if (n.includes('sữa')) return { icon: Milk, cls: 'bg-info-wash text-info' }
+  if (n.includes('táo') || n.includes('chuối') || n.includes('cam') || n.includes('trái')) return { icon: Apple, cls: 'bg-herb-wash text-herb' }
+  if (n.includes('gạo') || n.includes('bún') || n.includes('mì') || n.includes('yến mạch')) return { icon: Wheat, cls: 'bg-amber-wash text-amber' }
+  return { icon: ShoppingBasket, cls: 'bg-cream text-ink/65' }
 }
 
 export function CartScreen({
@@ -101,7 +148,7 @@ export function CartScreen({
           <div className="pointer-events-none absolute -bottom-20 -left-12 h-40 w-40 rounded-full bg-terra/20 blur-3xl" />
           <div className="relative">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex min-w-0 items-center gap-2.5">
                 <div className="rounded-full bg-white p-0.5 shadow-sm">
                   <StoreLogo id={selected.store.id} size={28} />
                 </div>
@@ -164,7 +211,7 @@ export function CartScreen({
           </div>
         </div>
 
-        {/* 2. Supermarket Price Comparison (Clean 2x2 Cards with internal badges & relative price bar) */}
+        {/* 2. Supermarket Price Comparison */}
         <div>
           <SectionTitle
             aside={
@@ -253,17 +300,21 @@ export function CartScreen({
           </p>
         </div>
 
-        {/* 3. Categorized Grocery Checklist with Subtotals */}
+        {/* 3. Categorized Grocery Checklist with Category & Item Icons */}
         <div className="space-y-4">
           {categories.map((cat) => {
             const catItems = cart.items.filter((i) => i.category === cat)
             const catActiveCount = catItems.filter((i) => !excluded.includes(i.id)).length
             const catSubtotal = catItems.reduce((sum, i) => (excluded.includes(i.id) ? sum : sum + i.prices[selected.store.id]), 0)
+            const { icon: CatIcon, cls: catCls } = categoryMeta(cat)
             return (
               <div key={cat}>
                 <div className="mb-2 flex items-center justify-between px-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-[11.5px] font-semibold tracking-[0.07em] text-muted uppercase">{trCategory(cat, lang)}</span>
+                    <span className={cn('flex h-6 w-6 items-center justify-center rounded-[8px]', catCls)}>
+                      <CatIcon size={13} strokeWidth={2.1} />
+                    </span>
+                    <span className="text-[11.5px] font-semibold tracking-[0.07em] text-ink/75 uppercase">{trCategory(cat, lang)}</span>
                     <span className="tabular rounded-full bg-ink/[0.06] px-2 py-0.5 text-[10.5px] font-semibold text-ink/70">
                       {catActiveCount}/{catItems.length}
                     </span>
@@ -276,6 +327,7 @@ export function CartScreen({
                     const itemTitle = trCartItemName(it.name, it.nameEn, lang)
                     const qtyText = trCartQty(it.quantityLabel, it.quantityLabelEn, lang)
                     const liveHref = it.urls?.[selected.store.id] || it.url || productUrl(selected.store, it)
+                    const { icon: ItemIcon, cls: itemCls } = itemIconMeta(it.name)
                     return (
                       <div key={it.id} className={cn('flex items-center gap-2 py-2.5 pr-3 pl-3.5 transition-colors', !on && 'bg-cream/55')}>
                         <button
@@ -284,18 +336,21 @@ export function CartScreen({
                           aria-checked={on}
                           aria-label={itemTitle}
                           onClick={() => onToggleItem(it.id)}
-                          className="flex min-w-0 flex-1 items-center gap-3 py-0.5 text-left"
+                          className="flex min-w-0 flex-1 items-center gap-2.5 py-0.5 text-left"
                         >
                           <span
                             className={cn(
-                              'flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-[8px] border-2 transition-all',
+                              'flex h-5 w-5 shrink-0 items-center justify-center rounded-[7px] border-2 transition-all',
                               on ? 'border-herb bg-herb text-white shadow-[0_2px_6px_-2px_rgba(21,128,61,0.55)]' : 'border-ink/20 bg-white',
                             )}
                           >
-                            {on && <Check size={12} strokeWidth={3} className="animate-pop" />}
+                            {on && <Check size={11} strokeWidth={3} className="animate-pop" />}
+                          </span>
+                          <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px] transition-opacity', itemCls, !on && 'opacity-45')}>
+                            <ItemIcon size={15} strokeWidth={1.9} />
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className={cn('block truncate text-[14.5px] font-medium transition-colors', !on ? 'text-muted line-through decoration-ink/30' : 'text-ink')}>
+                            <span className={cn('block truncate text-[14px] font-medium transition-colors', !on ? 'text-muted line-through decoration-ink/30' : 'text-ink')}>
                               {itemTitle}
                             </span>
                             <span className="mt-0.5 flex items-center gap-1.5">
@@ -308,7 +363,7 @@ export function CartScreen({
                               )}
                             </span>
                           </span>
-                          <MoneyText value={it.prices[selected.store.id]} className={cn('text-[14px] font-semibold', !on ? 'text-muted/60 line-through' : 'text-ink')} />
+                          <MoneyText value={it.prices[selected.store.id]} className={cn('text-[13.5px] font-semibold', !on ? 'text-muted/60 line-through' : 'text-ink')} />
                         </button>
                         <a
                           href={liveHref}
@@ -332,14 +387,18 @@ export function CartScreen({
         <Card className="space-y-4">
           <div className="space-y-2 text-[13.5px]">
             <div className="flex items-center justify-between text-muted">
-              <span>
+              <span className="inline-flex items-center gap-1.5">
+                <ShoppingBasket size={14} strokeWidth={1.8} />
                 {t('Tạm tính', 'Subtotal')} ({toBuy} {t('món', 'items')})
               </span>
               <MoneyText value={selected.total} className="font-medium text-ink" />
             </div>
             {atHome > 0 && (
               <div className="flex items-center justify-between text-herb">
-                <span>{t('Tiết kiệm từ đồ có sẵn', 'Saved from pantry')}</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Sparkles size={14} strokeWidth={1.8} />
+                  {t('Tiết kiệm từ đồ có sẵn', 'Saved from pantry')}
+                </span>
                 <MoneyText value={-atHome} sign className="font-semibold" />
               </div>
             )}

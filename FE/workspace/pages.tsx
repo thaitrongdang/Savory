@@ -470,7 +470,7 @@ export function PayPage() {
 export function WalletPage() {
   useDemoFallback()
   const router = useRouter()
-  const { wallet, weekBudget, spent, remaining, weekTransferred, transferSavings, refreshWallet, walletError, startNewWeek, session, logout, deleteAccount, profile, startEditProfile } = useApp()
+  const { wallet, weekBudget, spent, remaining, weekTransferred, transferSavings, updateSavingsGoal, refreshWallet, walletError, startNewWeek, session, logout, deleteAccount } = useApp()
   const [ui, setUi] = useState<'idle' | 'confirm' | 'moving'>('idle')
   // Ví thật: đọc sổ cái mỗi lần mở màn Ví.
   useEffect(() => {
@@ -502,6 +502,7 @@ export function WalletPage() {
           router.push('/workspace')
         }}
         onEditProfile={() => router.push('/workspace/profile')}
+        onUpdateGoal={updateSavingsGoal}
         onStartNewWeek={(mode) => {
           startNewWeek(mode)
           router.push(mode === 'edit' ? '/workspace/onboarding' : '/workspace/plan')
