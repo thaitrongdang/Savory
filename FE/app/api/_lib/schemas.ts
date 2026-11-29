@@ -89,3 +89,18 @@ export const CreateOrderSchema = z.object({
   // Món người dùng bỏ tick ở màn giỏ hàng (món đã có ở nhà bị bỏ sẵn).
   exclude_ingredient_ids: z.array(z.string()).max(200).optional(),
 });
+
+const EmailSchema = z.string().trim().toLowerCase().email('Email chưa đúng định dạng').max(254);
+
+export const RegisterSchema = z.object({
+  full_name: z.string().trim().min(2, 'Họ và tên cần ít nhất 2 ký tự').max(80),
+  email: EmailSchema,
+  password: z.string().min(6, 'Mật khẩu cần ít nhất 6 ký tự').max(72, 'Mật khẩu tối đa 72 ký tự'),
+  remember: z.boolean().default(true),
+});
+
+export const LoginSchema = z.object({
+  email: EmailSchema,
+  password: z.string().min(1, 'Vui lòng nhập mật khẩu').max(72),
+  remember: z.boolean().default(true),
+});

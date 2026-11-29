@@ -47,13 +47,13 @@ export function MobileHandoffCard() {
           {t('Bản chính thức dành cho điện thoại', 'Official mobile app experience')}
         </span>
         <h1 className="mt-4 text-[32px] leading-[1.14] font-semibold tracking-[-0.03em] text-ink">
-          {t('Quét mã QR để đăng ký & xài ', 'Scan QR to sign up & use ')}
+          {t('Đăng ký & dùng thử ', 'Sign up & try ')}
           <span className="text-terra">Savory</span>
         </h1>
         <p className="mt-2.5 text-[14.5px] leading-relaxed text-muted">
           {t(
-            'Trên máy tính bạn có thể bấm test thử toàn bộ tính năng ngay ở khung điện thoại bên phải. Để đăng ký tài khoản và lưu dữ liệu vào cơ sở dữ liệu, hãy mở bằng điện thoại.',
-            'On desktop you can test every feature right inside the phone preview. To create an account and save your meal plans & savings to the database, scan the QR on your phone.',
+            'Tạo tài khoản bằng họ tên và Gmail (hoặc Google) ngay trong khung điện thoại bên phải. Mỗi tài khoản có thực đơn, giỏ hàng và sổ tiết kiệm riêng. Muốn xem trên điện thoại thì quét mã QR.',
+            'Create an account with your name and Gmail (or Google) right in the phone preview. Every account keeps its own meal plan, cart and savings ledger. Scan the QR to continue on your phone.',
           )}
         </p>
       </div>
