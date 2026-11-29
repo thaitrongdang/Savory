@@ -11,7 +11,8 @@
     "harvest:recipes": "tsx --env-file=.env.local scripts/harvest-recipes.ts",
     "seed:recipes": "tsx --env-file=.env.local scripts/seed-recipes.ts",
     "seed:recipes:dry": "tsx scripts/seed-recipes.ts --dry-run",
-    "eval:ai": "tsx --env-file=.env.local scripts/eval-ai.ts"
+    "eval:ai": "tsx --env-file=.env.local scripts/eval-ai.ts",
+    "bench:budget": "tsx scripts/bench-budget.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

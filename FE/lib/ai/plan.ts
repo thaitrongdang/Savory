@@ -638,6 +638,91 @@ function verifyAndRepairSelection(
     currentBasket = evalCheapestBasket(workingMeals);
   }
 
+  // GIAI ĐOẠN 2 — ĐÚNG NGÂN SÁCH QUAN TRỌNG HƠN ĐA DẠNG.
+  // Vòng trên giữ món gần như không lặp nên với ngân sách eo hẹp vẫn có thể dừng khi giỏ còn vượt trần.
+  // Lặp lại món đã có trong tuần là cách rẻ nhất (dùng chung gói nguyên liệu đã mua), nên ở đây nới giới hạn
+  // lặp (trưa/tối tối đa 4 lần, sáng tối đa 7 lần) và đổi tham lam từng bữa cho tới khi vừa ngân sách.
+  // Mỗi vòng chỉ thử các món đã có cùng bữa + 12 món rẻ nhất của bữa đó để giữ thời gian chạy ngắn.
+  type WorkingMeal = (typeof workingMeals)[number];
+  const withReasons = (m: WorkingMeal, recipe: BilingualRecipe): WorkingMeal => {
+    const r = buildAutoReasonBilingual(recipe, [], []);
+    return { ...m, recipe, reason_vi: r.vi, reason_en: r.en };
+  };
+  const strictBudgetGreedy = (start: WorkingMeal[]) => {
+    const meals = [...start];
+    let basket = evalCheapestBasket(meals);
+    let iter = 0;
+    while (basket.total_vnd > budgetVnd && iter < 40) {
+      iter++;
+      let bestTotal = basket.total_vnd;
+      let bestIdx = -1;
+      let bestRec: BilingualRecipe | null = null;
+
+      for (let i = 0; i < meals.length; i++) {
+        const slot = meals[i].meal;
+        const oldRec = meals[i].recipe;
+        const strictMaxRepeat = slot === 'breakfast' ? 7 : 4;
+        const seen = new Set<string>();
+        const cands: BilingualRecipe[] = [];
+        for (const rec of [
+          ...meals.filter((m) => m.meal === slot).map((m) => m.recipe),
+          ...budgetFriendlyPool[slot].slice(0, 12),
+        ]) {
+          if (rec.id === oldRec.id || seen.has(rec.id)) continue;
+          seen.add(rec.id);
+          cands.push(rec);
+        }
+
+        for (const candRec of cands) {
+          const countInRest = meals.filter((m, idx) => idx !== i && m.recipe.id === candRec.id).length;
+          if (countInRest >= strictMaxRepeat) continue;
+          const trialBasket = consolidateWeeklyBasket(
+            meals.map((m, idx) =>
+              idx === i ? { recipe_id: candRec.id, servings } : { recipe_id: m.recipe.id, servings },
+            ),
+            pantryItems,
+            undefined,
+            locale,
+            undefined,
+            storeRows,
+          );
+          if (trialBasket.total_vnd < bestTotal) {
+            bestTotal = trialBasket.total_vnd;
+            bestIdx = i;
+            bestRec = candRec;
+          }
+        }
+      }
+
+      if (bestIdx < 0 || !bestRec) break; // không còn cách đổi nào rẻ hơn từ điểm xuất phát này
+      meals[bestIdx] = withReasons(meals[bestIdx], bestRec);
+      basket = evalCheapestBasket(meals);
+    }
+    return { meals, basket, iter };
+  };
+
+  if (currentBasket.total_vnd > budgetVnd) {
+    let best = strictBudgetGreedy(workingMeals);
+    guardIter += best.iter;
+    // Vẫn vượt: điểm xuất phát (do AI chọn) có quá nhiều món đắt nên vòng đổi từng món bị kẹt.
+    // Dựng lại tuần từ k món rẻ nhất mỗi bữa (xoay vòng), thử k giảm dần (đa dạng trước), rồi tối ưu tiếp.
+    for (const k of [4, 3, 2]) {
+      if (best.basket.total_vnd <= budgetVnd) break;
+      const usedPerSlot: Record<MealType, number> = { breakfast: 0, lunch: 0, dinner: 0 };
+      const rebuilt = workingMeals.map((m) => {
+        const pool = budgetFriendlyPool[m.meal];
+        if (pool.length === 0) return m;
+        const rec = pool[usedPerSlot[m.meal]++ % Math.min(k, pool.length)];
+        return rec.id === m.recipe.id ? m : withReasons(m, rec);
+      });
+      const attempt = strictBudgetGreedy(rebuilt);
+      guardIter += attempt.iter + 1;
+      if (attempt.basket.total_vnd < best.basket.total_vnd) best = attempt;
+    }
+    workingMeals.splice(0, workingMeals.length, ...best.meals);
+    currentBasket = best.basket;
+  }
+
   // Phân bổ chính xác từng đồng từ currentBasket.total_vnd xuống từng bữa ăn
   // để sum(meals.est_cost_vnd) == plan.est_cost_vnd == cart.total_vnd (0đ sai số!)
   const rawWeights = workingMeals.map((m) =>
@@ -679,12 +764,18 @@ function verifyAndRepairSelection(
   });
 
   const savedVnd = Math.max(0, budgetVnd - currentBasket.total_vnd);
+  const overVnd = currentBasket.total_vnd - budgetVnd;
+  // Ngân sách thấp hơn mức tối thiểu: nói thẳng thay vì im lặng trả plan vượt trần.
   const summaryVi =
-    guardIter > 0 || !rawSelection.summary_vi
+    overVnd > 0
+      ? `Ngân sách ${budgetVnd.toLocaleString('vi-VN')}đ thấp hơn mức tối thiểu cho ${finalMeals.length} bữa × ${servings} khẩu phần. Thực đơn rẻ nhất Savory tìm được là ${currentBasket.total_vnd.toLocaleString('vi-VN')}đ (vượt ${overVnd.toLocaleString('vi-VN')}đ) — hãy tăng ngân sách hoặc bớt số bữa tự nấu.`
+      : guardIter > 0 || !rawSelection.summary_vi
       ? `Thực đơn ${days.length} ngày cho ${servings} khẩu phần gộp chéo nguyên liệu (${currentBasket.utilization_pct}% tận dụng), tổng giỏ hàng ${currentBasket.total_vnd.toLocaleString('vi-VN')}đ (tiết kiệm ${savedVnd.toLocaleString('vi-VN')}đ).`
       : rawSelection.summary_vi;
   const summaryEn =
-    guardIter > 0 || !rawSelection.summary_en
+    overVnd > 0
+      ? `A ${budgetVnd.toLocaleString('en-US')} VND budget is below the minimum for ${finalMeals.length} meals × ${servings} servings. The cheapest plan Savory found costs ${currentBasket.total_vnd.toLocaleString('en-US')} VND (${overVnd.toLocaleString('en-US')} VND over) — raise the budget or cook fewer meals at home.`
+      : guardIter > 0 || !rawSelection.summary_en
       ? `${days.length}-day plan for ${servings} servings with ${currentBasket.utilization_pct}% ingredient utilization; basket total ${currentBasket.total_vnd.toLocaleString('en-US')} VND (saving ${savedVnd.toLocaleString('en-US')} VND).`
       : rawSelection.summary_en;
 
