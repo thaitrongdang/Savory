@@ -67,6 +67,7 @@ export const RatingSchema = z.object({
   recipe_id: z.string().min(1),
   stars: z.number().int().min(1).max(5),
   comment: z.string().trim().max(1000).optional(),
+  reasons: z.array(z.string().trim().max(200)).max(20).optional(), // lý do chọn nhanh trên FE
 });
 
 export const CartFromPlanSchema = z.object({

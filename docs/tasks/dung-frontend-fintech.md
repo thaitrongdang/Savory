@@ -24,7 +24,7 @@
 - Đăng: seed `recipes` + `ingredients` (lúc đó `POST /api/ratings` và `scripts/seed-prices.ts` mới chạy thật được), `lib/ai/index.ts`.
 - Giỏ hàng với plan mẫu ra ~1,24 triệu so với ngân sách 600k: chi phí ước tính của plan phải khớp giá thật (việc của `generateWeeklyPlan()`).
 
-**Cần thống nhất với Khoa (ghép FE ↔ API):** xem mục "Ghép FE với API" ở PR của nhánh `dung/backend`.
+**Đã gộp API vào app `FE/` (29/11 tối):** một app, một lần deploy Vercel (Root = `FE`). 9 route thật đã thay route mock; `orders`, `wallet`, `savings/transfer`, `webhooks/sepay` vẫn là mock của Khoa, thay ngày 30/11. Màn giỏ hàng FE còn dùng dữ liệu giả 4 siêu thị — làm lại với API + 2 siêu thị ngày 30/11.
 
 ## Phạm vi
 
