@@ -53,14 +53,18 @@ export const ProfileSchema = z.object({
 
 export type ProfileInput = z.infer<typeof ProfileSchema>;
 
+export const LocaleSchema = z.enum(['vi', 'en']).optional();
+
 export const GeneratePlanSchema = z.object({
   budget_vnd: z.number().int().min(100000, 'Ngân sách tuần tối thiểu 100.000đ').optional(),
+  locale: LocaleSchema,
 });
 
 export const SwapSchema = z.object({
   plan_id: z.string().uuid(),
   day: z.number().int().min(1).max(7),
   meal: z.enum(MEALS),
+  locale: LocaleSchema,
 });
 
 export const RatingSchema = z.object({

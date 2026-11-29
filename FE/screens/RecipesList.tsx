@@ -21,7 +21,12 @@ export const fold = (s: string) =>
 export function matchesQuery(r: Recipe, q: string) {
   const needle = fold(q.trim())
   if (!needle) return true
-  return [r.title, ...r.tags, ...r.ingredients.map((i) => i.name)].some((x) => fold(x).includes(needle))
+  return [
+    r.title,
+    r.titleEn ?? '',
+    ...r.tags,
+    ...r.ingredients.flatMap((i) => [i.name, i.nameEn ?? '']),
+  ].some((x) => fold(x).includes(needle))
 }
 
 interface Props {
@@ -43,7 +48,7 @@ const FILTERS: Array<{ id: RecipeFilter; label: string; labelEn: string }> = [
 
 export function RecipeCard({ recipe, saved, onClick }: { recipe: Recipe; saved?: boolean; onClick: () => void }) {
   const { lang, t } = useLang()
-  const title = trRecipeTitle(recipe.id, recipe.title, lang)
+  const title = lang === 'en' ? recipe.titleEn || trRecipeTitle(recipe.id, recipe.title, lang) : recipe.title
   return (
     <button type="button" onClick={onClick} className="group relative block aspect-[16/9.5] w-full overflow-hidden rounded-[24px] text-left shadow-card">
       <img src={recipe.image} alt={title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
