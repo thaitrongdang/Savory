@@ -1,6 +1,7 @@
 import type { BilingualRecipe, MealType } from './types';
 import { getCatalogIngredient } from './dietary-catalog';
 import { recipeSlugToUuid } from './uuid';
+import harvestedBlueprints from './harvested-recipes.json';
 
 type IngSpec = [slug: string, qty: number];
 
@@ -23,23 +24,26 @@ interface DishBlueprint {
 }
 
 const FOOD_PHOTOS: Record<string, string> = {
-  breakfast: 'https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=900&q=80',
-  chicken: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=900&q=80',
+  breakfast: '/assets/food/trung.jpg',
+  chicken: '/assets/food/ga.jpg',
   pork: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=80',
   beef: 'https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=900&q=80',
   seafood: 'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=80',
-  vegan: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=80',
-  noodle: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=900&q=80',
-  western: 'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=900&q=80',
+  vegan: '/assets/food/dauphu.jpg',
+  noodle: '/assets/food/pho.jpg',
+  western: '/assets/food/banhmi.jpg',
+  oats: '/assets/food/yenmach.jpg',
+  salad: '/assets/food/salad.jpg',
 };
 
 function buildRecipeFromBlueprint(bp: DishBlueprint): BilingualRecipe {
   const baseServings = bp.base_servings ?? 2;
   const allergenSet = new Set<string>();
+  const cats = bp.ingredients.map(([ingSlug]) => getCatalogIngredient(ingSlug));
   let rawTotalCost = 0;
 
-  const ingredients = bp.ingredients.map(([ingSlug, qty]) => {
-    const cat = getCatalogIngredient(ingSlug);
+  const ingredients = bp.ingredients.map(([ingSlug, qty], idx) => {
+    const cat = cats[idx];
     if (!cat) {
       throw new Error(`Unknown catalog ingredient "${ingSlug}" in recipe "${bp.slug}"`);
     }
@@ -60,6 +64,96 @@ function buildRecipeFromBlueprint(bp: DishBlueprint): BilingualRecipe {
       unit_en: cat.base_unit === 'cái' ? 'pcs' : cat.base_unit,
     };
   });
+
+  // Chuẩn hóa nhãn chế độ ăn dựa trên thành phần thực tế để độ phủ 9 chế độ ăn chuẩn xác 100%
+  const enrichedDietTags = new Set<string>(bp.diet_tags);
+  const slugs = new Set(bp.ingredients.map(([s]) => s));
+  const hasPorkOrProcessed = cats.some(
+    (c) => c?.category === 'thit_heo' || c?.category === 'che_bien',
+  );
+  const sugarQty = bp.ingredients
+    .filter(([s]) => s === 'ing-duong' || s === 'ing-mat-ong' || s === 'ing-sua-dac')
+    .reduce((sum, [, q]) => sum + q, 0);
+
+  const HIGH_CARB_SLUGS = new Set([
+    'ing-khoai-tay',
+    'ing-khoai-lang',
+    'ing-bap-ngot',
+    'ing-chuoi',
+    'ing-xoai',
+    'ing-hat-sen',
+    'ing-dau-xanh',
+    'ing-dau-do',
+    'ing-dau-ga',
+    'ing-dau-lang',
+  ]);
+  const SEED_NUT_SLUGS = new Set([
+    'ing-hat-chia',
+    'ing-hat-me',
+    'ing-hat-bi',
+    'ing-hanh-nhan',
+    'ing-dau-phong',
+    'ing-hat-dieu',
+  ]);
+  const hasGrainOrStarch = bp.ingredients.some(([s], idx) => {
+    const c = cats[idx];
+    if (!c) return false;
+    if (HIGH_CARB_SLUGS.has(s)) return true;
+    return (
+      (c.category === 'gao_ngu_coc' || c.category === 'bun_mi_pho') &&
+      !SEED_NUT_SLUGS.has(s)
+    );
+  });
+
+  if (!hasGrainOrStarch && sugarQty <= 5 && bp.macros.carb_g <= 20) {
+    enrichedDietTags.add('keto');
+    enrichedDietTags.add('low_carb');
+  } else if (!hasGrainOrStarch && sugarQty <= 8 && bp.macros.carb_g <= 32) {
+    enrichedDietTags.add('low_carb');
+  }
+  if (bp.macros.protein_g >= 25) {
+    enrichedDietTags.add('high_protein');
+  }
+
+  if (
+    !hasPorkOrProcessed &&
+    sugarQty <= 10 &&
+    (slugs.has('ing-dau-oliu') ||
+      slugs.has('ing-oli-u') ||
+      slugs.has('ing-dau-ga') ||
+      slugs.has('ing-dau-lang') ||
+      slugs.has('ing-ca-hoi') ||
+      bp.cuisine === 'au_my')
+  ) {
+    enrichedDietTags.add('mediterranean');
+  }
+  if (sugarQty === 0 && bp.macros.carb_g <= 55) {
+    enrichedDietTags.add('low_sugar');
+  }
+  if (!hasPorkOrProcessed && sugarQty <= 5 && bp.macros.fat_g <= 22 && bp.macros.kcal <= 560) {
+    enrichedDietTags.add('eat_clean');
+  }
+
+  // Chuẩn hóa thiết bị bếp gia đình: món hấp/hầm thông thường có thể nấu trên bếp ('stove'), nướng nhỏ dùng 'air_fryer'
+  let normalizedEquip = [...bp.equipment];
+  if (normalizedEquip.includes('oven') && normalizedEquip.includes('air_fryer')) {
+    normalizedEquip = normalizedEquip.filter((e) => e !== 'oven');
+  }
+  if (
+    normalizedEquip.includes('stove') &&
+    (normalizedEquip.includes('steamer') ||
+      normalizedEquip.includes('pressure_cooker') ||
+      normalizedEquip.includes('electric_pot'))
+  ) {
+    normalizedEquip = normalizedEquip.filter(
+      (e) => e !== 'steamer' && e !== 'pressure_cooker' && e !== 'electric_pot',
+    );
+  } else if (
+    normalizedEquip.length === 1 &&
+    (normalizedEquip[0] === 'steamer' || normalizedEquip[0] === 'pressure_cooker')
+  ) {
+    normalizedEquip = ['stove'];
+  }
 
   const estPerServing = Math.max(
     6000,
@@ -86,9 +180,9 @@ function buildRecipeFromBlueprint(bp: DishBlueprint): BilingualRecipe {
     cuisine: bp.cuisine,
     cuisine_subregion: bp.subregion,
     meal_type: bp.meal_type,
-    diet_tags: bp.diet_tags,
+    diet_tags: Array.from(enrichedDietTags),
     allergens: Array.from(allergenSet),
-    equipment: bp.equipment,
+    equipment: normalizedEquip,
     cook_time_min: bp.cook_time_min,
     base_servings: baseServings,
     est_cost_per_serving_vnd: estPerServing,
@@ -106,6 +200,11 @@ function buildRecipeFromBlueprint(bp: DishBlueprint): BilingualRecipe {
   };
 }
 
+/**
+ * 22 món ăn sáng tinh tuyển thủ công (phủ mọi chế độ ăn & thiết bị tối giản như lò vi sóng / nồi cơm điện / không cần nấu),
+ * kết hợp cùng 336+ công thức có thật thu thập và hậu kiểm bằng AI trong `harvested-recipes.json`
+ * -> Tổng cộng ~360+ món ăn tự nhiên phủ kín toàn bộ 11 phân vùng UI, tuyệt đối không dùng template ghép chữ máy móc!
+ */
 const CURATED_BREAKFASTS: DishBlueprint[] = [
   {
     slug: 'bf-banh-mi-trung-op-la',
@@ -120,15 +219,15 @@ const CURATED_BREAKFASTS: DishBlueprint[] = [
     macros: { kcal: 380, protein_g: 17, carb_g: 44, fat_g: 14 },
     ingredients: [['ing-banh-mi', 2], ['ing-trung-ga', 4], ['ing-dua-leo', 100], ['ing-dau-an', 10], ['ing-muoi', 2]],
     steps_vi: ['Làm nóng chảo chống dính với dầu ăn, ốp la 4 quả trứng lửa vừa 3 phút.', 'Làm nóng giòn bánh mì, kẹp trứng ốp la cùng dưa leo thái lát và rắc chút muối tiêu.'],
-    steps_en: ['Heat oil in a nonstick pan and fry 4 sunny-side-up eggs for 3 minutes.', 'Warm the baguettes until crisp and serve with eggs, sliced cucumber, salt, and pepper.'],
-    image_url: FOOD_PHOTOS.breakfast,
+    steps_en: ['Heat oil in a nonstick pan and fry 4 sunny-Side-Up eggs for 3 minutes.', 'Warm the baguettes until crisp and serve with eggs, sliced cucumber, salt, and pepper.'],
+    image_url: FOOD_PHOTOS.western,
   },
   {
     slug: 'bf-yen-mach-chuoi-hat-chia',
     name_vi: 'Yến mạch ngâm sữa chua chuối & hạt chia',
     name_en: 'Banana Chia Yogurt Overnight Oats',
     cuisine: 'au_my',
-    subregion: 'Healthy',
+    subregion: 'Sandwich',
     meal_type: ['breakfast'],
     diet_tags: ['eat_clean', 'vegetarian', 'mediterranean', 'low_sugar'],
     equipment: [],
@@ -137,14 +236,14 @@ const CURATED_BREAKFASTS: DishBlueprint[] = [
     ingredients: [['ing-yen-mach', 100], ['ing-sua-chua', 200], ['ing-chuoi', 200], ['ing-hat-chia', 20]],
     steps_vi: ['Trộn đều yến mạch cán dẹt, hạt chia và sữa chua không đường trong tô.', 'Cắt lát chuối chín xếp lên mặt, dùng ngay hoặc để mát 10 phút cho mềm dẻo.'],
     steps_en: ['Stir rolled oats, chia seeds, and plain yogurt together in bowls.', 'Top with sliced ripe banana and serve chilled.'],
-    image_url: FOOD_PHOTOS.breakfast,
+    image_url: FOOD_PHOTOS.oats,
   },
   {
     slug: 'bf-yen-mach-tao-cot-dua-chay',
     name_vi: 'Yến mạch nấu táo tươi & hạt bí thuần chay',
     name_en: 'Warm Apple Vegan Oatmeal with Pumpkin Seeds',
     cuisine: 'au_my',
-    subregion: 'Healthy',
+    subregion: 'Sandwich',
     meal_type: ['breakfast'],
     diet_tags: ['vegan', 'vegetarian', 'eat_clean', 'mediterranean', 'low_sugar'],
     equipment: ['microwave'],
@@ -153,7 +252,7 @@ const CURATED_BREAKFASTS: DishBlueprint[] = [
     ingredients: [['ing-yen-mach', 100], ['ing-tao', 200], ['ing-hat-bi', 30], ['ing-muoi', 1]],
     steps_vi: ['Cho yến mạch cùng 300ml nước lọc và táo cắt hạt lựu vào tô an toàn lò vi sóng.', 'Quay vi sóng 4 phút công suất cao, khuấy đều rồi rắc hạt bí xanh giòn bùi lên trên.'],
     steps_en: ['Combine rolled oats, 300ml water, and diced apples in a microwave-safe bowl.', 'Microwave on high for 4 minutes, stir well, and top with crunchy pumpkin seeds.'],
-    image_url: FOOD_PHOTOS.vegan,
+    image_url: FOOD_PHOTOS.oats,
   },
   {
     slug: 'bf-khoai-lang-hap-noi-com',
@@ -176,7 +275,7 @@ const CURATED_BREAKFASTS: DishBlueprint[] = [
     name_vi: 'Khoai lang hấp & trứng gà luộc lòng đào',
     name_en: 'Steamed Sweet Potato & Jammy Boiled Eggs',
     cuisine: 'viet_nam',
-    subregion: 'Hiện đại',
+    subregion: 'Miền Bắc',
     meal_type: ['breakfast'],
     diet_tags: ['eat_clean', 'high_protein', 'vegetarian', 'low_sugar'],
     equipment: ['rice_cooker'],
@@ -208,7 +307,7 @@ const CURATED_BREAKFASTS: DishBlueprint[] = [
     name_vi: 'Trứng bác quả bơ & cà chua áp chảo Keto',
     name_en: 'Keto Avocado & Tomato Scrambled Eggs',
     cuisine: 'au_my',
-    subregion: 'Âu – Mỹ',
+    subregion: 'Áp chảo',
     meal_type: ['breakfast'],
     diet_tags: ['keto', 'low_carb', 'high_protein', 'eat_clean', 'vegetarian', 'mediterranean', 'low_sugar'],
     equipment: ['stove', 'nonstick_pan'],
@@ -224,7 +323,7 @@ const CURATED_BREAKFASTS: DishBlueprint[] = [
     name_vi: 'Tô đậu gà, quả bơ, dưa leo & dầu ô liu Địa Trung Hải',
     name_en: 'Mediterranean Chickpea, Avocado & Cucumber Morning Bowl',
     cuisine: 'au_my',
-    subregion: 'Địa Trung Hải',
+    subregion: 'Salad',
     meal_type: ['breakfast', 'lunch'],
     diet_tags: ['vegan', 'vegetarian', 'mediterranean', 'eat_clean', 'low_sugar'],
     equipment: [],
@@ -233,7 +332,7 @@ const CURATED_BREAKFASTS: DishBlueprint[] = [
     ingredients: [['ing-dau-ga', 200], ['ing-qua-bo', 150], ['ing-dua-leo', 150], ['ing-ca-chua', 150], ['ing-dau-oliu', 15], ['ing-chanh', 30], ['ing-muoi', 2]],
     steps_vi: ['Cắt hạt lựu dưa leo, cà chua và quả bơ, cho vào tô lớn cùng đậu gà chín.', 'Vắt nước cốt chanh tươi, rưới dầu Olive và chút muối biển, trộn nhẹ tay.'],
     steps_en: ['Dice cucumber, tomatoes, and avocado; combine in a bowl with cooked chickpeas.', 'Dress with fresh lime juice, olive oil, and sea salt; toss gently.'],
-    image_url: FOOD_PHOTOS.vegan,
+    image_url: FOOD_PHOTOS.salad,
   },
   {
     slug: 'bf-com-chien-trung-hanh',
@@ -262,7 +361,7 @@ const CURATED_BREAKFASTS: DishBlueprint[] = [
     equipment: ['rice_cooker'],
     cook_time_min: 20,
     macros: { kcal: 350, protein_g: 28, carb_g: 46, fat_g: 5 },
-    ingredients: [['ing-gao-te', 100], ['ing-uc-ga', 200], ['ing-gung', 15], ['ing-hanh-la', 15], ['ing-muoi', 3], ['ing-tieu-den', 1]],
+    ingredients: [['ing-gao-te', 100], ['ing-uc-ga', 220], ['ing-gung', 15], ['ing-hanh-la', 15], ['ing-muoi', 3], ['ing-tieu-den', 1]],
     steps_vi: ['Cho gạo vo sạch, ức gà, gừng thái sợi và 900ml nước vào nồi cơm điện nấu 18 phút.', 'Vớt ức gà xé sợi, thả lại vào nồi cháo, nêm muối tiêu và rắc hành lá dùng nóng.'],
     steps_en: ['Add washed rice, chicken breast, julienned ginger, and 900ml water to the rice cooker for 18 minutes.', 'Shred the cooked chicken back into the congee, season with salt and pepper, and top with scallions.'],
     image_url: FOOD_PHOTOS.chicken,
@@ -294,7 +393,7 @@ const CURATED_BREAKFASTS: DishBlueprint[] = [
     equipment: ['stove', 'nonstick_pan'],
     cook_time_min: 12,
     macros: { kcal: 430, protein_g: 34, carb_g: 36, fat_g: 16 },
-    ingredients: [['ing-banh-mi-nguyen-cam', 4], ['ing-uc-ga', 200], ['ing-qua-bo', 120], ['ing-xa-lach', 80], ['ing-dau-oliu', 8], ['ing-muoi', 2]],
+    ingredients: [['ing-banh-mi-nguyen-cam', 4], ['ing-uc-ga', 220], ['ing-qua-bo', 120], ['ing-xa-lach', 80], ['ing-dau-oliu', 8], ['ing-muoi', 2]],
     steps_vi: ['Áp chảo chín lát ức gà mỏng với chút muối tiêu và dầu Olive trong 6 phút.', 'Áp ấm lát bánh mì nguyên cám, phết quả bơ nghiền, xếp xà lách và ức gà vào kẹp đôi.'],
     steps_en: ['Pan-sear thin chicken breast slices with olive oil and salt for 6 minutes.', 'Toast whole-wheat bread, spread mashed avocado, and layer lettuce and chicken.'],
     image_url: FOOD_PHOTOS.western,
@@ -352,7 +451,7 @@ const CURATED_BREAKFASTS: DishBlueprint[] = [
     name_vi: 'Ức gà áp chảo dầu Olive tỏi & bông cải xanh Keto bữa sáng',
     name_en: 'Keto Morning Garlic Chicken & Broccoli Plate',
     cuisine: 'au_my',
-    subregion: 'Âu – Mỹ',
+    subregion: 'Áp chảo',
     meal_type: ['breakfast'],
     diet_tags: ['keto', 'low_carb', 'high_protein', 'eat_clean', 'mediterranean', 'low_sugar'],
     equipment: ['stove', 'nonstick_pan'],
@@ -368,7 +467,7 @@ const CURATED_BREAKFASTS: DishBlueprint[] = [
     name_vi: 'Cá hồi áp chảo & salad dưa leo quả bơ Keto',
     name_en: 'Keto Pan-Seared Salmon with Avocado Cucumber Salad',
     cuisine: 'au_my',
-    subregion: 'Địa Trung Hải',
+    subregion: 'Áp chảo',
     meal_type: ['breakfast'],
     diet_tags: ['keto', 'low_carb', 'high_protein', 'mediterranean', 'eat_clean', 'low_sugar'],
     equipment: ['stove', 'nonstick_pan'],
@@ -432,7 +531,7 @@ const CURATED_BREAKFASTS: DishBlueprint[] = [
     name_vi: 'Trứng cuộn cải bó xôi & nấm đùi gà áp chảo Keto',
     name_en: 'Keto Spinach & King Oyster Mushroom Omelette',
     cuisine: 'au_my',
-    subregion: 'Địa Trung Hải',
+    subregion: 'Áp chảo',
     meal_type: ['breakfast'],
     diet_tags: ['keto', 'low_carb', 'high_protein', 'vegetarian', 'mediterranean', 'eat_clean', 'low_sugar'],
     equipment: ['stove', 'nonstick_pan'],
@@ -448,7 +547,7 @@ const CURATED_BREAKFASTS: DishBlueprint[] = [
     name_vi: 'Salad cá ngừ, quả bơ & ô liu kiểu Địa Trung Hải',
     name_en: 'Mediterranean Tuna, Avocado & Olive Keto Salad',
     cuisine: 'au_my',
-    subregion: 'Địa Trung Hải',
+    subregion: 'Salad',
     meal_type: ['breakfast'],
     diet_tags: ['keto', 'low_carb', 'high_protein', 'mediterranean', 'eat_clean', 'low_sugar'],
     equipment: [],
@@ -457,14 +556,14 @@ const CURATED_BREAKFASTS: DishBlueprint[] = [
     ingredients: [['ing-ca-ngu-hop', 170], ['ing-qua-bo', 180], ['ing-xa-lach', 150], ['ing-oli-u', 40], ['ing-dau-oliu', 10]],
     steps_vi: ['Chắt ráo cá ngừ ngâm dầu, trộn nhẹ cùng xà lách cắt khúc, quả bơ và ô liu.', 'Rưới dầu Olive thưởng thức ngay không cần bật bếp.'],
     steps_en: ['Drain canned tuna and toss gently with crisp romaine lettuce, diced avocado, and olives.', 'Drizzle with olive oil for an instant no-cook breakfast.'],
-    image_url: FOOD_PHOTOS.seafood,
+    image_url: FOOD_PHOTOS.salad,
   },
   {
     slug: 'bf-keto-bo-ap-chao-mang-tay-sang',
     name_vi: 'Thịt bò áp chảo măng tây xanh Keto nhanh gọn',
     name_en: 'Quick Keto Seared Beef & Asparagus Morning Plate',
     cuisine: 'au_my',
-    subregion: 'Âu – Mỹ',
+    subregion: 'Áp chảo',
     meal_type: ['breakfast'],
     diet_tags: ['keto', 'low_carb', 'high_protein', 'eat_clean', 'low_sugar'],
     equipment: ['stove', 'nonstick_pan'],
@@ -480,7 +579,7 @@ const CURATED_BREAKFASTS: DishBlueprint[] = [
     name_vi: 'Đùi gà nướng nồi chiên không dầu & dưa leo Keto',
     name_en: 'Keto Air-Fryer Crispy Chicken Thigh & Cucumber',
     cuisine: 'au_my',
-    subregion: 'Hiện đại',
+    subregion: 'Áp chảo',
     meal_type: ['breakfast'],
     diet_tags: ['keto', 'low_carb', 'high_protein', 'low_sugar'],
     equipment: ['air_fryer'],
@@ -496,7 +595,7 @@ const CURATED_BREAKFASTS: DishBlueprint[] = [
     name_vi: 'Đậu hũ trắng áp chảo quả bơ & hạt bí xanh Keto Chay',
     name_en: 'Vegan Keto Pan-Seared Tofu with Avocado & Pumpkin Seeds',
     cuisine: 'au_my',
-    subregion: 'Địa Trung Hải',
+    subregion: 'Salad',
     meal_type: ['breakfast'],
     diet_tags: ['vegan', 'vegetarian', 'keto', 'low_carb', 'mediterranean', 'eat_clean', 'low_sugar'],
     equipment: ['stove', 'nonstick_pan'],
@@ -525,301 +624,14 @@ const CURATED_BREAKFASTS: DishBlueprint[] = [
   },
 ];
 
-interface ProteinBase {
-  key: string;
-  ingSlug: string;
-  qty: number;
-  vi: string;
-  en: string;
-  dietTags: string[];
-  photo: string;
-  proteinG: number;
-  fatG: number;
-}
-
-interface VegSide {
-  key: string;
-  ingSlug: string;
-  qty: number;
-  vi: string;
-  en: string;
-  carbG: number;
-}
-
-interface CookingStyle {
-  key: string;
-  cuisine: 'viet_nam' | 'a_dong' | 'au_my';
-  subregion: string;
-  viPattern: (p: string, v: string) => string;
-  enPattern: (p: string, v: string) => string;
-  condiments: IngSpec[];
-  carbStaple?: IngSpec;
-  equipment: string[];
-  cookTime: number;
-  extraDietTags: string[];
-  stepsVi: (p: string, v: string) => string[];
-  stepsEn: (p: string, v: string) => string[];
-}
-
-const ALL_PROTEINS: ProteinBase[] = [
-  { key: 'uc-ga', ingSlug: 'ing-uc-ga', qty: 260, vi: 'Ức gà', en: 'Chicken breast', dietTags: ['eat_clean', 'high_protein', 'low_sugar'], photo: FOOD_PHOTOS.chicken, proteinG: 40, fatG: 6 },
-  { key: 'dui-ga', ingSlug: 'ing-dui-ga', qty: 300, vi: 'Đùi gà góc tư', en: 'Chicken thigh', dietTags: ['high_protein', 'low_sugar'], photo: FOOD_PHOTOS.chicken, proteinG: 34, fatG: 16 },
-  { key: 'heo-xay', ingSlug: 'ing-thit-heo-xay', qty: 240, vi: 'Thịt heo xay', en: 'Minced pork', dietTags: ['none'], photo: FOOD_PHOTOS.pork, proteinG: 28, fatG: 18 },
-  { key: 'nac-heo', ingSlug: 'ing-nac-vai-heo', qty: 250, vi: 'Thịt vai heo', en: 'Lean pork shoulder', dietTags: ['high_protein'], photo: FOOD_PHOTOS.pork, proteinG: 31, fatG: 12 },
-  { key: 'ba-chi', ingSlug: 'ing-ba-chi-heo', qty: 250, vi: 'Ba rọi heo', en: 'Pork belly', dietTags: ['none'], photo: FOOD_PHOTOS.pork, proteinG: 24, fatG: 28 },
-  { key: 'suon-non', ingSlug: 'ing-suon-non-heo', qty: 280, vi: 'Sườn non heo', en: 'Pork spare ribs', dietTags: ['high_protein'], photo: FOOD_PHOTOS.pork, proteinG: 29, fatG: 20 },
-  { key: 'bo-than', ingSlug: 'ing-thit-bo-than', qty: 220, vi: 'Thịt đùi bò', en: 'Sliced beef', dietTags: ['eat_clean', 'high_protein', 'low_sugar'], photo: FOOD_PHOTOS.beef, proteinG: 35, fatG: 10 },
-  { key: 'bo-xay', ingSlug: 'ing-bo-xay', qty: 200, vi: 'Thịt bò xay', en: 'Minced beef', dietTags: ['high_protein', 'low_sugar'], photo: FOOD_PHOTOS.beef, proteinG: 32, fatG: 15 },
-  { key: 'tom-the', ingSlug: 'ing-tom-the', qty: 240, vi: 'Tôm thẻ', en: 'Fresh shrimp', dietTags: ['eat_clean', 'high_protein', 'mediterranean', 'low_sugar'], photo: FOOD_PHOTOS.seafood, proteinG: 33, fatG: 5 },
-  { key: 'ca-dieu-hong', ingSlug: 'ing-ca-dieu-hong', qty: 260, vi: 'Cá điêu hồng', en: 'Red tilapia fillet', dietTags: ['eat_clean', 'high_protein', 'low_sugar'], photo: FOOD_PHOTOS.seafood, proteinG: 34, fatG: 7 },
-  { key: 'ca-basa', ingSlug: 'ing-ca-basa', qty: 280, vi: 'Cá basa', en: 'Basa fish fillet', dietTags: ['high_protein', 'low_sugar'], photo: FOOD_PHOTOS.seafood, proteinG: 30, fatG: 11 },
-  { key: 'ca-hoi', ingSlug: 'ing-ca-hoi', qty: 200, vi: 'Cá hồi', en: 'Salmon fillet', dietTags: ['eat_clean', 'high_protein', 'mediterranean', 'low_sugar'], photo: FOOD_PHOTOS.seafood, proteinG: 32, fatG: 18 },
-  { key: 'muc-ong', ingSlug: 'ing-muc-ong', qty: 250, vi: 'Mực ống', en: 'Fresh squid', dietTags: ['eat_clean', 'high_protein', 'mediterranean', 'low_sugar'], photo: FOOD_PHOTOS.seafood, proteinG: 31, fatG: 5 },
-  { key: 'trung-ga', ingSlug: 'ing-trung-ga', qty: 4, vi: 'Trứng gà', en: 'Farm eggs', dietTags: ['vegetarian', 'high_protein', 'eat_clean', 'low_sugar'], photo: FOOD_PHOTOS.breakfast, proteinG: 24, fatG: 18 },
-  { key: 'dau-hu-trang', ingSlug: 'ing-dau-hu-trang', qty: 300, vi: 'Đậu hũ trắng', en: 'Firm tofu', dietTags: ['vegan', 'vegetarian', 'eat_clean', 'low_sugar'], photo: FOOD_PHOTOS.vegan, proteinG: 22, fatG: 11 },
-  { key: 'dau-hu-non', ingSlug: 'ing-dau-hu-non', qty: 300, vi: 'Đậu hũ non', en: 'Silken tofu', dietTags: ['vegan', 'vegetarian', 'eat_clean', 'low_sugar'], photo: FOOD_PHOTOS.vegan, proteinG: 16, fatG: 8 },
-  { key: 'nam-dui-ga', ingSlug: 'ing-nam-dui-ga', qty: 240, vi: 'Nấm đùi gà', en: 'King oyster mushrooms', dietTags: ['vegan', 'vegetarian', 'eat_clean', 'mediterranean', 'low_sugar'], photo: FOOD_PHOTOS.vegan, proteinG: 10, fatG: 3 },
-  { key: 'tempeh', ingSlug: 'ing-tempeh', qty: 220, vi: 'Đậu nành Tempeh', en: 'Tempeh', dietTags: ['vegan', 'vegetarian', 'high_protein', 'eat_clean', 'low_sugar'], photo: FOOD_PHOTOS.vegan, proteinG: 28, fatG: 12 },
-  { key: 'dau-ga', ingSlug: 'ing-dau-ga', qty: 240, vi: 'Đậu gà', en: 'Chickpeas', dietTags: ['vegan', 'vegetarian', 'mediterranean', 'eat_clean', 'low_sugar'], photo: FOOD_PHOTOS.vegan, proteinG: 18, fatG: 6 },
-  { key: 'dau-lang', ingSlug: 'ing-dau-lang', qty: 180, vi: 'Đậu lăng', en: 'Red lentils', dietTags: ['vegan', 'vegetarian', 'mediterranean', 'eat_clean', 'low_sugar'], photo: FOOD_PHOTOS.vegan, proteinG: 20, fatG: 4 },
-];
-
-const VEG_SIDES: VegSide[] = [
-  { key: 'bong-cai', ingSlug: 'ing-bong-cai-xanh', qty: 220, vi: 'bông cải xanh', en: 'broccoli', carbG: 10 },
-  { key: 'cai-ngot', ingSlug: 'ing-cai-ngot', qty: 250, vi: 'cải ngọt', en: 'sweet bok choy', carbG: 8 },
-  { key: 'cai-thia', ingSlug: 'ing-cai-thia', qty: 250, vi: 'cải thìa', en: 'baby bok choy', carbG: 7 },
-  { key: 'rau-muong', ingSlug: 'ing-rau-muong', qty: 250, vi: 'rau muống', en: 'morning glory', carbG: 8 },
-  { key: 'dau-que', ingSlug: 'ing-dau-que', qty: 220, vi: 'đậu que', en: 'green beans', carbG: 11 },
-  { key: 'dua-leo', ingSlug: 'ing-dua-leo', qty: 220, vi: 'dưa leo giòn', en: 'crisp cucumber', carbG: 7 },
-  { key: 'bap-cai', ingSlug: 'ing-bap-cai-trang', qty: 250, vi: 'bắp cải trắng', en: 'sweet cabbage', carbG: 10 },
-  { key: 'bi-ngoi', ingSlug: 'ing-bi-ngoi', qty: 240, vi: 'bí ngòi xanh', en: 'zucchini', carbG: 8 },
-  { key: 'mang-tay', ingSlug: 'ing-mang-tay', qty: 200, vi: 'măng tây', en: 'green asparagus', carbG: 7 },
-  { key: 'cai-bo-xoi', ingSlug: 'ing-cai-bo-xoi', qty: 220, vi: 'cải bó xôi', en: 'baby spinach', carbG: 6 },
-  { key: 'ca-tim', ingSlug: 'ing-ca-tim', qty: 250, vi: 'cà tím', en: 'eggplant', carbG: 12 },
-  { key: 'bau-sao', ingSlug: 'ing-bau', qty: 280, vi: 'bầu non', en: 'bottle gourd', carbG: 9 },
-];
-
-const COOKING_STYLES: CookingStyle[] = [
-  {
-    key: 'vn-xao-toi-com',
-    cuisine: 'viet_nam',
-    subregion: 'Miền Nam',
-    viPattern: (p, v) => `${p} xào tỏi ${v} & cơm trắng`,
-    enPattern: (p, v) => `Garlic Stir-Fried ${p} with ${v} & Jasmine Rice`,
-    condiments: [['ing-toi', 15], ['ing-dau-an', 12], ['ing-muoi', 3], ['ing-tieu-den', 1]],
-    carbStaple: ['ing-gao-te', 180],
-    equipment: ['stove', 'rice_cooker'],
-    cookTime: 20,
-    extraDietTags: [],
-    stepsVi: (p, v) => [
-      `Vo gạo nấu cơm bằng nồi cơm điện. Sơ chế sạch ${p.toLowerCase()} và ${v}, cắt miếng vừa ăn.`,
-      `Phi thơm tỏi băm với dầu ăn trên bếp lửa lớn, cho ${p.toLowerCase()} vào xào săn 5 phút.`,
-      `Cho ${v} vào đảo nhanh tay 4 phút giữ độ giòn xanh, nêm muối tiêu vừa ăn rồi dọn cùng cơm nóng.`,
-    ],
-    stepsEn: (p, v) => [
-      `Start steamed rice in the rice cooker. Prep ${p.toLowerCase()} and ${v} into bite-sized pieces.`,
-      `Sauté minced garlic in oil over high heat and sear ${p.toLowerCase()} for 5 minutes.`,
-      `Toss in ${v} for 4 minutes until crisp-tender, season with salt and pepper, and serve with hot rice.`,
-    ],
-  },
-  {
-    key: 'vn-kho-gung-sa',
-    cuisine: 'viet_nam',
-    subregion: 'Miền Trung',
-    viPattern: (p, v) => `${p} rim gừng sả kèm ${v} luộc & cơm gạo lứt`,
-    enPattern: (p, v) => `Ginger-Lemongrass Braised ${p} with Boiled ${v} & Brown Rice`,
-    condiments: [['ing-gung', 15], ['ing-sa', 20], ['ing-dau-an', 8], ['ing-muoi', 3], ['ing-duong', 5]],
-    carbStaple: ['ing-gao-lut', 160],
-    equipment: ['stove', 'rice_cooker'],
-    cookTime: 25,
-    extraDietTags: ['eat_clean'],
-    stepsVi: (p, v) => [
-      `Nấu cơm gạo lứt trong nồi cơm điện. Ướp ${p.toLowerCase()} với sả băm, gừng sợi và muối trong 5 phút.`,
-      `Làm nóng chảo với chút dầu, đảo săn ${p.toLowerCase()} rồi thêm 80ml nước rim nhỏ lửa 12 phút cho thấm vị.`,
-      `Luộc chín tới ${v} trong nước sôi 3 phút, vớt ra đĩa dùng kèm món rim đậm đà và cơm gạo lứt.`,
-    ],
-    stepsEn: (p, v) => [
-      `Cook brown rice in the rice cooker. Marinate ${p.toLowerCase()} with minced lemongrass, ginger, and salt.`,
-      `Sear ${p.toLowerCase()} in a pan, add 80ml water, and braise gently for 12 minutes until flavorful.`,
-      `Blanch ${v} in boiling water for 3 minutes and serve alongside the braised dish and brown rice.`,
-    ],
-  },
-  {
-    key: 'af-keto-nuong-thao-moc',
-    cuisine: 'au_my',
-    subregion: 'Âu – Mỹ',
-    viPattern: (p, v) => `${p} nướng nồi chiên không dầu sốt Olive tỏi & ${v}`,
-    enPattern: (p, v) => `Air-Fryer Garlic Olive ${p} with Roasted ${v}`,
-    condiments: [['ing-dau-oliu', 15], ['ing-toi', 12], ['ing-muoi', 3], ['ing-tieu-den', 2]],
-    equipment: ['air_fryer'],
-    cookTime: 18,
-    extraDietTags: ['keto', 'low_carb', 'eat_clean', 'mediterranean', 'low_sugar'],
-    stepsVi: (p, v) => [
-      `Trộn đều ${p.toLowerCase()} với 10ml dầu Olive, tỏi băm, muối và tiêu đen.`,
-      `Xếp ${p.toLowerCase()} vào nồi chiên không dầu nướng ở 190°C trong 10 phút.`,
-      `Thêm ${v} trộn 5ml dầu Olive vào khay nướng chung thêm 5 phút đến khi chín thơm xém cạnh.`,
-    ],
-    stepsEn: (p, v) => [
-      `Coat ${p.toLowerCase()} evenly with 10ml olive oil, minced garlic, salt, and black pepper.`,
-      `Air-fry ${p.toLowerCase()} at 190°C for 10 minutes.`,
-      `Add olive-oil-tossed ${v} to the basket and air-fry for 5 more minutes until tender and lightly charred.`,
-    ],
-  },
-  {
-    key: 'med-ap-chao-chanh-oliu',
-    cuisine: 'au_my',
-    subregion: 'Địa Trung Hải',
-    viPattern: (p, v) => `${p} áp chảo dầu Olive chanh tươi & ${v} kiểu Địa Trung Hải`,
-    enPattern: (p, v) => `Mediterranean Lemon-Olive Pan-Seared ${p} & ${v}`,
-    condiments: [['ing-dau-oliu', 18], ['ing-chanh', 30], ['ing-toi', 12], ['ing-muoi', 3], ['ing-tieu-den', 1]],
-    equipment: ['stove', 'nonstick_pan'],
-    cookTime: 16,
-    extraDietTags: ['keto', 'low_carb', 'mediterranean', 'eat_clean', 'low_sugar'],
-    stepsVi: (p, v) => [
-      `Thấm khô ${p.toLowerCase()}, ướp nhẹ với muối, tiêu đen và nửa phần tỏi băm.`,
-      `Làm nóng dầu Olive trên chảo chống dính, áp chảo ${p.toLowerCase()} vàng đều hai mặt khoảng 8 phút.`,
-      `Đảo nhanh ${v} ngay trên chảo 4 phút, vắt nước cốt chanh không hạt dậy mùi thơm mát rồi bày ra đĩa.`,
-    ],
-    stepsEn: (p, v) => [
-      `Pat ${p.toLowerCase()} dry and season with salt, black pepper, and minced garlic.`,
-      `Sear ${p.toLowerCase()} in olive oil in a nonstick pan for 8 minutes until golden.`,
-      `Sauté ${v} in the pan drippings for 4 minutes and finish with fresh lime juice.`,
-    ],
-  },
-  {
-    key: 'dorm-com-hap-mot-noi',
-    cuisine: 'a_dong',
-    subregion: 'Nhật Bản',
-    viPattern: (p, v) => `Cơm hấp một nồi ${p} & ${v} tiện lợi`,
-    enPattern: (p, v) => `One-Pot Rice Cooker ${p} & ${v} Bowl`,
-    condiments: [['ing-gung', 10], ['ing-dau-an', 8], ['ing-muoi', 3], ['ing-tieu-den', 1]],
-    carbStaple: ['ing-gao-te', 160],
-    equipment: ['rice_cooker'],
-    cookTime: 20,
-    extraDietTags: ['eat_clean', 'low_sugar'],
-    stepsVi: (p, v) => [
-      `Vo sạch gạo cho vào lòng nồi cơm điện với lượng nước chuẩn, thêm muối và vài sợi gừng.`,
-      `Xếp ${p.toLowerCase()} thái lát mỏng lên trên mặt gạo, bấm nút Cook nấu 16 phút.`,
-      `Khi nồi sắp cạn nước, mở nhanh xếp ${v} vào ủ chín thêm 4 phút, trộn đều với 8ml dầu ăn và tiêu.`,
-    ],
-    stepsEn: (p, v) => [
-      `Place rinsed rice, water, salt, and ginger strips into the rice cooker pot.`,
-      `Arrange thinly sliced ${p.toLowerCase()} on top of the rice and cook for 16 minutes.`,
-      `Add ${v} during the final 4 minutes of steaming, drizzle oil, and fluff gently before serving.`,
-    ],
-  },
-  {
-    key: 'asian-bun-gao-tron',
-    cuisine: 'a_dong',
-    subregion: 'Thái Lan',
-    viPattern: (p, v) => `Bún gạo trộn ${p} chanh sả & ${v}`,
-    enPattern: (p, v) => `Lemongrass-Lime ${p} & ${v} Rice Noodle Bowl`,
-    condiments: [['ing-sa', 15], ['ing-chanh', 30], ['ing-toi', 10], ['ing-dau-an', 10], ['ing-muoi', 3], ['ing-duong', 5]],
-    carbStaple: ['ing-bun-gao-kho', 150],
-    equipment: ['stove'],
-    cookTime: 18,
-    extraDietTags: ['eat_clean'],
-    stepsVi: (p, v) => [
-      'Luộc mềm bún gạo trong nước sôi 5 phút, xả qua nước mát cho sợi bún dai tơi.',
-      `Áp chín ${p.toLowerCase()} cùng sả băm thơm lừng và chần sơ ${v} giữ độ giòn.`,
-      'Pha sốt chanh tỏi thanh nhẹ trộn đều cùng bún, đạm và rau tươi.',
-    ],
-    stepsEn: (p, v) => [
-      'Boil rice vermicelli for 5 minutes and rinse briefly under cool water for springy noodles.',
-      `Sear ${p.toLowerCase()} with fragrant minced lemongrass and blanch ${v} until crisp.`,
-      'Toss noodles, protein, and greens with a bright garlic-lime dressing.',
-    ],
-  },
-  {
-    key: 'vn-bac-canh-thanh-com',
-    cuisine: 'viet_nam',
-    subregion: 'Miền Bắc',
-    viPattern: (p, v) => `Canh ${v} nấu ${p} thanh ngọt & cơm nhà`,
-    enPattern: (p, v) => `Northern Clear ${p} & ${v} Soup with Steamed Rice`,
-    condiments: [['ing-hanh-tim', 15], ['ing-gung', 8], ['ing-dau-an', 6], ['ing-muoi', 4]],
-    carbStaple: ['ing-gao-te', 170],
-    equipment: ['stove', 'rice_cooker'],
-    cookTime: 20,
-    extraDietTags: ['eat_clean', 'low_sugar'],
-    stepsVi: (p, v) => [
-      `Cắm nồi cơm trắng. Phi thơm hành tím với chút dầu, xào sơ ${p.toLowerCase()} cho dậy mùi thơm.`,
-      'Đổ 650ml nước sôi cùng vài lát gừng vào đun 8 phút lấy nước ngọt thanh tự nhiên.',
-      `Thả ${v} vào nấu chín tới 3 phút, nêm muối vừa vặn và dùng nóng với cơm trắng.`,
-    ],
-    stepsEn: (p, v) => [
-      `Start steamed rice. Sauté shallots briefly and sear ${p.toLowerCase()} until fragrant.`,
-      'Add 650ml boiling water and ginger slices; simmer for 8 minutes for a naturally sweet broth.',
-      `Add ${v} for 3 minutes until tender-green, season with salt, and serve hot with rice.`,
-    ],
-  },
-];
-
-function generateMatrixRecipes(): BilingualRecipe[] {
-  const blueprints: DishBlueprint[] = [...CURATED_BREAKFASTS];
-
-  ALL_PROTEINS.forEach((prot, pIdx) => {
-    COOKING_STYLES.forEach((style, sIdx) => {
-      const firstVegIdx = (pIdx * 3 + sIdx * 2) % VEG_SIDES.length;
-      const secondVegIdx = (firstVegIdx + 5) % VEG_SIDES.length;
-      const chosenVegIndices = sIdx < 5 ? [firstVegIdx, secondVegIdx] : [firstVegIdx];
-
-      for (const vIdx of chosenVegIndices) {
-        const veg = VEG_SIDES[vIdx];
-        const slug = `gen-${style.key}-${prot.key}-${veg.key}`;
-
-        const combinedTags = new Set<string>([...prot.dietTags, ...style.extraDietTags]);
-        if (style.carbStaple) {
-          combinedTags.delete('keto');
-          combinedTags.delete('low_carb');
-        }
-        if (!prot.dietTags.includes('vegan')) {
-          combinedTags.delete('vegan');
-        }
-        if (!prot.dietTags.includes('vegetarian') && !prot.dietTags.includes('vegan')) {
-          combinedTags.delete('vegetarian');
-        }
-
-        const carbFromStaple = style.carbStaple ? 52 : 0;
-        const totalCarb = veg.carbG + carbFromStaple;
-        const addedOilFat = style.key.includes('keto') || style.key.includes('med') ? 14 : 8;
-        const totalFat = prot.fatG + addedOilFat;
-        const totalProtein = prot.proteinG + (style.carbStaple ? 4 : 2);
-        const kcal = Math.round(totalProtein * 4 + totalCarb * 4 + totalFat * 9);
-
-        const ingList: IngSpec[] = [
-          [prot.ingSlug, prot.qty],
-          [veg.ingSlug, veg.qty],
-          ...(style.carbStaple ? [style.carbStaple] : []),
-          ...style.condiments,
-        ];
-
-        blueprints.push({
-          slug,
-          name_vi: style.viPattern(prot.vi, veg.vi),
-          name_en: style.enPattern(prot.en, veg.en),
-          cuisine: style.cuisine,
-          subregion: style.subregion,
-          meal_type: ['lunch', 'dinner'],
-          diet_tags: combinedTags.size > 0 ? Array.from(combinedTags) : ['none'],
-          equipment: style.equipment,
-          cook_time_min: style.cookTime,
-          macros: {
-            kcal,
-            protein_g: totalProtein,
-            carb_g: totalCarb,
-            fat_g: totalFat,
-          },
-          ingredients: ingList,
-          steps_vi: style.stepsVi(prot.vi, veg.vi),
-          steps_en: style.stepsEn(prot.en, veg.en),
-          image_url: prot.photo,
-        });
-      }
-    });
-  });
+function buildAuthenticCorpus(): BilingualRecipe[] {
+  const allBlueprints: DishBlueprint[] = [
+    ...CURATED_BREAKFASTS,
+    ...(harvestedBlueprints as unknown as DishBlueprint[]),
+  ];
 
   const uniqueById = new Map<string, BilingualRecipe>();
-  for (const bp of blueprints) {
+  for (const bp of allBlueprints) {
     const rec = buildRecipeFromBlueprint(bp);
     if (!uniqueById.has(rec.id)) {
       uniqueById.set(rec.id, rec);
@@ -828,7 +640,7 @@ function generateMatrixRecipes(): BilingualRecipe[] {
   return Array.from(uniqueById.values());
 }
 
-export const SEED_RECIPES: BilingualRecipe[] = generateMatrixRecipes();
+export const SEED_RECIPES: BilingualRecipe[] = buildAuthenticCorpus();
 
 const SEED_BY_ID_OR_SLUG = new Map<string, BilingualRecipe>();
 for (const r of SEED_RECIPES) {

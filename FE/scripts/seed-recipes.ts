@@ -276,6 +276,23 @@ async function main() {
     if (error) throw new Error(`Lỗi upsert recipe_ingredients (batch ${i}): ${error.message}`);
   }
 
+  // 8. Dọn sạch các công thức `seed` cũ (template ghép chữ trước đây) không còn trong SEED_RECIPES mới
+  const { data: existingSeeds } = await admin.from('recipes').select('id').eq('source', 'seed');
+  const { data: ratedRows } = await admin.from('ratings').select('recipe_id');
+  const protectedRatedIds = new Set((ratedRows ?? []).map((r) => String(r.recipe_id)));
+  const staleIds = (existingSeeds ?? [])
+    .map((r) => String(r.id))
+    .filter((id) => !seenRecipeIds.has(id) && !protectedRatedIds.has(id));
+
+  if (staleIds.length > 0) {
+    for (let i = 0; i < staleIds.length; i += 100) {
+      const slice = staleIds.slice(i, i + 100);
+      await admin.from('recipe_ingredients').delete().in('recipe_id', slice);
+      await admin.from('recipes').delete().in('id', slice);
+    }
+    console.log(`[seed-recipes] Đã dọn sạch ${staleIds.length} công thức seed cũ lỗi thời trên DB.`);
+  }
+
   console.log(
     `[seed-recipes] Hoàn tất! Đã ghi ${recipeIngredientRows.length} dòng recipe_ingredients. Bước tiếp theo: chạy scripts/seed-prices.ts để điền bảng ingredient_prices.`,
   );
