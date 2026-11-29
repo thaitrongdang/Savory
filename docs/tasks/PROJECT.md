@@ -247,6 +247,6 @@ estimateIngredientCost(ingredientId: string, qty: number, unit: string, store?: 
 | LLM chậm (>20s) khi tạo plan | Hiển thị tiến trình; RAG lọc trước rồi LLM chỉ chọn trong ~40 ứng viên; cache plan demo |
 | LLM trả JSON sai / vượt ngân sách | Structured output + validate bằng zod; nếu vượt thì code tự đổi món rẻ hơn, thử lại tối đa 2 lần |
 | Thiếu giá nguyên liệu | Giá trung vị theo nhóm (rau, thịt, cá...) làm dự phòng, ghi "giá ước tính" |
-| Webhook SePay không về lúc demo | Nút "Giả lập thanh toán" (chỉ tài khoản demo) gọi cùng logic xác nhận |
+| Webhook SePay không về lúc demo | Nút "Giả lập thanh toán" (mọi tài khoản, chỉ đơn của chính mình) gọi cùng logic xác nhận |
 | Hết quota OpenAI | Đặt hạn mức chi tiêu, có sẵn plan demo đã lưu |
 | Trễ tiến độ | 12h 1/12 ngừng tính năng. Thứ tự cắt: swap món → web search → hồ sơ khẩu vị. **Không cắt**: plan, công thức, giỏ hàng, VietQR, tiết kiệm |

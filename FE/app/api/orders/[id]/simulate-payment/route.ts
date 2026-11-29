@@ -1,18 +1,18 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { confirmPayment, getOrderForUser } from '@/lib/payments/orders';
-import { isDemoUser, requireUser } from '../../../_lib/auth';
-import { ApiError, errors, handle, json } from '../../../_lib/http';
+import { requireUser } from '../../../_lib/auth';
+import { errors, handle, json } from '../../../_lib/http';
 
 /**
- * POST /api/orders/[id]/simulate-payment — nút "Giả lập thanh toán", CHỈ cho tài khoản demo.
- * Gọi cùng hàm xác nhận như webhook SePay (dự phòng lúc trình diễn khi webhook chưa về).
+ * POST /api/orders/[id]/simulate-payment — nút "Giả lập thanh toán" cho mọi tài khoản đã đăng nhập
+ * (BGK tự đăng ký vẫn thử trọn luồng mà không cần chuyển khoản thật).
+ * An toàn vì chỉ tìm đơn theo user_id của chính người gọi: không xác nhận được đơn của người khác.
+ * Gọi cùng hàm xác nhận như webhook SePay; mã giao dịch cố định `SIM-<order_id>` nên bấm nhiều lần
+ * cũng chỉ ghi sổ một lần.
  */
 export const POST = handle(async (_req: Request, ctx: { params: Promise<{ id: string }> }) => {
   const { id } = await ctx.params;
   const { user } = await requireUser();
-  if (!isDemoUser(user.email)) {
-    throw new ApiError(403, 'FORBIDDEN', 'Chỉ tài khoản dùng thử mới được giả lập thanh toán.');
-  }
   const admin = createAdminClient();
   const order = await getOrderForUser(admin, user.id, id);
   if (!order) throw errors.notFound('đơn hàng');
