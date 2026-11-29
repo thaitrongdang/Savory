@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Check, ClipboardList, PiggyBank, ShoppingBasket, Sparkles, type LucideIcon } from 'lucide-react'
 import { cartItems, images, stores, storeTotal } from '@/data/mock'
 import { IconBadge, MoneyText, ProgressRing } from '@/components/ui'
-import { ScrollReveal } from '@/components/effects/ReactBits'
+import { BlurText, ScrollReveal } from '@/components/effects/ReactBits'
 import { useLang } from '@/state/LanguageContext'
 import { cn } from '@/lib/format'
 
@@ -144,7 +144,7 @@ export function Journey() {
         <ScrollReveal>
           <p className="text-[13px] font-medium tracking-wide text-terra uppercase sm:text-[14px]">{t('Cách hoạt động', 'How It Works')}</p>
           <h2 className="mt-2.5 max-w-[680px] text-[30px] leading-[1.15] font-semibold tracking-[-0.03em] sm:mt-3 sm:text-[48px]">
-            {t('Từ căn bếp đến sổ tiết kiệm', 'From your kitchen to your savings ledger')}
+            <BlurText key={lang} text={t('Từ căn bếp đến sổ tiết kiệm', 'From your kitchen to your savings ledger')} delay={55} />
           </h2>
         </ScrollReveal>
         <ScrollReveal delay={120}>
