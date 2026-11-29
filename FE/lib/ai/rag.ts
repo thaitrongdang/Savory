@@ -18,10 +18,26 @@ import {
   cosineSimilarity,
   deterministicFallbackEmbedding,
   embedSingle,
+  getOpenAIClient,
 } from './embed';
 
 const RUNTIME_WEB_RECIPES = new Map<string, BilingualRecipe>();
 const LOCAL_EMBEDDING_CACHE = new Map<string, number[]>();
+
+/** Ánh xạ 11 phân vùng chuẩn trên UI về 3 nhóm ẩm thực gốc để lọc chính xác từng nhánh. */
+const SUBREGION_TO_CUISINE = new Map<string, string>([
+  ['miền bắc', 'viet_nam'],
+  ['miền trung', 'viet_nam'],
+  ['miền nam', 'viet_nam'],
+  ['hàn quốc', 'a_dong'],
+  ['nhật bản', 'a_dong'],
+  ['thái lan', 'a_dong'],
+  ['trung hoa', 'a_dong'],
+  ['mì ý', 'au_my'],
+  ['áp chảo', 'au_my'],
+  ['salad', 'au_my'],
+  ['sandwich', 'au_my'],
+]);
 
 export function registerRuntimeRecipe(recipe: BilingualRecipe): void {
   RUNTIME_WEB_RECIPES.set(recipe.id, recipe);
@@ -57,6 +73,9 @@ export interface FilterOptions {
   relaxDislikes?: boolean;
   relaxCookTime?: boolean;
   relaxDiet?: boolean;
+  relaxCuisine?: boolean;
+  relaxSubregion?: boolean;
+  blockedRecipeIds?: Set<string>;
 }
 
 /**
@@ -76,8 +95,34 @@ export function filterCandidateRecipes(
     ? Math.max(60, (profile.cook_time_max_min || 30) + 20)
     : profile.cook_time_max_min || 60;
   const diet = options?.relaxDiet ? 'none' : profile.diet || 'none';
+  const blockedIds = options?.blockedRecipeIds;
+
+  // Chuẩn bị tập lọc Phong cách ẩm thực (`cuisines`) & Vùng miền/Cách chế biến (`cuisine_subregions`)
+  const selectedSubregionsByCuisine = new Map<string, Set<string>>();
+  const rawSubs = (profile.cuisine_subregions ?? []).map(normalizeVietnameseText).filter(Boolean);
+  for (const sub of rawSubs) {
+    const parent = SUBREGION_TO_CUISINE.get(sub);
+    if (parent) {
+      if (!selectedSubregionsByCuisine.has(parent)) {
+        selectedSubregionsByCuisine.set(parent, new Set());
+      }
+      selectedSubregionsByCuisine.get(parent)!.add(sub);
+    }
+  }
+
+  const explicitCuisines = (profile.cuisines ?? []).filter(Boolean);
+  const allowedCuisines =
+    !options?.relaxCuisine && (explicitCuisines.length > 0 || selectedSubregionsByCuisine.size > 0)
+      ? new Set([
+          ...explicitCuisines,
+          ...selectedSubregionsByCuisine.keys(),
+        ])
+      : null;
 
   return recipes.filter((recipe) => {
+    if (blockedIds && blockedIds.has(recipe.id)) {
+      return false;
+    }
     if (recipe.meal_type && !recipe.meal_type.includes(slot)) {
       return false;
     }
@@ -87,6 +132,19 @@ export function filterCandidateRecipes(
     if (allowedEquip && recipe.equipment && recipe.equipment.length > 0) {
       for (const reqEq of recipe.equipment) {
         if (!allowedEquip.has(reqEq)) return false;
+      }
+    }
+    if (allowedCuisines) {
+      if (!recipe.cuisine || !allowedCuisines.has(recipe.cuisine)) {
+        return false;
+      }
+      if (!options?.relaxSubregion && selectedSubregionsByCuisine.has(recipe.cuisine)) {
+        const subNorm = recipe.cuisine_subregion
+          ? normalizeVietnameseText(recipe.cuisine_subregion)
+          : '';
+        if (!selectedSubregionsByCuisine.get(recipe.cuisine)!.has(subNorm)) {
+          return false;
+        }
       }
     }
     if (diet !== 'none') {
@@ -165,6 +223,7 @@ export function rankRecipesInMemory(
     tasteProfile?: BilingualTasteProfile | null;
     tasteEmbedding?: number[] | null;
     penalizedRecipeIds?: Set<string>;
+    dbSimilarityById?: Map<string, number>;
     limit?: number;
   },
 ): RankedCandidate[] {
@@ -184,7 +243,8 @@ export function rankRecipesInMemory(
 
   const scored: RankedCandidate[] = candidates.map((recipe) => {
     const recVec = getLocalRecipeEmbedding(recipe);
-    let score = cosineSimilarity(queryVec, recVec) * 0.4;
+    const dbSim = options?.dbSimilarityById?.get(recipe.id);
+    let score = dbSim !== undefined ? dbSim * 0.45 : cosineSimilarity(queryVec, recVec) * 0.4;
 
     let pantryMatches = 0;
     if (pantryNorms.length > 0) {
@@ -199,18 +259,18 @@ export function rankRecipesInMemory(
           pantryMatches++;
         }
       }
-      score += Math.min(0.36, pantryMatches * 0.12);
+      score += Math.min(0.32, pantryMatches * 0.1);
     }
 
     if (preferredCuisines.size > 0 && recipe.cuisine && preferredCuisines.has(recipe.cuisine)) {
-      score += 0.22;
+      score += 0.75;
     }
     if (
       preferredSubregions.size > 0 &&
       recipe.cuisine_subregion &&
       preferredSubregions.has(normalizeVietnameseText(recipe.cuisine_subregion))
     ) {
-      score += 0.16;
+      score += 0.85;
     }
 
     if (options?.tasteEmbedding) {
@@ -220,13 +280,14 @@ export function rankRecipesInMemory(
       `${recipe.name_vi ?? recipe.name} ${recipe.name_en ?? ''} ${(recipe.diet_tags ?? []).join(' ')} ${recipe.cuisine_subregion ?? ''}`,
     );
     for (const lt of likedTags) {
-      if (lt && haystack.includes(lt)) score += 0.12;
+      if (lt && haystack.includes(lt)) score += 0.14;
     }
     for (const dt of dislikedTags) {
-      if (dt && haystack.includes(dt)) score -= 0.28;
+      if (dt && haystack.includes(dt)) score -= 0.26;
     }
+    // Cooldown nhẹ cho món chỉ góp ý nêm nếm ("mặn quá", "chua quá") mà không bị loại hẳn
     if (options?.penalizedRecipeIds?.has(recipe.id)) {
-      score -= 0.65;
+      score -= 0.25;
     }
 
     if (targetKcalPerMeal && !profile.keep_goal_simple) {
@@ -246,7 +307,7 @@ export function rankRecipesInMemory(
       b.score - a.score ||
       (a.recipe.est_cost_per_serving_vnd ?? 0) - (b.recipe.est_cost_per_serving_vnd ?? 0),
   );
-  return scored.slice(0, options?.limit ?? 40);
+  return scored.slice(0, options?.limit ?? 60);
 }
 
 export async function retrieveCandidatesForSlot(
@@ -255,18 +316,19 @@ export async function retrieveCandidatesForSlot(
   options?: {
     tasteProfile?: BilingualTasteProfile | null;
     tasteEmbedding?: number[] | null;
+    blockedRecipeIds?: Set<string>;
     penalizedRecipeIds?: Set<string>;
     limit?: number;
   },
 ): Promise<RankedCandidate[]> {
-  const limit = options?.limit ?? 36;
+  const limit = options?.limit ?? 60;
   const queryText = buildSemanticQueryForProfile(profile, slot, options?.tasteProfile);
   const exclusions = expandDietaryExclusions(profile.allergies ?? [], profile.dislikes ?? []);
   const admin = tryGetAdminClient();
+  const dbSimilarityById = new Map<string, number>();
 
-  let pool: BilingualRecipe[] = [];
-
-  if (admin) {
+  // 1. Lấy điểm tương đồng ngữ nghĩa vector 1536 chiều thật từ Supabase `match_recipes` (nếu có kết nối)
+  if (admin && getOpenAIClient()) {
     try {
       const queryEmbedding = await embedSingle(queryText);
       const { data, error } = await admin.rpc('match_recipes', {
@@ -279,40 +341,57 @@ export async function retrieveCandidatesForSlot(
           profile.equipment && profile.equipment.length > 0 ? profile.equipment : null,
         max_cook_time_min: profile.cook_time_max_min || 60,
         preferred_cuisines: profile.cuisines?.length ? profile.cuisines : null,
-        match_count: limit + 15,
+        match_count: 160,
       });
 
-      if (!error && Array.isArray(data) && data.length > 0) {
-        pool = data
-          .map((row: Record<string, unknown>) => {
-            const mem = findRecipeInMemory(String(row.id));
-            if (mem) return mem;
-            return null;
-          })
-          .filter((r): r is BilingualRecipe => r !== null && isRecipeSafeForExclusions(r, exclusions).safe);
+      if (!error && Array.isArray(data)) {
+        for (const row of data as Record<string, unknown>[]) {
+          if (row.id && typeof row.similarity === 'number') {
+            dbSimilarityById.set(String(row.id), row.similarity);
+          }
+        }
       }
     } catch {
-      // Fallback êm xuống kho in-memory nếu migration 003 chưa chạy trên DB
+      // Fallback êm xuống kho vector nội bộ nếu mạng hoặc RPC bận
     }
   }
 
-  if (pool.length === 0) {
-    const allRecipes = getAllAvailableRecipes();
-    pool = filterCandidateRecipes(allRecipes, profile, slot);
+  // 2. Lọc cứng phân tầng nghiêm ngặt trên toàn bộ kho món:
+  //    TUYỆT ĐỐI KHÔNG BAO GIỜ nới lỏng `allergies`, `dislikes`, `blockedRecipeIds` hay `diet`!
+  const allRecipes = getAllAvailableRecipes();
+  const minSubregionPool = slot === 'breakfast' ? 3 : 6;
 
-    if (pool.length < 6) {
-      pool = filterCandidateRecipes(allRecipes, profile, slot, { relaxCookTime: true });
-    }
-    if (pool.length < 6) {
-      pool = filterCandidateRecipes(allRecipes, profile, slot, {
-        relaxCookTime: true,
-        relaxDislikes: true,
-      });
-    }
+  let pool = filterCandidateRecipes(allRecipes, profile, slot, {
+    blockedRecipeIds: options?.blockedRecipeIds,
+  });
+
+  if (pool.length < minSubregionPool && profile.cuisine_subregions?.length) {
+    pool = filterCandidateRecipes(allRecipes, profile, slot, {
+      blockedRecipeIds: options?.blockedRecipeIds,
+      relaxSubregion: true,
+    });
+  }
+
+  if (pool.length < 4 && (profile.cuisines?.length || profile.cuisine_subregions?.length)) {
+    pool = filterCandidateRecipes(allRecipes, profile, slot, {
+      blockedRecipeIds: options?.blockedRecipeIds,
+      relaxSubregion: true,
+      relaxCuisine: true,
+    });
+  }
+
+  if (pool.length < 4) {
+    pool = filterCandidateRecipes(allRecipes, profile, slot, {
+      blockedRecipeIds: options?.blockedRecipeIds,
+      relaxSubregion: true,
+      relaxCuisine: true,
+      relaxCookTime: true,
+    });
   }
 
   return rankRecipesInMemory(pool, queryText, profile, {
     ...options,
+    dbSimilarityById: dbSimilarityById.size > 0 ? dbSimilarityById : undefined,
     limit,
   });
 }
