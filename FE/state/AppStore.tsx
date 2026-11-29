@@ -7,7 +7,7 @@ import { FEEDBACK_REASONS, cartItems, defaultProfile, defaultTaste, defaultWalle
 import { buildDemoPlan, generatePlan, portionsOf, swapMeal } from '@/lib/planner'
 import { defaultDraft, draftFromProfile, profileFromDraft, type OnboardingDraft } from '@/lib/draft'
 import { savoryApi } from '@/lib/api/client'
-import { fromApiCarts, fromApiRecipe, fromApiWeeklyPlan, toApiProfile } from '@/lib/api/mappers'
+import { fromApiCarts, fromApiOrder, fromApiRecipe, fromApiWallet, fromApiWeeklyPlan, toApiProfile } from '@/lib/api/mappers'
 import { registerApiRecipes } from '@/lib/api/recipeRegistry'
 import type { ApiPlanMeal, ApiWeeklyPlan } from '@/lib/api/contracts'
 import { useLang } from './LanguageContext'
@@ -113,15 +113,26 @@ interface AppState {
   selectStore: (id: StoreId) => void
   cartTotal: number
   order: Order | null
-  createOrder: () => string
-  renewOrder: () => void
-  markPaid: () => void
+  /** Tạo đơn: qua API thật khi giỏ hàng là giỏ thật (Co.op/GO!), không thì tạo cục bộ. Trả về id đơn. */
+  createOrder: () => Promise<string>
+  /** Mã QR hết hạn: tạo đơn mới (đơn thật) hoặc làm mới mã (đơn cục bộ). Trả về id đơn mới. */
+  renewOrder: () => Promise<string | null>
+  /** Nút "Giả lập thanh toán": đơn thật gọi API (chỉ tài khoản demo). */
+  markPaid: () => Promise<void>
+  /** Đọc lại trạng thái đơn thật (màn thanh toán gọi mỗi 3 giây). */
+  syncOrder: () => Promise<void>
+  orderError: string
 
   weekBudget: number
   spent: number
+  /** Phần còn lại của tuần: từ sổ cái thật khi có, không thì ngân sách − đã chi. */
+  remaining: number
   wallet: Wallet
   weekTransferred: boolean
-  transferSavings: () => void
+  /** Đọc lại ví thật từ /api/wallet. */
+  refreshWallet: () => Promise<void>
+  transferSavings: () => Promise<void>
+  walletError: string
   /** Reset weekly order/plan/cart for a brand-new week while preserving savings balance & learned AI taste profile. */
   startNewWeek: (mode: 'edit' | 'quick') => void
   reset: () => void
@@ -218,6 +229,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [selectedStore, setSelectedStore] = useState<StoreId>('coop')
   const [excluded, setExcluded] = useState<string[]>([])
   const [realCartData, setRealCartData] = useState<{ planKey: string; cart: Cart } | null>(null)
+  const [serverWallet, setServerWallet] = useState<ReturnType<typeof fromApiWallet> | null>(null)
+  const [orderError, setOrderError] = useState('')
+  const [walletError, setWalletError] = useState('')
   const syncedSessionRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -248,6 +262,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setSelectedStore('coop')
     setExcluded([])
     setRealCartData(null)
+    setServerWallet(null)
+    setOrderError('')
+    setWalletError('')
   }
 
   const refreshTasteFromApi = useCallback(() => {
@@ -366,7 +383,51 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const cartTotal = storeTotal(cart.items, cart.selectedStore, excluded)
   const order = account?.order ?? null
   const weekBudget = plan?.budget ?? profile?.weeklyBudget ?? defaultProfile.weeklyBudget
-  const spent = order?.status === 'paid' ? order.total : cartTotal
+  const localSpent = order?.status === 'paid' ? order.total : cartTotal
+  // Ví thật (sổ cái Supabase) khi đọc được; không thì số liệu cục bộ như trước.
+  const shownBudget = serverWallet ? serverWallet.budget : weekBudget
+  const spent = serverWallet ? serverWallet.spent : localSpent
+  const remaining = serverWallet ? Math.max(0, serverWallet.remaining) : Math.max(0, weekBudget - localSpent)
+
+  const refreshWallet = useCallback(async () => {
+    if (!USE_API) return
+    try {
+      setServerWallet(fromApiWallet(await savoryApi.getWallet()))
+      setWalletError('')
+    } catch {
+      /* chưa có phiên Supabase (tài khoản cục bộ): giữ ví cục bộ */
+    }
+  }, [])
+
+  /** Món bỏ tick ở giỏ thật: id dạng `real-<ingredient_id>|<đơn vị>`. */
+  const excludedIngredientIds = () =>
+    excluded.filter((id) => id.startsWith('real-')).map((id) => id.slice('real-'.length).split('|')[0])
+
+  /** Tạo đơn thật khi giỏ hàng là giỏ thật từ API; trả null nếu không dùng được API. */
+  const createServerOrder = async (): Promise<string | null> => {
+    const store = cart.selectedStore
+    if (!USE_API || !activeBaseCart || !plan || (store !== 'coop' && store !== 'go')) return null
+    const api = await savoryApi.createOrder({ plan_id: plan.id, store, exclude_ingredient_ids: excludedIngredientIds() })
+    const next = fromApiOrder(api)
+    patchAccount({ order: next })
+    return next.id
+  }
+
+  const createLocalOrder = () => {
+    const id = `DH${Date.now().toString(36).toUpperCase().slice(-6)}`
+    const next: Order = {
+      id,
+      storeId: cart.selectedStore,
+      total: cartTotal,
+      itemCount: Math.max(0, cart.items.length - excluded.length),
+      transferCode: randomCode(),
+      createdAt: Date.now(),
+      status: 'pending',
+    }
+    if (account) patchAccount({ order: next })
+    else enterSession({ ...demoAccount(), order: next })
+    return id
+  }
 
   const value: AppState = {
     session: account ? { email: account.email, name: account.name } : null,
@@ -564,30 +625,79 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     selectStore: setSelectedStore,
     cartTotal,
     order,
-    createOrder: () => {
-      const id = `DH${Date.now().toString(36).toUpperCase().slice(-6)}`
-      const next: Order = {
-        id,
-        storeId: cart.selectedStore,
-        total: cartTotal,
-        itemCount: Math.max(0, cart.items.length - excluded.length),
-        transferCode: randomCode(),
-        createdAt: Date.now(),
-        status: 'pending',
+    orderError,
+    createOrder: async () => {
+      setOrderError('')
+      try {
+        const id = await createServerOrder()
+        if (id) return id
+      } catch (err) {
+        // Giỏ thật mà API lỗi (vd. mất mạng): báo lỗi, vẫn cho đi tiếp bằng đơn cục bộ để demo không gãy.
+        setOrderError(err instanceof Error ? err.message : 'Không tạo được đơn thanh toán.')
       }
-      if (account) patchAccount({ order: next })
-      else enterSession({ ...demoAccount(), order: next })
-      return id
+      return createLocalOrder()
     },
-    renewOrder: () => patchAccount((a) => (a.order ? { order: { ...a.order, createdAt: Date.now(), transferCode: randomCode() } } : {})),
-    markPaid: () => patchAccount((a) => (a.order ? { order: { ...a.order, status: 'paid', paidAt: Date.now() } } : {})),
+    renewOrder: async () => {
+      if (order?.server) {
+        try {
+          return await createServerOrder()
+        } catch (err) {
+          setOrderError(err instanceof Error ? err.message : 'Không tạo lại được mã thanh toán.')
+          return null
+        }
+      }
+      patchAccount((a) => (a.order ? { order: { ...a.order, createdAt: Date.now(), transferCode: randomCode() } } : {}))
+      return order?.id ?? null
+    },
+    markPaid: async () => {
+      if (order?.server) {
+        try {
+          patchAccount({ order: fromApiOrder(await savoryApi.simulatePayment(order.id)) })
+          setOrderError('')
+          void refreshWallet()
+        } catch (err) {
+          setOrderError(err instanceof Error ? err.message : 'Không giả lập được thanh toán.')
+        }
+        return
+      }
+      patchAccount((a) => (a.order ? { order: { ...a.order, status: 'paid', paidAt: Date.now() } } : {}))
+    },
+    syncOrder: async () => {
+      if (!order?.server) return
+      try {
+        const next = fromApiOrder(await savoryApi.getOrderStatus(order.id))
+        if (next.status !== order.status || next.deliveryStatus !== order.deliveryStatus) {
+          patchAccount({ order: next })
+          if (next.status === 'paid' && order.status === 'pending') void refreshWallet()
+        }
+      } catch {
+        /* mạng chập chờn: lần poll sau thử lại */
+      }
+    },
 
-    weekBudget,
+    weekBudget: shownBudget,
     spent,
-    wallet: account?.wallet ?? defaultWallet,
-    weekTransferred: account?.weekTransferred ?? false,
-    transferSavings: () => {
-      const amount = Math.max(0, weekBudget - spent)
+    remaining,
+    wallet: serverWallet
+      ? { ...(account?.wallet ?? defaultWallet), savingsBalance: serverWallet.savings, transactions: serverWallet.transactions }
+      : (account?.wallet ?? defaultWallet),
+    weekTransferred: serverWallet ? serverWallet.transferredThisWeek && serverWallet.remaining <= 0 : (account?.weekTransferred ?? false),
+    refreshWallet,
+    walletError,
+    transferSavings: async () => {
+      setWalletError('')
+      if (serverWallet) {
+        const amount = Math.max(0, serverWallet.remaining)
+        if (amount <= 0) return
+        try {
+          setServerWallet(fromApiWallet(await savoryApi.transferSavings(amount)))
+          patchAccount((a) => ({ wallet: { ...a.wallet, streakWeeks: a.wallet.streakWeeks + 1 } }))
+        } catch (err) {
+          setWalletError(err instanceof Error ? err.message : 'Không ghi được vào sổ tiết kiệm.')
+        }
+        return
+      }
+      const amount = Math.max(0, weekBudget - localSpent)
       if (amount <= 0) return
       patchAccount((a) => ({
         weekTransferred: true,
@@ -598,9 +708,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           transactions: [{ id: `t${Date.now()}`, label: 'Dư ngân sách tuần 30/11', date: 'Hôm nay', amount, kind: 'tiet_kiem' }, ...a.wallet.transactions],
         },
       }))
-      if (USE_API) {
-        void savoryApi.transferSavings(amount).catch(() => {})
-      }
     },
     startNewWeek: (mode) => {
       patchAccount({

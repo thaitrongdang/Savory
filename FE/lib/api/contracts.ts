@@ -118,18 +118,27 @@ export type ApiCart = {
   store_totals?: Partial<Record<ApiStoreId, number>>
 }
 
-export type ApiOrderCreateResponse = {
+export type ApiOrderStatus = 'pending' | 'paid' | 'delivering' | 'delivered'
+
+/** Đơn hàng thật (POST /api/orders, GET /api/orders/[id], simulate-payment). */
+export type ApiOrder = {
   order_id: string
+  status: ApiOrderStatus
+  store: 'coop' | 'go'
   total_vnd: number
   pay_code: string
   qr_url: string
+  bank_account: string
+  bank_code: string
+  items: ApiCartItem[]
+  created_at: string
+  expires_at: string
+  paid_at?: string
+  delivered_at?: string
 }
 
-export type ApiOrderStatusResponse = {
-  order_id: string
-  status: 'pending' | 'paid' | 'delivering' | 'delivered'
-  paid_at?: string
-}
+export type ApiOrderCreateResponse = ApiOrder
+export type ApiOrderStatusResponse = ApiOrder
 
 export type ApiWallet = {
   week_start: string
@@ -137,6 +146,8 @@ export type ApiWallet = {
   spent_vnd: number
   remaining_vnd: number
   savings_total_vnd: number
+  /** Lịch sử sổ cái của tuần (GET /api/wallet, POST /api/savings/transfer). */
+  transactions?: { id: string; kind: 'budget' | 'spend' | 'to_savings'; amount_vnd: number; label: string; created_at: string }[]
 }
 
 export type ApiTasteProfile = {

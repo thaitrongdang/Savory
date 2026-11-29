@@ -22,6 +22,8 @@ interface Props {
   onRenew: () => void
   onWallet: () => void
   onPlan?: () => void
+  /** Lỗi từ API (tạo đơn / giả lập thanh toán), hiển thị dưới nút. */
+  error?: string
   focus?: string
 }
 
@@ -70,14 +72,20 @@ const STAGES = [
   { icon: House, title: 'Đã giao tận nhà ✓', titleEn: 'Delivered to your door ✓', sub: 'Chúc cả nhà nấu ăn vui vẻ', subEn: 'Enjoy cooking with your family' },
 ]
 
-export function PaymentScreen({ order, store, remainingSec, deliveryStage, onBack, onSimulatePaid, onRenew, onWallet, onPlan, focus }: Props) {
+export function PaymentScreen({ order, store, remainingSec, deliveryStage, onBack, onSimulatePaid, onRenew, onWallet, onPlan, error, focus }: Props) {
   const { t } = useLang()
   const paid = order.status === 'paid'
   const now = useNow(remainingSec === undefined || (paid && deliveryStage === undefined))
-  const left = remainingSec ?? Math.max(0, PAY_WINDOW_SEC - Math.floor((now - order.createdAt) / 1000))
+  const expiresAt = order.expiresAt ?? order.createdAt + PAY_WINDOW_SEC * 1000
+  const left = remainingSec ?? Math.max(0, Math.floor((expiresAt - now) / 1000))
   const expired = !paid && left <= 0
   const elapsedPaid = order.paidAt ? (now - order.paidAt) / 1000 : 0
-  const stage = deliveryStage ?? (elapsedPaid < 2.5 ? 0 : elapsedPaid < 5 ? 1 : elapsedPaid < 9 ? 2 : 3)
+  const localStage = elapsedPaid < 2.5 ? 0 : elapsedPaid < 5 ? 1 : elapsedPaid < 9 ? 2 : 3
+  // Đơn thật: "đang giao" / "đã giao" lấy theo server; trước đó chỉ chạy tới bước "đang soạn hàng".
+  const serverStage = order.deliveryStatus === 'delivered' ? 3 : order.deliveryStatus === 'delivering' ? 2 : Math.min(1, localStage)
+  const stage = deliveryStage ?? (order.server ? serverStage : localStage)
+  // Ảnh VietQR thật từ SePay khi đã cấu hình tài khoản nhận; chưa có thì giữ QR minh hoạ.
+  const realQr = order.qrUrl && order.bankAccount ? order.qrUrl : null
 
   const header = (
     <div className="px-5 pt-3 pb-4">
@@ -94,7 +102,7 @@ export function PaymentScreen({ order, store, remainingSec, deliveryStage, onBac
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-[13px] text-muted">
-            {t('Đơn', 'Order')} {order.id}
+            {t('Đơn', 'Order')} {order.server ? order.transferCode : order.id}
           </p>
           <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.03em]">
             {paid ? t('Đơn hàng của bạn', 'Your Order') : t('Thanh toán VietQR', 'VietQR Payment')}
@@ -196,13 +204,19 @@ export function PaymentScreen({ order, store, remainingSec, deliveryStage, onBac
             <span className="rounded-full bg-cream px-2.5 py-1 text-[11px] font-medium text-muted">NAPAS 247</span>
           </div>
           <div className="mx-auto mt-4 w-fit rounded-[20px] bg-white p-3 ring-1 ring-ink/[0.06]">
-            <QrGraphic seed={order.transferCode.charCodeAt(2) * 97 + order.total / 1000} size={208} />
+            {realQr ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={realQr} alt={t('Mã VietQR thanh toán', 'VietQR payment code')} width={208} height={208} className="h-[208px] w-[208px] object-contain" />
+            ) : (
+              <QrGraphic seed={order.transferCode.charCodeAt(2) * 97 + order.total / 1000} size={208} />
+            )}
           </div>
           <div className="mt-4 text-center">
             <p className="text-[12px] text-muted">{t('Số tiền', 'Amount')}</p>
             <MoneyText value={order.total} className="text-[32px] leading-tight font-semibold tracking-[-0.03em] text-terra" />
             <p className="mt-1 text-[13px] text-muted">
-              {t('Người nhận:', 'Recipient:')} <span className="font-medium text-ink">{store.name}</span> · MB Bank
+              {t('Người nhận:', 'Recipient:')} <span className="font-medium text-ink">{store.name}</span> · {order.bankCode || 'MB Bank'}
+              {order.bankAccount ? <span className="tabular"> · {order.bankAccount}</span> : null}
             </p>
           </div>
           <div className="mt-4 flex items-center gap-3 rounded-[16px] bg-cream p-3 pl-4">
@@ -237,6 +251,7 @@ export function PaymentScreen({ order, store, remainingSec, deliveryStage, onBac
             </button>
           </>
         )}
+        {error ? <p className="rounded-[14px] bg-alert-wash px-4 py-3 text-[13px] text-alert">{error}</p> : null}
         <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
           <ShieldCheck size={13} strokeWidth={1.8} className="mt-px shrink-0" />
           <span>Bạn chuyển khoản trực tiếp cho siêu thị qua ứng dụng ngân hàng. Savory không giữ tiền và không lưu thông tin thẻ.</span>
