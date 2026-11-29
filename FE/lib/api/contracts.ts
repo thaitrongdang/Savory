@@ -91,7 +91,8 @@ export type ApiRecipe = {
   source_url?: string
 }
 
-export type ApiStoreId = 'bhx' | 'winmart' | 'go' | 'coop'
+/** Chỉ 2 siêu thị có giá thật: Co.op Online và GO!. */
+export type ApiStoreId = 'go' | 'coop'
 
 export type ApiCartItem = {
   ingredient_id: string
