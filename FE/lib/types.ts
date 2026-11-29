@@ -130,6 +130,13 @@ export interface Order {
   createdAt: number
   status: 'pending' | 'paid'
   paidAt?: number
+  /** Có khi đơn được tạo qua API thật (Supabase + SePay). */
+  server?: boolean
+  qrUrl?: string
+  bankAccount?: string
+  bankCode?: string
+  expiresAt?: number
+  deliveryStatus?: 'paid' | 'delivering' | 'delivered'
 }
 
 export interface CartItem {
