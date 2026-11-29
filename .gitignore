@@ -1,46 +1,71 @@
-# Dependencies
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
 node_modules/
 FE/node_modules/
 BE/node_modules/
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
 
-# Next.js build & cache
+# testing
+/coverage
+
+# next.js
+/.next/
 .next/
 FE/.next/
-out/
+/out/
 FE/out/
+
+# production
+/build
 build/
 dist/
 
-# TypeScript incremental cache
-*.tsbuildinfo
-FE/next-env.d.ts
+# misc
+.DS_Store
+Thumbs.db
+*.pem
+.vscode/*
+!.vscode/extensions.json
+.idea/
 
-# Environment variables (NEVER commit real keys!)
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+*.log
+
+# env files (can opt-in for committing if needed)
 .env
-.env.*
+.env*
 !.env.example
 !FE/.env.example
 !BE/.env.example
 
-# Vercel
-.vercel/
+# vercel
+.vercel
 FE/.vercel/
 
-# Python / AI scripts (for Đăng's RAG & seed scripts if using Python)
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+FE/next-env.d.ts
+
+# Python / AI scripts
 __pycache__/
 *.py[cod]
 .venv/
 venv/
 
-# Logs & Debug
-npm-debug.log*
-yarn-debug.log*
-pnpm-debug.log*
-*.log
-
-# OS & Editor
-.DS_Store
-Thumbs.db
-.vscode/*
-!.vscode/extensions.json
-.idea/
+# dữ liệu giá thô (nặng), giữ seed_prices.sql
+docs/prices/*.json
+docs/prices/*.csv
+scripts/out/
