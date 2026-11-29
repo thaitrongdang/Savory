@@ -27,49 +27,101 @@ import { AppViewport } from './PhoneFrame'
 import { TabBar } from './TabBar'
 import { useMediaQuery } from './useMedia'
 
-/** Tab screens need an account to store ratings, saves and the ledger: fall back to the demo household. */
+/**
+ * Màn tab cần tài khoản (đánh giá, món đã lưu, sổ cái). Chưa đăng nhập hoặc phiên đã hết
+ * → về màn Đăng nhập (ở đó vẫn có nút "Dùng thử nhanh"). Chờ kiểm tra phiên xong mới quyết định,
+ * để người dùng đã "Ghi nhớ đăng nhập" không bị đẩy ra ngoài lúc trang vừa tải.
+ */
 function useDemoFallback() {
-  const { session, loginDemo } = useApp()
+  const router = useRouter()
+  const { session, authReady } = useApp()
   useEffect(() => {
-    if (!session) loginDemo()
+    if (authReady && !session) router.replace('/workspace')
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [authReady, session])
+}
+
+const USE_API = process.env.NEXT_PUBLIC_USE_API !== 'false'
+
+/**
+ * Đọc kết quả quay về từ Google một lần rồi xoá khỏi URL. Giữ lại vài giây vì trang đăng nhập
+ * có thể được dựng lại ngay sau khi tải (bố cục máy tính/điện thoại), lúc đó URL đã sạch.
+ */
+let oauthReturn: { ok: boolean; error: boolean; at: number } | null = null
+function takeOauthReturn() {
+  if (oauthReturn && Date.now() - oauthReturn.at < 5000) return oauthReturn
+  const params = new URLSearchParams(window.location.search)
+  oauthReturn = { ok: params.has('oauth'), error: params.has('auth_error'), at: Date.now() }
+  if (params.has('oauth') || params.has('auth_error')) window.history.replaceState(null, '', window.location.pathname)
+  return oauthReturn
+}
+
+/** Hỏi Supabase xem nhà cung cấp Google đã bật chưa (endpoint công khai, chỉ cần anon key). */
+async function googleAuthEnabled(): Promise<boolean> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if (!USE_API || !url || !key) return false
+  try {
+    const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } })
+    const data = (await res.json()) as { external?: { google?: boolean } }
+    return data.external?.google === true
+  } catch {
+    return false
+  }
+}
+
+async function startGoogleLogin(remember: boolean): Promise<string | null> {
+  try {
+    const { createClient } = await import('@/lib/supabase/client')
+    const callback = `${window.location.origin}/auth/callback?next=/workspace${remember ? '' : '&remember=0'}`
+    const { error } = await createClient().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: callback } })
+    return error ? 'Chưa mở được đăng nhập Google. Vui lòng thử lại hoặc dùng email.' : null
+  } catch {
+    return 'Chưa mở được đăng nhập Google. Vui lòng thử lại hoặc dùng email.'
+  }
 }
 
 export function AuthPage() {
   const router = useRouter()
-  const desktop = useMediaQuery('(min-width: 768px)')
-  const { session, profile, login, register, loginDemo } = useApp()
+  const { session, profile, login, register, loginDemo, authReady } = useApp()
   const go = (hasProfile: boolean) => router.push(hasProfile ? '/workspace/plan' : '/workspace/onboarding')
-
-  // On desktop: guest test sandbox only — skip Login/Register and jump straight into the live test app.
-  // Real Login / Register (saved to DB) is reserved for mobile devices (< 768px).
+  const [oauthError, setOauthError] = useState('')
+  const [fromOauth, setFromOauth] = useState(false)
+  const [googleReady, setGoogleReady] = useState(false)
   useEffect(() => {
-    if (!desktop) return
-    if (!session) loginDemo()
-    router.replace('/workspace/plan')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [desktop])
+    void googleAuthEnabled().then(setGoogleReady)
+  }, [])
 
-  if (desktop) return null
+  // Quay về từ Google (/auth/callback gắn ?oauth=1 hoặc ?auth_error=google).
+  useEffect(() => {
+    const r = takeOauthReturn()
+    if (r.error) setOauthError('Đăng nhập Google chưa thành công. Vui lòng thử lại hoặc dùng email.')
+    if (r.ok) setFromOauth(true)
+  }, [])
+  useEffect(() => {
+    if (fromOauth && authReady && session) go(!!profile)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromOauth, authReady, session])
 
   return (
     <AppViewport>
       <AuthScreen
         session={session}
+        initialError={oauthError}
         onContinue={() => go(!!profile)}
-        onLogin={(email, pw) => {
-          const r = login(email, pw)
+        onLogin={async (email, pw, remember) => {
+          const r = await login(email, pw, remember)
           if ('error' in r) return r.error
           go(r.hasProfile)
           return null
         }}
-        onRegister={(name, email, pw) => {
-          const r = register(name, email, pw)
+        onRegister={async (name, email, pw, remember) => {
+          const r = await register(name, email, pw, remember)
           if ('error' in r) return r.error
-          go(false)
+          go(r.hasProfile)
           return null
         }}
+        onGoogle={googleReady ? startGoogleLogin : undefined}
         onDemo={() => {
           loginDemo()
           go(true)
@@ -154,6 +206,7 @@ export function LoadingPage() {
 }
 
 export function PlanPage() {
+  useDemoFallback()
   const router = useRouter()
   const desktop = useMediaQuery('(min-width: 768px)')
   const app = useApp()

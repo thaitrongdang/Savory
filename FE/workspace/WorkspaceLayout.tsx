@@ -4,7 +4,8 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ArrowLeft, Play } from 'lucide-react'
-import { AppStoreProvider } from '@/state/AppStore'
+import { AppStoreProvider, useApp } from '@/state/AppStore'
+import { defaultProfile } from '@/data/mock'
 import { LanguageToggle, useLang } from '@/state/LanguageContext'
 import { Logo } from '@/components/Logo'
 import { navigateWithPreload } from '@/components/effects/ReactBits'
@@ -19,6 +20,22 @@ const WorkspaceCtx = createContext<{ setMode: (m: Mode) => void; replayNonce: nu
   replayNonce: 0,
 })
 export const useWorkspace = () => useContext(WorkspaceCtx)
+
+/** Nhãn trên khung điện thoại: đang dùng tài khoản nào. */
+function AccountBadge() {
+  const { t } = useLang()
+  const { session } = useApp()
+  const label = !session
+    ? t('CHƯA ĐĂNG NHẬP', 'SIGNED OUT')
+    : session.email === defaultProfile.email
+      ? t('TÀI KHOẢN DEMO', 'DEMO ACCOUNT')
+      : session.name.toUpperCase()
+  return (
+    <span className="max-w-[180px] truncate rounded-full bg-cream px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.04em] text-muted">
+      {label}
+    </span>
+  )
+}
 
 export function WorkspaceLayout({ children }: { children: ReactNode }) {
   const { t } = useLang()
@@ -90,11 +107,9 @@ export function WorkspaceLayout({ children }: { children: ReactNode }) {
                 <div className="mb-3 flex w-full items-center justify-between gap-3 px-1">
                   <span className="inline-flex items-center gap-2 text-[12px] font-medium text-ink">
                     <span className="live-dot h-2 w-2 rounded-full bg-herb" />
-                    {t('Chế độ dùng thử trên máy tính', 'Desktop guest preview')}
+                    {t('Bản xem trên máy tính', 'Desktop preview')}
                   </span>
-                  <span className="rounded-full bg-cream px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.04em] text-muted">
-                    {t('KHÔNG LƯU TÀI KHOẢN', 'NO ACCOUNT SAVED')}
-                  </span>
+                  <AccountBadge />
                 </div>
                 <PhoneFrame desktop scale={Math.min(0.84, Math.max(0.58, (h - 154) / DEVICE_H))}>
                   <div key={pathname} className="flex min-h-0 flex-1 flex-col animate-fade-up" style={{ animationDuration: '240ms' }}>

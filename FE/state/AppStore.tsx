@@ -7,9 +7,9 @@ import { FEEDBACK_REASONS, cartItems, defaultProfile, defaultTaste, defaultWalle
 import { buildDemoPlan, generatePlan, portionsOf, swapMeal } from '@/lib/planner'
 import { defaultDraft, draftFromProfile, profileFromDraft, type OnboardingDraft } from '@/lib/draft'
 import { savoryApi } from '@/lib/api/client'
-import { fromApiCarts, fromApiOrder, fromApiRecipe, fromApiWallet, fromApiWeeklyPlan, toApiProfile } from '@/lib/api/mappers'
+import { fromApiCarts, fromApiOrder, fromApiProfile, fromApiRecipe, fromApiWallet, fromApiWeeklyPlan, toApiProfile } from '@/lib/api/mappers'
 import { registerApiRecipes } from '@/lib/api/recipeRegistry'
-import type { ApiPlanMeal, ApiWeeklyPlan } from '@/lib/api/contracts'
+import type { ApiPlanMeal, ApiSessionUser, ApiWeeklyPlan } from '@/lib/api/contracts'
 import { useLang } from './LanguageContext'
 
 const USE_API = process.env.NEXT_PUBLIC_USE_API !== 'false'
@@ -21,18 +21,36 @@ const SLOT_TO_API: Record<MealSlot, ApiPlanMeal['meal']> = {
 }
 
 let sessionAuthInFlight: Promise<void> | null = null
+/**
+ * Chỉ được tự đăng nhập tài khoản demo phía server khi người dùng đang mở tài khoản demo.
+ * Tài khoản thật (đăng ký / Google) mất phiên thì KHÔNG được rơi về demo, kẻo dữ liệu bị lẫn.
+ */
+let demoFallback = true
 function ensureBackendSession(): Promise<void> {
   if (!USE_API) return Promise.resolve()
   if (sessionAuthInFlight) return sessionAuthInFlight
   sessionAuthInFlight = savoryApi
-    .getProfile()
-    .then(() => undefined)
-    .catch(() => savoryApi.loginDemo().then(() => undefined))
+    .me()
+    .then(({ user }) => {
+      if (!user && demoFallback) return savoryApi.loginDemo().then(() => undefined)
+    })
     .catch(() => undefined)
     .finally(() => {
       sessionAuthInFlight = null
     })
   return sessionAuthInFlight
+}
+
+/** Mở phiên demo phía server; các lệnh gọi API khác chờ xong mới chạy (tránh đọc nhầm phiên cũ). */
+function startDemoBackendSession() {
+  if (!USE_API) return
+  sessionAuthInFlight = savoryApi
+    .loginDemo()
+    .then(() => undefined)
+    .catch(() => undefined)
+    .finally(() => {
+      sessionAuthInFlight = null
+    })
 }
 
 /** Lấy chi tiết các món trong plan từ API (món thật trong DB) và đưa vào kho món của FE. */
@@ -53,6 +71,7 @@ async function loadPlanRecipes(plan: ApiWeeklyPlan) {
 
 interface Account {
   email: string
+  /** Chỉ dùng khi chạy không có API (NEXT_PUBLIC_USE_API=false). Tài khoản thật để Supabase giữ mật khẩu. */
   password: string
   name: string
   profile: Profile | null
@@ -71,8 +90,10 @@ export type AuthResult = { error: string } | { hasProfile: boolean }
 
 interface AppState {
   session: { email: string; name: string } | null
-  login: (email: string, password: string) => AuthResult
-  register: (name: string, email: string, password: string) => AuthResult
+  /** Đã kiểm tra xong phiên đăng nhập phía server (sau khi tải trang / quay về từ Google). */
+  authReady: boolean
+  login: (email: string, password: string, remember: boolean) => Promise<AuthResult>
+  register: (name: string, email: string, password: string, remember: boolean) => Promise<AuthResult>
   loginDemo: () => void
   ensureDemo: () => void
   logout: () => void
@@ -117,7 +138,7 @@ interface AppState {
   createOrder: () => Promise<string>
   /** Mã QR hết hạn: tạo đơn mới (đơn thật) hoặc làm mới mã (đơn cục bộ). Trả về id đơn mới. */
   renewOrder: () => Promise<string | null>
-  /** Nút "Giả lập thanh toán": đơn thật gọi API (chỉ tài khoản demo). */
+  /** Nút "Giả lập thanh toán": đơn thật gọi API (mọi tài khoản, chỉ đơn của chính mình). */
   markPaid: () => Promise<void>
   /** Đọc lại trạng thái đơn thật (màn thanh toán gọi mỗi 3 giây). */
   syncOrder: () => Promise<void>
@@ -210,8 +231,13 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const { lang } = useLang()
   const [store, setStore] = useState<Persisted>({ accounts: {}, sessionEmail: null })
   const [hydrated, setHydrated] = useState(false)
+  const [authReady, setAuthReady] = useState(!USE_API)
+  const storeRef = useRef(store)
+  storeRef.current = store
   useEffect(() => {
-    setStore(load())
+    const loaded = load()
+    demoFallback = !loaded.sessionEmail || loaded.sessionEmail === DEMO_EMAIL
+    setStore(loaded)
     setHydrated(true)
   }, [])
   const raw = store.sessionEmail ? store.accounts[store.sessionEmail] : undefined
@@ -294,7 +320,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   // Khi vào phiên làm việc với API thật: đồng bộ thực đơn đang active & hồ sơ khẩu vị trên Supabase
   // (bỏ qua đọc plan cũ nếu người dùng vừa bấm hoàn tất Onboarding / đang sinh thực đơn mới!)
   useEffect(() => {
-    if (!hydrated || !USE_API || !store.sessionEmail || planStatus === 'loading') return
+    if (!hydrated || !authReady || !USE_API || !store.sessionEmail || planStatus === 'loading') return
     if (syncedSessionRef.current === store.sessionEmail) return
     syncedSessionRef.current = store.sessionEmail
 
@@ -328,7 +354,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     return () => {
       alive = false
     }
-  }, [hydrated, store.sessionEmail, planStatus, lang, patchAccount])
+  }, [hydrated, authReady, store.sessionEmail, planStatus, lang, patchAccount])
 
   // Tự động dựng giỏ hàng Co.op Online & GO! thật từ `/api/cart/from-plan` bất cứ khi nào plan thật thay đổi (kể cả sau khi swap món!)
   const planMealSig = plan && isValidUuid(plan.id) ? `${plan.id}:${plan.meals.map((m) => m.recipeId).join(',')}` : ''
@@ -358,17 +384,68 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, [plan, planMealSig, realCartData?.planKey])
 
   const enterSession = (acc: Account) => {
+    demoFallback = acc.email === DEMO_EMAIL
     syncedSessionRef.current = null
     setStore((s) => ({ accounts: { ...s.accounts, [acc.email]: acc }, sessionEmail: acc.email }))
     resetSessionUi(acc.profile)
   }
 
+  /**
+   * Vào phiên của tài khoản thật (Supabase Auth). Dữ liệu cục bộ được lưu riêng theo email,
+   * dữ liệu trên server tách theo user_id (RLS). Trả về true nếu tài khoản đã có hồ sơ.
+   */
+  const enterRealUser = async (user: ApiSessionUser): Promise<boolean> => {
+    const key = user.email.trim().toLowerCase()
+    const cached = storeRef.current.accounts[key]
+    const acc = cached
+      ? normalize({ ...cached, password: '', name: user.full_name || cached.name })
+      : newAccount(key, '', user.full_name || key.split('@')[0])
+    enterSession(acc)
+    if (acc.profile) return true
+    // Máy mới / trình duyệt mới: lấy hồ sơ đã lưu trên server (404 = chưa làm onboarding).
+    const api = await savoryApi.getProfile().catch(() => null)
+    if (!api) return false
+    patchAccount({ profile: fromApiProfile(api, { id: `p_${user.id}`, displayName: acc.name, email: key }) })
+    return true
+  }
+
+  // Tải trang (hoặc quay về từ Google): đối chiếu phiên cookie trên server với tài khoản đang mở ở FE.
+  useEffect(() => {
+    if (!hydrated || !USE_API) return
+    let alive = true
+    void savoryApi
+      .me()
+      .then(async ({ user }) => {
+        if (!alive) return
+        const local = storeRef.current.sessionEmail
+        if (user && !user.is_demo) {
+          if (local !== user.email.toLowerCase()) await enterRealUser(user)
+          else demoFallback = false
+        } else if (!user && local && local !== DEMO_EMAIL) {
+          // Phiên đã hết (không chọn "Ghi nhớ đăng nhập" rồi đóng trình duyệt): về màn đăng nhập.
+          syncedSessionRef.current = null
+          setStore((s) => ({ ...s, sessionEmail: null }))
+          resetSessionUi(null)
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setAuthReady(true)
+      })
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated])
+
   const loginDemo = () => {
     // Mở phiên Supabase của tài khoản demo (cookie) để các lệnh gọi /api/* chạy trên dữ liệu thật.
-    if (USE_API) void ensureBackendSession()
+    startDemoBackendSession()
     enterSession(store.accounts[DEMO_EMAIL] ? normalize(store.accounts[DEMO_EMAIL]) : demoAccount())
   }
   const logout = () => {
+    demoFallback = false
+    if (USE_API) void savoryApi.logout().catch(() => {})
     syncedSessionRef.current = null
     setStore((s) => ({ ...s, sessionEmail: null }))
     resetSessionUi(null)
@@ -434,15 +511,32 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const value: AppState = {
     session: account ? { email: account.email, name: account.name } : null,
-    login: (email, password) => {
+    authReady,
+    login: async (email, password, remember) => {
       const key = email.trim().toLowerCase()
+      if (USE_API) {
+        try {
+          const { user } = await savoryApi.login({ email: key, password, remember })
+          return { hasProfile: await enterRealUser(user) }
+        } catch (e) {
+          return { error: e instanceof Error ? e.message : 'Không đăng nhập được. Vui lòng thử lại.' }
+        }
+      }
       const found = store.accounts[key] ? normalize(store.accounts[key]) : key === DEMO_EMAIL ? demoAccount() : undefined
       if (!found || found.password !== password) return { error: 'Email hoặc mật khẩu không đúng.' }
       enterSession(found)
       return { hasProfile: !!found.profile }
     },
-    register: (name, email, password) => {
+    register: async (name, email, password, remember) => {
       const key = email.trim().toLowerCase()
+      if (USE_API) {
+        try {
+          const { user } = await savoryApi.register({ full_name: name.trim(), email: key, password, remember })
+          return { hasProfile: await enterRealUser(user) }
+        } catch (e) {
+          return { error: e instanceof Error ? e.message : 'Không tạo được tài khoản. Vui lòng thử lại.' }
+        }
+      }
       if (store.accounts[key] || key === DEMO_EMAIL) return { error: 'Email này đã được đăng ký. Hãy chuyển sang Đăng nhập.' }
       enterSession(newAccount(key, password, name.trim() || key.split('@')[0]))
       return { hasProfile: false }
@@ -453,6 +547,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     },
     logout,
     deleteAccount: () => {
+      // Xoá dữ liệu lưu trên máy này và đăng xuất (tài khoản Supabase vẫn giữ để đăng nhập lại).
+      demoFallback = false
+      if (USE_API) void savoryApi.logout().catch(() => {})
+      syncedSessionRef.current = null
       setStore((s) => {
         const accounts = { ...s.accounts }
         if (s.sessionEmail) delete accounts[s.sessionEmail]
@@ -732,6 +830,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       }
     },
     reset: () => {
+      demoFallback = true
+      startDemoBackendSession()
       setStore((s) => ({ accounts: { ...s.accounts, [DEMO_EMAIL]: demoAccount() }, sessionEmail: DEMO_EMAIL }))
       resetSessionUi(defaultProfile)
       setSelectedDay(0)

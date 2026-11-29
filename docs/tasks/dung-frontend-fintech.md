@@ -95,7 +95,7 @@
   - Tìm `pay_code` trong `content`, đối chiếu `transferAmount ≥ total_vnd` và `transferType = 'in'`.
   - **Idempotent:** `sepay_txn_id` unique, webhook gửi lại không ghi 2 lần.
   - Cập nhật `orders.status = 'paid'`, ghi `payments`, ghi `wallet_ledger` loại `spend` (số âm). Trả `{ success: true }`.
-- [ ] Nút **"Giả lập thanh toán"** chỉ hiện với tài khoản demo, gọi cùng hàm xác nhận như webhook (dự phòng lúc trình diễn).
+- [x] Nút **"Giả lập thanh toán"** cho mọi tài khoản đã đăng nhập (chỉ đơn của chính mình), gọi cùng hàm xác nhận như webhook (dự phòng lúc trình diễn, BGK tự đăng ký vẫn thử trọn luồng).
 - [ ] Sau khi `paid`: trạng thái giao hàng giả lập `delivering` → `delivered` (tự chuyển sau 30 giây hoặc nút bấm).
 
 **Tối — sổ tiết kiệm + chạy thử**
