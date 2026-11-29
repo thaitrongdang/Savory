@@ -18,7 +18,14 @@ export type {
 // 1. Sáu hàm bắt buộc theo Contract mục 6.4 PROJECT.md
 export { generateWeeklyPlan, swapMeal, type GeneratePlanOptions } from './plan';
 export { getRecipe, localizeAndScaleRecipe, scaleIngredientQuantity } from './recipe';
-export { updateTasteProfile, getTasteProfile, recordRatingInMemory } from './taste';
+export {
+  updateTasteProfile,
+  getTasteProfile,
+  recordRatingInMemory,
+  classifyLowRatingIntent,
+  loadUserTasteState,
+} from './taste';
+export { ensureDietaryTermsCompiled } from './dietary-compiler';
 export {
   estimateIngredientCost,
   buildCartFromPlan,

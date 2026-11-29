@@ -110,16 +110,96 @@ export type ProductMatch = {
 };
 
 /** Từ đứng trước tên nguyên liệu mà vẫn là hàng tươi: "Thịt ba rọi heo", "Má đùi gà". */
-const GENERIC_PREFIX = new Set(['thit', 'ca', 'rau', 'trai', 'cu', 'qua', 'hat', 'la', 'bot', 'ma', 'canh']);
-/** Từ cho thấy đồ đã chế biến (không phải nguyên liệu tươi). */
-const PROCESSED = ['nuong', 'uop', 'say', 'chien', 'phi', 'sot', 'xot', 'mat ong', 'chua ngot', 'xe soi', 'dong hop', 'ngam', 'rim', 'snack', 'don thit', 'tam bot', 'toi ot'];
-/** Đồng nghĩa tối thiểu; mapping đầy đủ do Đăng làm ở bảng ingredients. */
-const SYNONYMS: Record<string, string[]> = { 'gia do': ['gia song'], 'thit lon': ['thit heo'] };
+const GENERIC_PREFIX = new Set(['thit', 'ca', 'rau', 'trai', 'cu', 'qua', 'hat', 'la', 'bot', 'ma', 'canh', 'phi', 'cuon', 'goi', 'chai', 'hu']);
+/** Từ cho thấy đồ đã chế biến / ăn liền / tẩm vị (không phải nguyên liệu tươi). */
+const PROCESSED = [
+  'nuong', 'uop', 'say', 'chien', 'phi', 'sot', 'xot', 'mat ong', 'chua ngot', 'xe soi',
+  'dong hop', 'ngam', 'rim', 'snack', 'don thit', 'tam bot', 'toi ot', 'xong khoi', 'hun khoi',
+  'nhoi', 'nhoi thit', 'kho to', 'kho tieu', 'kho mam', 'kho ca', 'kho thit', 'tam vi',
+  'tam gia vi', 'an lien', 'co don', 'toi den', 'vi rong bien', 'vi muoi', 'vi pho mai',
+  'vi tom', 'vi bo', 'vi ga', 'hap chin', 'luoc chin', 'che bien',
+];
+/** Các dòng hữu cơ / nhập khẩu cao cấp / chay giả mặn: phạt nhẹ để ưu tiên hàng phổ thông đúng nhu cầu. */
+const PREMIUM_NICHE = [
+  'huu co', 'organic', 'baby', 'kikkoman', 'nhap khau', 'wagyu', 'obe', 'chay', 'thuy canh',
+];
+/** Các loại gia vị tươi / rau thơm dùng lượng nhỏ (10-80g/tuần): tránh khớp nhầm bịch sỉ 1kg (vd Ớt hiểm 1kg = 137k). */
+const SMALL_QTY_AROMATICS = new Set([
+  'ot hiem', 'ot', 'sa cay', 'sa', 'gung', 'toi', 'hanh tim', 'hanh la',
+  'ngo ri', 'rau mui', 'hung que', 'la lot', 'chanh', 'tieu den',
+]);
+const SYNONYMS: Record<string, string[]> = {
+  'gia do': ['gia song', 'gia sach'],
+  'thit lon': ['thit heo'],
+  'thit heo xay': ['thit xay', 'heo xay', 'nac xay'],
+  'thit vai heo': ['nac vai', 'nac dam', 'thit nac vai', 'thit nac heo'],
+  'ba roi heo': ['thit ba roi', 'ba chi heo', 'ba roi'],
+  'suon non heo': ['suon non', 'suon heo'],
+  'thit dui bo': ['thit bo', 'bap bo', 'than bo', 'bo uc'],
+  'bo xay': ['thit bo xay', 'bo bam'],
+  'dui ga goc tu': ['dui ga', 'ma dui ga'],
+  'dau hu trang': ['dau hu', 'dau phu', 'tau hu'],
+  'bap cai trang': ['bap cai', 'cai bap'],
+  'bong cai xanh': ['sup lo xanh'],
+  'kho qua': ['muop dang'],
+  'muop dang': ['kho qua'],
+  'ngo ri': ['rau mui'],
+  'rau mui': ['ngo ri'],
+  'dau an': ['dau thuc vat', 'dau dau nanh'],
+  'gao jasmine': ['gao thom', 'gao st25', 'gao trang'],
+  'gao te': ['gao thom', 'gao jasmine', 'gao trang'],
+  'duong tinh luyen': ['duong cat trang', 'duong trang', 'duong mia'],
+  'muoi bien': ['muoi i ot', 'muoi tinh', 'muoi an'],
+  'sua chua khong duong': ['sua chua'],
+  'sua tuoi khong duong': ['sua tuoi'],
+  'chuoi chin': ['chuoi gia', 'chuoi'],
+  'tao tuoi': ['tao'],
+  'dau que': ['dau co ve'],
+  'bong cai trang': ['sup lo trang'],
+  'qua bo': ['bo sap', 'bo 034'],
+  'kim chi cai thao': ['kim chi'],
+  'sot ca chua': ['ca chua nghien', 'tuong ca'],
+  'ga nguyen con': ['ga ta', 'thit ga'],
+  'thom': ['dua', 'khom'],
+  'banh mi sandwich nguyen cam': ['banh mi sandwich', 'sandwich'],
+  'rong bien kho': ['rong bien'],
+  'uc ga': ['phi le uc ga', 'uc ga phi le', 'thit uc ga'],
+  'ca basa': ['phi le ca basa', 'ca basa phi le'],
+  'ca hoi': ['phi le ca hoi', 'ca hoi phi le'],
+  'ca dieu hong': ['ca dieu hong', 'phi le ca dieu hong'],
+};
+
+type PreppedStoreRow = {
+  pack: { qty: number; unit: BaseUnit };
+  norm: string;
+  tokens: string[];
+  padded: string;
+  skipTinyPack: boolean;
+};
+
+const PREPPED_ROW_MEMO = new WeakMap<StorePriceRow, PreppedStoreRow>();
+
+function getPreppedRow(row: StorePriceRow): PreppedStoreRow {
+  let cached = PREPPED_ROW_MEMO.get(row);
+  if (!cached) {
+    const pack = packOf(row);
+    const norm = normalizeName(row.name);
+    cached = {
+      pack,
+      norm,
+      tokens: norm.split(' '),
+      padded: ` ${norm} `,
+      skipTinyPack: pack.unit !== 'cái' && pack.qty < 20,
+    };
+    PREPPED_ROW_MEMO.set(row, cached);
+  }
+  return cached;
+}
 
 /**
  * Tìm sản phẩm khớp nhất cho một nguyên liệu tại một siêu thị.
  * Điểm: tên sản phẩm bắt đầu bằng tên nguyên liệu (3) > có từ chung chung đứng trước (2);
- * +1 khi đơn vị tương thích; −0,15 mỗi từ thừa; −1,5 nếu là đồ chế biến; −0,5 nếu gói quá to so với nhu cầu.
+ * +1 khi đơn vị tương thích; −0,15 mỗi từ thừa; −1,8 nếu là đồ chế biến; −0,55 nếu là hàng ngách đắt đỏ.
  * Trong nhóm điểm gần bằng nhau (lệch ≤ 0,3), chọn nơi tổng tiền mua thực tế rẻ nhất.
  */
 export function matchProduct(
@@ -136,10 +216,9 @@ export function matchProduct(
 
   for (const row of rows) {
     if (row.store !== store || !row.quantity || row.quantity <= 0) continue;
-    const pack = packOf(row);
-    if (pack.unit !== 'cái' && pack.qty < 20) continue; // gói gia vị lẻ vài gram: bỏ
-    const p = normalizeName(row.name);
-    const pTokens = p.split(' ');
+    const prep = getPreppedRow(row);
+    if (prep.skipTinyPack) continue; // gói gia vị lẻ vài gram: bỏ
+    const { pack, norm: p, tokens: pTokens, padded: pPadded } = prep;
 
     let score = -Infinity;
     for (const name of names) {
@@ -149,7 +228,9 @@ export function matchProduct(
       else if (GENERIC_PREFIX.has(pTokens[0]) && p.slice(pTokens[0].length + 1).startsWith(name + ' ')) s = 2;
       else continue;
       s -= Math.max(0, pTokens.length - nTokens) * 0.15;
-      if (PROCESSED.some((w) => ` ${p} `.includes(` ${w} `) && !` ${name} `.includes(` ${w} `))) s -= 1.5;
+      const namePadded = ` ${name} `;
+      if (PROCESSED.some((w) => pPadded.includes(` ${w} `) && !namePadded.includes(` ${w} `))) continue;
+      if (PREMIUM_NICHE.some((w) => pPadded.includes(` ${w} `) && !namePadded.includes(` ${w} `))) s -= 0.55;
       score = Math.max(score, s);
     }
     if (score === -Infinity) continue;
@@ -157,10 +238,13 @@ export function matchProduct(
     const compatible = unitsCompatible(needUnit, pack.unit);
     if (compatible) score += 1;
     let cost = row.price_vnd;
-    if (needQty && compatible) {
-      const packs = Math.max(1, Math.ceil(needQty / pack.qty - 1e-9));
+    if (compatible) {
+      const defaultRef = needUnit === 'cái' ? 6 : SMALL_QTY_AROMATICS.has(n) ? 60 : 350;
+      const refQty = needQty ?? defaultRef;
+      const packs = Math.max(1, Math.ceil(refQty / pack.qty - 1e-9));
       cost = packs * row.price_vnd;
-      if (pack.qty > needQty * 4) score -= 0.5;
+      if (SMALL_QTY_AROMATICS.has(n) && pack.qty > refQty * 6) score -= 1.8;
+      else if (needQty && pack.qty > needQty * 4) score -= 0.5;
     }
     candidates.push({ row, score, pack, cost });
   }
@@ -174,33 +258,63 @@ export function matchProduct(
 // ---------- Giá ước tính ----------
 
 /** Giá mặc định khi không có dữ liệu (đ / g, đ / ml, đ / cái). */
-const DEFAULT_PRICE_PER_UNIT: Record<BaseUnit, number> = { g: 120, ml: 60, 'cái': 4000 };
+const DEFAULT_PRICE_PER_UNIT: Record<BaseUnit, number> = { g: 85, ml: 45, 'cái': 3500 };
+
+const FRESH_VEG_STAPLE_CATEGORIES = new Set([
+  'rau_la', 'rau_cu', 'cu_qua', 'rau_thom', 'trai_cay', 'nam', 'dau_hu', 'gao_mi_bun', 'gao_ngu_coc', 'bun_mi_pho',
+]);
 
 /**
- * Ước tính chi phí theo trung vị giá/đơn vị của nhóm (`category`) trong store_prices;
- * không có nhóm thì dùng giá mặc định. Kết quả làm tròn lên 1.000đ.
+ * Đơn giá ước tính sạch ngoại lai (dùng chung cho cả `prices.ts` và `lib/ai/cost.ts` để 0đ sai số):
+ * Loại bỏ đồ sấy/ăn liền/hữu cơ khỏi mẫu thống kê, lấy phân vị thứ 30 (P30) và chặn trần hợp lý theo nhóm hàng tươi.
  */
-export function estimateCost(
-  qty: number,
+export function estimateUnitPrice(
   unit: BaseUnit,
   rows: StorePriceRow[],
   { category, store }: { category?: string | null; store?: Store } = {},
 ): number {
   let perUnit = DEFAULT_PRICE_PER_UNIT[unit];
   if (category) {
-    const samples = rows
-      .filter(
-        (r) =>
-          r.category === category &&
-          (!store || r.store === store) &&
-          r.price_per_unit != null &&
-          r.unit != null &&
-          toBaseUnit(1, r.unit).unit === unit,
-      )
+    const baseMatches = rows.filter(
+      (r) =>
+        r.category === category &&
+        (!store || r.store === store) &&
+        r.price_per_unit != null &&
+        r.unit != null &&
+        toBaseUnit(1, r.unit).unit === unit,
+    );
+    const cleanMatches = baseMatches.filter((r) => {
+      const p = ` ${normalizeName(r.name)} `;
+      return !PROCESSED.some((w) => p.includes(` ${w} `)) && !PREMIUM_NICHE.some((w) => p.includes(` ${w} `));
+    });
+    const pool = cleanMatches.length >= 3 ? cleanMatches : baseMatches;
+    const samples = pool
       .map((r) => Number(r.price_per_unit) / toBaseUnit(1, r.unit).qty)
+      .filter((v) => Number.isFinite(v) && v > 0)
       .sort((a, b) => a - b);
-    if (samples.length) perUnit = samples[Math.floor(samples.length / 2)];
+
+    if (samples.length) {
+      perUnit = samples[Math.floor(samples.length * 0.3)];
+    }
+    if (unit === 'g' && FRESH_VEG_STAPLE_CATEGORIES.has(category)) {
+      perUnit = Math.min(perUnit, 65);
+    }
   }
+  const maxCeiling = unit === 'g' ? 200 : unit === 'ml' ? 90 : 5000;
+  return Math.min(perUnit, maxCeiling);
+}
+
+/**
+ * Ước tính chi phí theo đơn giá nhóm (`category`) trong store_prices;
+ * không có nhóm thì dùng giá mặc định. Kết quả làm tròn lên 1.000đ.
+ */
+export function estimateCost(
+  qty: number,
+  unit: BaseUnit,
+  rows: StorePriceRow[],
+  opts: { category?: string | null; store?: Store } = {},
+): number {
+  const perUnit = estimateUnitPrice(unit, rows, opts);
   return Math.max(1000, Math.ceil((qty * perUnit) / 1000) * 1000);
 }
 

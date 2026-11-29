@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  classifyLowRatingIntent,
   generateWeeklyPlan,
   getRecipe,
   getTasteProfile,
   l2Normalize,
+  loadUserTasteState,
   normalizeWebRecipeCandidate,
   recordRatingInMemory,
   swapMeal,
@@ -209,6 +211,27 @@ describe('Recipe Scaling, Base Servings Probe Contract, Web Normalization & Rocc
     assert.notEqual(tpVi.summary, tpEn.summary);
     assert.ok(tpVi.liked_tags.length > 0);
     assert.ok(tpEn.disliked_tags.length > 0);
+    assert.equal(tpVi.ratings_map[dishLoved.id], 5);
+    assert.equal(tpVi.ratings_map[dishDisliked.id], 1);
+  });
+
+  it('distinguishes dual-intent 1-2 star feedback: explicit rejection blocks dish while seasoning comments ("mặn quá", "chua quá") only adjust taste', async () => {
+    assert.equal(classifyLowRatingIntent(2, 'hơi mặn quá và hơi chua'), 'adjust_taste');
+    assert.equal(classifyLowRatingIntent(1, 'tôi không thích món này, ghét lắm'), 'reject_dish');
+    assert.equal(classifyLowRatingIntent(2, 'Lý do: Món giống “Cá kho”'), 'reject_dish');
+
+    const userId = 'dual-intent-feedback-user';
+    const saltyDish = SEED_RECIPES[2];
+    const hatedDish = SEED_RECIPES[3];
+
+    recordRatingInMemory(userId, saltyDish.id, 2, 'mặn quá, chua quá');
+    recordRatingInMemory(userId, hatedDish.id, 1, 'không thích món này');
+    await updateTasteProfile(userId);
+
+    const state = await loadUserTasteState(userId);
+    assert.equal(state.blockedRecipeIds.has(hatedDish.id), true, 'Explicitly hated dish must be hard-blocked');
+    assert.equal(state.blockedRecipeIds.has(saltyDish.id), false, 'Seasoning-only complaint must NOT hard-block dish');
+    assert.equal(state.penalizedRecipeIds.has(saltyDish.id), true, 'Seasoning complaint receives mild cooldown');
   });
 
   it('validates committed lib/mocks/plan.json and lib/mocks/recipe.json contracts', () => {

@@ -13,6 +13,8 @@ import type {
   WeeklyPlan,
 } from './types';
 import { LLMPlanSelectionSchema, type LLMPlanSelection } from './schemas';
+import { getCatalogIngredient } from './dietary-catalog';
+import { ensureDietaryTermsCompiled } from './dietary-compiler';
 import { getOpenAIClient } from './embed';
 import { expandDietaryExclusions, isRecipeSafeForExclusions } from './normalize';
 import { consolidateWeeklyBasket, getActiveStorePriceRows } from './cost';
@@ -21,13 +23,10 @@ import {
   retrieveCandidatesForSlot,
   type RankedCandidate,
 } from './rag';
+import { loadUserTasteState, type TasteStateHookResult } from './taste';
 import { searchWebRecipesForSlot } from './websearch';
 
-export interface TasteStateHookResult {
-  tasteProfile: BilingualTasteProfile | null;
-  tasteEmbedding: number[] | null;
-  penalizedRecipeIds: Set<string>;
-}
+export type { TasteStateHookResult };
 
 type TasteStateProvider = (userId: string) => Promise<TasteStateHookResult>;
 
@@ -42,6 +41,26 @@ export interface GeneratePlanOptions {
     candidatesBySlot: Record<MealType, BilingualRecipe[]>,
   ) => Promise<LLMPlanSelection>;
   skipWebSearch?: boolean;
+}
+
+const PROTEIN_CATEGORIES = new Set([
+  'thit_heo',
+  'thit_bo',
+  'ga_vit',
+  'ca',
+  'hai_san',
+  'trung',
+  'dau_hu',
+]);
+
+function getPrimaryProteinKey(recipe: BilingualRecipe): string | null {
+  for (const ing of recipe.ingredients) {
+    const cat = ing.ingredient_id ? getCatalogIngredient(ing.ingredient_id) : undefined;
+    if (cat && PROTEIN_CATEGORIES.has(cat.category)) {
+      return cat.slug;
+    }
+  }
+  return null;
 }
 
 function getMondayDateString(now = new Date()): string {
@@ -62,6 +81,10 @@ function computeEffectiveServings(profile: ProfileWithLocale): number {
 
 function getFreshIngredientKeys(recipe: BilingualRecipe): string[] {
   return recipe.ingredients
+    .filter((i) => {
+      const cat = i.ingredient_id ? getCatalogIngredient(i.ingredient_id) : undefined;
+      return !cat?.is_basic_pantry;
+    })
     .map((i) => i.ingredient_id ?? i.name_vi ?? i.name)
     .filter((k) => Boolean(k));
 }
@@ -84,8 +107,8 @@ function buildAutoReasonBilingual(
     };
   }
   return {
-    vi: `Cân bằng dinh dưỡng (${recipe.macros.kcal} kcal), hợp thiết bị bếp sẵn có và vừa khít ngân sách tuần.`,
-    en: `Balanced ${recipe.macros.kcal} kcal meal tailored to your kitchen setup and weekly budget.`,
+    vi: `Đa dạng khẩu vị ${recipe.cuisine_subregion ?? 'cơm nhà'} (${recipe.macros.kcal} kcal), hợp bếp sẵn có và vừa ngân sách tuần.`,
+    en: `Balanced ${recipe.macros.kcal} kcal ${recipe.cuisine_subregion ?? 'home-style'} dish tailored to your kitchen and budget.`,
   };
 }
 
@@ -95,26 +118,50 @@ function selectMealsDeterministically(
   candidatesBySlot: Record<MealType, RankedCandidate[]>,
   budgetVnd: number,
   servings: number,
+  enableJitter = true,
 ): LLMPlanSelection {
   const totalMealsCount = days.length * slots.length;
-  const targetPerMealCost = (budgetVnd * 0.8) / Math.max(1, totalMealsCount);
+  const targetPerMealCost = (budgetVnd * 0.85) / Math.max(1, totalMealsCount);
 
-  const usedCounts = new Map<string, number>();
+  const globalUsedCounts = new Map<string, number>();
+  const proteinCounts = new Map<string, number>();
   const activeIngredients = new Set<string>();
+  let lastProteinKey: string | null = null;
   const selectedMeals: LLMPlanSelection['meals'] = [];
 
   for (const day of days) {
     for (const slot of slots) {
       const pool = candidatesBySlot[slot];
-      const maxRepeat = slot === 'breakfast' ? 3 : 2;
+      const maxRepeat =
+        slot === 'breakfast'
+          ? pool.length >= 10
+            ? 2
+            : 3
+          : pool.length >= 14
+            ? 1
+            : 2;
 
       let bestCand = pool[0]?.recipe;
       let bestCompositeScore = -Infinity;
 
       for (const item of pool) {
         const rec = item.recipe;
-        const count = usedCounts.get(rec.id) ?? 0;
-        const repeatPenalty = count >= maxRepeat ? -5.0 : count === 1 ? -0.35 : 0;
+        const count = globalUsedCounts.get(rec.id) ?? 0;
+        const repeatPenalty =
+          count >= maxRepeat ? -8.0 : count === 1 ? -1.4 : 0;
+
+        const protKey = getPrimaryProteinKey(rec);
+        let proteinDelta = 0;
+        if (protKey) {
+          const pCount = proteinCounts.get(protKey) ?? 0;
+          if (protKey === lastProteinKey) {
+            proteinDelta -= 0.55; // Tránh 2 bữa liên tiếp trùng nguồn đạm chính
+          } else if (pCount === 1) {
+            proteinDelta += 0.18; // Dùng trọn khay thịt/cá ở 1 món hoàn toàn khác cách ngày
+          } else if (pCount >= 3) {
+            proteinDelta -= 0.45 * (pCount - 2); // Xoay vòng đa dạng đạm xuyên tuần
+          }
+        }
 
         const ingKeys = getFreshIngredientKeys(rec);
         let overlapCount = 0;
@@ -125,10 +172,17 @@ function selectMealsDeterministically(
         const estMealCost = (rec.est_cost_per_serving_vnd ?? 20000) * servings;
         const costPenalty =
           estMealCost > targetPerMealCost
-            ? -((estMealCost - targetPerMealCost) / Math.max(10000, targetPerMealCost)) * 0.65
-            : 0.15;
+            ? -((estMealCost - targetPerMealCost) / Math.max(10000, targetPerMealCost)) * 0.55
+            : 0.12;
 
-        const composite = item.score + overlapCount * 0.28 + costPenalty + repeatPenalty;
+        const jitter = enableJitter ? (Math.random() - 0.5) * 0.14 : 0;
+        const composite =
+          item.score +
+          Math.min(0.4, overlapCount * 0.18) +
+          proteinDelta +
+          costPenalty +
+          repeatPenalty +
+          jitter;
 
         if (composite > bestCompositeScore) {
           bestCompositeScore = composite;
@@ -149,7 +203,12 @@ function selectMealsDeterministically(
         for (const k of getFreshIngredientKeys(bestCand)) {
           activeIngredients.add(k);
         }
-        usedCounts.set(bestCand.id, (usedCounts.get(bestCand.id) ?? 0) + 1);
+        globalUsedCounts.set(bestCand.id, (globalUsedCounts.get(bestCand.id) ?? 0) + 1);
+        const chosenProt = getPrimaryProteinKey(bestCand);
+        if (chosenProt) {
+          proteinCounts.set(chosenProt, (proteinCounts.get(chosenProt) ?? 0) + 1);
+          lastProteinKey = chosenProt;
+        }
 
         const reasons = buildAutoReasonBilingual(bestCand, sharedVi, sharedEn);
         selectedMeals.push({
@@ -165,9 +224,39 @@ function selectMealsDeterministically(
 
   return {
     meals: selectedMeals,
-    summary_vi: `Thực đơn ${days.length} ngày được tối ưu gộp chéo nguyên liệu tươi tại Co.op & GO! để tiết kiệm chi phí tối đa.`,
-    summary_en: `Your ${days.length}-day meal plan cross-utilizes fresh Co.op & GO! ingredients to maximize savings with minimal food waste.`,
+    summary_vi: `Thực đơn ${days.length} ngày đa dạng món ngon đúng khẩu vị, gộp chéo nguyên liệu tươi tại Co.op & GO! để tiết kiệm tối đa.`,
+    summary_en: `Your ${days.length}-day varied meal plan cross-utilizes fresh Co.op & GO! ingredients for zero boredom and maximum savings.`,
   };
+}
+
+function buildStratifiedTopCandidates(pool: RankedCandidate[], maxItems: number): RankedCandidate[] {
+  if (pool.length <= maxItems) return pool;
+  // Phân tầng theo nguồn đạm chính + nhiễu nhẹ trong dải điểm cao để mỗi lần "Tạo lại" đều tươi mới
+  const jittered = pool.slice(0, Math.min(pool.length, maxItems * 2)).map((c) => ({
+    cand: c,
+    noisyScore: c.score + (Math.random() - 0.5) * 0.12,
+    prot: getPrimaryProteinKey(c.recipe) ?? 'plant',
+  }));
+  jittered.sort((a, b) => b.noisyScore - a.noisyScore);
+
+  const perProtCount = new Map<string, number>();
+  const picked: RankedCandidate[] = [];
+  const overflow: RankedCandidate[] = [];
+
+  for (const item of jittered) {
+    const cnt = perProtCount.get(item.prot) ?? 0;
+    if (cnt < 5 && picked.length < maxItems) {
+      picked.push(item.cand);
+      perProtCount.set(item.prot, cnt + 1);
+    } else {
+      overflow.push(item.cand);
+    }
+  }
+  for (const extra of overflow) {
+    if (picked.length >= maxItems) break;
+    picked.push(extra);
+  }
+  return picked;
 }
 
 async function selectMealsWithOpenAI(
@@ -183,10 +272,11 @@ async function selectMealsWithOpenAI(
   if (!client) return null;
 
   const formatSlotCandidates = (slot: MealType) =>
-    candidatesBySlot[slot].slice(0, 28).map((c) => ({
+    buildStratifiedTopCandidates(candidatesBySlot[slot], 32).map((c) => ({
       id: c.recipe.id,
       vi: c.recipe.name_vi ?? c.recipe.name,
       en: c.recipe.name_en ?? c.recipe.name,
+      subregion: c.recipe.cuisine_subregion ?? null,
       kcal: c.recipe.macros.kcal,
       cost_for_household: Math.round((c.recipe.est_cost_per_serving_vnd ?? 20000) * servings),
       ings: c.recipe.ingredients
@@ -200,10 +290,10 @@ async function selectMealsWithOpenAI(
     'Select exactly 1 valid UUID recipe_id from the provided candidates for each requested (day, meal) slot.',
     'CRITICAL RULES:',
     '1. ONLY output exact UUID recipe_id values from the provided candidate list for that meal slot.',
-    '2. Do NOT repeat any lunch/dinner recipe more than 2 times across the week.',
-    '3. CROSS-UTILIZE INGREDIENTS: Prefer dishes that share core fresh proteins and vegetables across multiple days so supermarket packs at Co.op and GO! are used completely without waste.',
-    `4. Keep the sum of cost_for_household under ${Math.round(budgetVnd * 0.82)} VND so rounded supermarket packs fit strictly inside the ${budgetVnd} VND weekly budget.`,
-    '5. Write concise 1-sentence reason_vi (Vietnamese) and reason_en (English) for each meal, plus summary_vi and summary_en.',
+    '2. ZERO BOREDOM: NEVER repeat any lunch or dinner recipe_id across the week (every lunch and dinner MUST be a distinct dish), and rotate primary proteins (chicken, pork, beef, fish, shrimp, eggs, tofu, mushrooms) so consecutive meals never use the same protein.',
+    '3. CROSS-UTILIZE INGREDIENTS SMARTLY: Pair different dishes across the week that share fresh vegetables or finish a protein pack across 2 non-consecutive days so Co.op and GO! packs have minimal waste.',
+    `4. Keep the sum of cost_for_household under ${Math.round(budgetVnd * 0.85)} VND so rounded supermarket packs fit strictly inside the ${budgetVnd} VND weekly budget.`,
+    '5. Write concise, appetizing 1-sentence reason_vi (Vietnamese) and reason_en (English) for each meal, plus summary_vi and summary_en.',
   ].join('\n');
 
   const userPayload = {
@@ -212,9 +302,12 @@ async function selectMealsWithOpenAI(
     servings,
     budget_vnd: budgetVnd,
     diet: profile.diet,
+    cuisines: profile.cuisines ?? [],
+    subregions: profile.cuisine_subregions ?? [],
     goal: profile.goal,
     pantry_items: profile.pantry_items ?? [],
     taste_summary: taste?.summary ?? null,
+    taste_disliked_tags: taste?.disliked_tags ?? [],
     candidates: Object.fromEntries(slots.map((s) => [s, formatSlotCandidates(s)])),
   };
 
@@ -222,7 +315,7 @@ async function selectMealsWithOpenAI(
     const completion = await client.chat.completions.parse(
       {
         model: 'gpt-4o-mini',
-        temperature: 0.3,
+        temperature: 0.55,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: JSON.stringify(userPayload) },
@@ -248,6 +341,7 @@ function verifyAndRepairSelection(
   servings: number,
   locale: Locale,
   storeRows: StorePriceRow[],
+  blockedRecipeIds: Set<string>,
 ): BilingualWeeklyPlan {
   const exclusions = expandDietaryExclusions(profile.allergies ?? [], profile.dislikes ?? []);
   const pantryItems = profile.pantry_items ?? [];
@@ -263,7 +357,7 @@ function verifyAndRepairSelection(
     rawLookup.set(`${item.day}:${item.meal}`, item);
   }
 
-  const usedCounts = new Map<string, number>();
+  const globalUsedCounts = new Map<string, number>();
   const workingMeals: {
     day: Day;
     meal: MealType;
@@ -283,26 +377,49 @@ function verifyAndRepairSelection(
         );
       }
 
-      const maxRepeat = slot === 'breakfast' ? 3 : 2;
+      const maxRepeat =
+        slot === 'breakfast'
+          ? candidatePool.length >= 10
+            ? 2
+            : 3
+          : candidatePool.length >= 14
+            ? 1
+            : 2;
+
       const proposed = rawLookup.get(`${day}:${slot}`);
       let chosen: BilingualRecipe | undefined = proposed
         ? validSlotMap[slot].get(proposed.recipe_id)
         : undefined;
 
+      const prevProt =
+        workingMeals.length > 0
+          ? getPrimaryProteinKey(workingMeals[workingMeals.length - 1].recipe)
+          : null;
+
       if (
         !chosen ||
+        blockedRecipeIds.has(chosen.id) ||
         !isRecipeSafeForExclusions(chosen, exclusions).safe ||
-        (usedCounts.get(chosen.id) ?? 0) >= maxRepeat
+        (globalUsedCounts.get(chosen.id) ?? 0) >= maxRepeat
       ) {
         chosen =
           candidatePool.find(
             (c) =>
-              (usedCounts.get(c.recipe.id) ?? 0) < maxRepeat &&
+              !blockedRecipeIds.has(c.recipe.id) &&
+              (globalUsedCounts.get(c.recipe.id) ?? 0) < maxRepeat &&
+              getPrimaryProteinKey(c.recipe) !== prevProt &&
               isRecipeSafeForExclusions(c.recipe, exclusions).safe,
-          )?.recipe ?? candidatePool[0].recipe;
+          )?.recipe ??
+          candidatePool.find(
+            (c) =>
+              !blockedRecipeIds.has(c.recipe.id) &&
+              (globalUsedCounts.get(c.recipe.id) ?? 0) < maxRepeat &&
+              isRecipeSafeForExclusions(c.recipe, exclusions).safe,
+          )?.recipe ??
+          candidatePool[0].recipe;
       }
 
-      usedCounts.set(chosen.id, (usedCounts.get(chosen.id) ?? 0) + 1);
+      globalUsedCounts.set(chosen.id, (globalUsedCounts.get(chosen.id) ?? 0) + 1);
       const fallbackReasons = buildAutoReasonBilingual(chosen, [], []);
 
       workingMeals.push({
@@ -327,19 +444,21 @@ function verifyAndRepairSelection(
 
   let currentBasket = evalCheapestBasket(workingMeals);
 
+  // Giữ toàn bộ ứng viên an toàn (sắp xếp theo giá tăng dần nhưng vẫn giữ đầy đủ độ đa dạng món)
+  const buildBudgetPool = (slot: MealType) =>
+    [...candidatesBySlot[slot]]
+      .filter((c) => !blockedRecipeIds.has(c.recipe.id))
+      .sort(
+        (a, b) =>
+          (a.recipe.est_cost_per_serving_vnd ?? 0) - (b.recipe.est_cost_per_serving_vnd ?? 0) ||
+          b.score - a.score,
+      )
+      .map((c) => c.recipe);
+
   const budgetFriendlyPool: Record<MealType, BilingualRecipe[]> = {
-    breakfast: [...candidatesBySlot.breakfast]
-      .sort((a, b) => (a.recipe.est_cost_per_serving_vnd ?? 0) - (b.recipe.est_cost_per_serving_vnd ?? 0))
-      .slice(0, 22)
-      .map((c) => c.recipe),
-    lunch: [...candidatesBySlot.lunch]
-      .sort((a, b) => (a.recipe.est_cost_per_serving_vnd ?? 0) - (b.recipe.est_cost_per_serving_vnd ?? 0))
-      .slice(0, 24)
-      .map((c) => c.recipe),
-    dinner: [...candidatesBySlot.dinner]
-      .sort((a, b) => (a.recipe.est_cost_per_serving_vnd ?? 0) - (b.recipe.est_cost_per_serving_vnd ?? 0))
-      .slice(0, 24)
-      .map((c) => c.recipe),
+    breakfast: buildBudgetPool('breakfast'),
+    lunch: buildBudgetPool('lunch'),
+    dinner: buildBudgetPool('dinner'),
   };
 
   // Bảo vệ nguyên liệu nền & gia vị dùng chung cả tuần khỏi bị cấm trong bước Pack-Elimination
@@ -354,6 +473,7 @@ function verifyAndRepairSelection(
     'Nước mắm',
     'Nước tương',
     'Dầu ăn',
+    'Dầu Olive',
     'Tỏi',
     'Hành tím',
     'Hành lá',
@@ -362,9 +482,10 @@ function verifyAndRepairSelection(
     'Hạt nêm',
   ]);
   const bannedExpensiveIngIds = new Set<string>();
+  let allowBudgetPairShare = false;
   let guardIter = 0;
 
-  while (currentBasket.total_vnd > budgetVnd && guardIter < 28) {
+  while (currentBasket.total_vnd > budgetVnd && guardIter < 32) {
     guardIter++;
     let bestTotalAfterSwap = currentBasket.total_vnd;
     let bestSwapIdx = -1;
@@ -373,9 +494,23 @@ function verifyAndRepairSelection(
     for (let i = 0; i < workingMeals.length; i++) {
       const slot = workingMeals[i].meal;
       const oldRec = workingMeals[i].recipe;
-      const maxRepeat = slot === 'breakfast' ? 4 : 3;
+      const pool = budgetFriendlyPool[slot];
+      // Ưu tiên tuyệt đối không lặp (maxRepeat=1); chỉ khi ngân sách quá chặt mới cho phép gộp gói tối đa 2 lần/tuần!
+      const maxRepeat = allowBudgetPairShare
+        ? slot === 'breakfast'
+          ? 3
+          : 2
+        : slot === 'breakfast'
+          ? pool.length >= 10
+            ? 2
+            : 3
+          : pool.length >= 14
+            ? 1
+            : 2;
 
-      for (const candRec of budgetFriendlyPool[slot]) {
+      // Chỉ duyệt tối đa 16 ứng viên rẻ nhất chưa vượt trần lặp để giữ tốc độ < 150ms
+      let checked = 0;
+      for (const candRec of pool) {
         if (candRec.id === oldRec.id) continue;
         if (
           candRec.ingredients.some((ing) =>
@@ -388,6 +523,9 @@ function verifyAndRepairSelection(
           (m, idx) => idx !== i && m.recipe.id === candRec.id,
         ).length;
         if (countInRest >= maxRepeat) continue;
+
+        checked++;
+        if (checked > 16) break;
 
         const trialMeals = workingMeals.map((m, idx) =>
           idx === i ? { recipe_id: candRec.id, servings } : { recipe_id: m.recipe.id, servings },
@@ -409,7 +547,12 @@ function verifyAndRepairSelection(
       }
     }
 
-    if (bestSwapIdx >= 0 && bestReplacement) {
+    const minMeaningfulSaving = Math.min(12000, currentBasket.total_vnd - budgetVnd);
+    if (
+      bestSwapIdx >= 0 &&
+      bestReplacement &&
+      currentBasket.total_vnd - bestTotalAfterSwap >= minMeaningfulSaving
+    ) {
       const newReasons = buildAutoReasonBilingual(bestReplacement, [], []);
       workingMeals[bestSwapIdx] = {
         ...workingMeals[bestSwapIdx],
@@ -421,7 +564,12 @@ function verifyAndRepairSelection(
       continue;
     }
 
-    // PACK-ELIMINATION: Loại bỏ khay sản phẩm đắt nhất đang bị chia sẻ giữa 2–3 bữa
+    if (!allowBudgetPairShare) {
+      allowBudgetPairShare = true;
+      continue;
+    }
+
+    // PACK-ELIMINATION: Loại bỏ khay sản phẩm đắt nhất nhưng VẪN BẮT BUỘC giữ giới hạn chống lặp món!
     const removablePack = currentBasket.items.find(
       (item) =>
         !item.in_pantry &&
@@ -442,12 +590,38 @@ function verifyAndRepairSelection(
       if (!usesTargetPack) continue;
 
       const slot = workingMeals[i].meal;
-      const alt = budgetFriendlyPool[slot].find(
-        (cand) =>
-          !cand.ingredients.some((ing) =>
-            bannedExpensiveIngIds.has(ing.ingredient_id ?? ing.name),
-          ),
-      );
+      const pool = budgetFriendlyPool[slot];
+      const maxRepeat =
+        slot === 'breakfast' ? (pool.length >= 10 ? 2 : 3) : pool.length >= 14 ? 1 : 2;
+
+      const alt =
+        pool.find((cand) => {
+          if (
+            cand.ingredients.some((ing) =>
+              bannedExpensiveIngIds.has(ing.ingredient_id ?? ing.name),
+            )
+          ) {
+            return false;
+          }
+          const countInRest = workingMeals.filter(
+            (m, idx) => idx !== i && m.recipe.id === cand.id,
+          ).length;
+          return countInRest < maxRepeat;
+        }) ??
+        pool.find((cand) => {
+          if (
+            cand.ingredients.some((ing) =>
+              bannedExpensiveIngIds.has(ing.ingredient_id ?? ing.name),
+            )
+          ) {
+            return false;
+          }
+          const countInRest = workingMeals.filter(
+            (m, idx) => idx !== i && m.recipe.id === cand.id,
+          ).length;
+          return countInRest < 2;
+        });
+
       if (alt) {
         const newReasons = buildAutoReasonBilingual(alt, [], []);
         workingMeals[i] = {
@@ -549,12 +723,9 @@ export async function generateWeeklyPlan(
   const [tasteState, storeRows] = await Promise.all([
     registeredTasteProvider
       ? registeredTasteProvider(userId)
-      : Promise.resolve<TasteStateHookResult>({
-          tasteProfile: null,
-          tasteEmbedding: null,
-          penalizedRecipeIds: new Set(),
-        }),
+      : loadUserTasteState(userId),
     getActiveStorePriceRows(),
+    ensureDietaryTermsCompiled([...(profile.allergies ?? []), ...(profile.dislikes ?? [])]),
   ]);
 
   const uniqueSlots = Array.from(new Set(slots));
@@ -563,8 +734,9 @@ export async function generateWeeklyPlan(
       let ranked = await retrieveCandidatesForSlot(profile, slot, {
         tasteProfile: tasteState.tasteProfile,
         tasteEmbedding: tasteState.tasteEmbedding,
+        blockedRecipeIds: tasteState.blockedRecipeIds,
         penalizedRecipeIds: tasteState.penalizedRecipeIds,
-        limit: 80,
+        limit: 90,
       });
 
       if (ranked.length < 8 && !options?.skipWebSearch) {
@@ -573,8 +745,9 @@ export async function generateWeeklyPlan(
           ranked = await retrieveCandidatesForSlot(profile, slot, {
             tasteProfile: tasteState.tasteProfile,
             tasteEmbedding: tasteState.tasteEmbedding,
+            blockedRecipeIds: tasteState.blockedRecipeIds,
             penalizedRecipeIds: tasteState.penalizedRecipeIds,
-            limit: 80,
+            limit: 90,
           });
         }
       }
@@ -617,6 +790,7 @@ export async function generateWeeklyPlan(
       candidatesBySlot,
       effectiveBudget,
       servings,
+      !options?.mockLlmSelector,
     );
   }
 
@@ -630,6 +804,7 @@ export async function generateWeeklyPlan(
     servings,
     effectiveLocale,
     storeRows,
+    tasteState.blockedRecipeIds,
   );
 }
 
@@ -649,8 +824,10 @@ export async function swapMeal(
   if (targetIdx === -1) return plan as WeeklyPlan & BilingualWeeklyPlan;
 
   const oldMeal = plan.meals[targetIdx];
+  await ensureDietaryTermsCompiled([...(profile.allergies ?? []), ...(profile.dislikes ?? [])]);
+
   const [candidates, storeRows] = await Promise.all([
-    retrieveCandidatesForSlot(profile, slot, { limit: 30 }),
+    retrieveCandidatesForSlot(profile, slot, { limit: 45 }),
     getActiveStorePriceRows(),
   ]);
 
@@ -677,33 +854,38 @@ export async function swapMeal(
   );
   let bestScore = -Infinity;
 
-  for (const cand of candidates) {
-    if (cand.recipe.id === oldMeal.recipe_id) continue;
-    if ((usedInOther.get(cand.recipe.id) ?? 0) >= 2) continue;
+  // Ưu tiên chọn món CHƯA xuất hiện trong tuần (usedInOther === 0) để người dùng đổi món luôn thấy mới lạ!
+  for (const maxAllowed of [0, 1]) {
+    if (chosenRecipe) break;
+    for (const cand of candidates) {
+      if (cand.recipe.id === oldMeal.recipe_id) continue;
+      if ((usedInOther.get(cand.recipe.id) ?? 0) > maxAllowed) continue;
 
-    const trialMeals = plan.meals.map((m, idx) =>
-      idx === targetIdx
-        ? { recipe_id: cand.recipe.id, servings }
-        : { recipe_id: m.recipe_id, servings: m.servings },
-    );
-    const trialBasket = consolidateWeeklyBasket(
-      trialMeals,
-      pantryItems,
-      undefined,
-      effectiveLocale,
-      undefined,
-      storeRows,
-    );
+      const trialMeals = plan.meals.map((m, idx) =>
+        idx === targetIdx
+          ? { recipe_id: cand.recipe.id, servings }
+          : { recipe_id: m.recipe_id, servings: m.servings },
+      );
+      const trialBasket = consolidateWeeklyBasket(
+        trialMeals,
+        pantryItems,
+        undefined,
+        effectiveLocale,
+        undefined,
+        storeRows,
+      );
 
-    if (trialBasket.total_vnd <= plan.budget_vnd) {
-      const overlap = getFreshIngredientKeys(cand.recipe).filter((k) =>
-        restIngKeys.has(k),
-      ).length;
-      const score = cand.score + overlap * 0.25;
-      if (score > bestScore) {
-        bestScore = score;
-        chosenRecipe = cand.recipe;
-        chosenBasket = trialBasket;
+      if (trialBasket.total_vnd <= plan.budget_vnd) {
+        const overlap = getFreshIngredientKeys(cand.recipe).filter((k) =>
+          restIngKeys.has(k),
+        ).length;
+        // Nhiễu nhẹ để nếu bấm đổi món liên tiếp trên cùng 1 ô sẽ xoay vòng qua nhiều món khác nhau
+        const score = cand.score + overlap * 0.2 + (Math.random() - 0.5) * 0.16;
+        if (score > bestScore) {
+          bestScore = score;
+          chosenRecipe = cand.recipe;
+          chosenBasket = trialBasket;
+        }
       }
     }
   }

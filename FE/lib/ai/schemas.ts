@@ -36,7 +36,7 @@ export const BilingualRecipeSchema = z.object({
   name: z.string().min(2),
   name_vi: z.string().min(2).optional(),
   name_en: z.string().min(2),
-  image_url: z.string().url().optional(),
+  image_url: z.string().regex(/^(\/|https?:\/\/)/).optional(),
   cuisine: z.string().min(2).optional(),
   cuisine_subregion: z.string().optional(),
   meal_type: z.array(MealSlotSchema).min(1),

@@ -1,3 +1,4 @@
+import { ensureDietaryTermsCompiled } from '@/lib/ai/dietary-compiler';
 import { requireUser } from '../_lib/auth';
 import { errors, handle, json, readJson } from '../_lib/http';
 import { getProfile } from '../_lib/profile';
@@ -15,9 +16,12 @@ export const GET = handle(async () => {
 export const POST = handle(async (req: Request) => {
   const { supabase, user } = await requireUser();
   const input = ProfileSchema.parse(await readJson(req));
-  const { error } = await supabase
-    .from('profiles')
-    .upsert({ id: user.id, ...input, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+  const [{ error }] = await Promise.all([
+    supabase
+      .from('profiles')
+      .upsert({ id: user.id, ...input, updated_at: new Date().toISOString() }, { onConflict: 'id' }),
+    ensureDietaryTermsCompiled([...(input.allergies ?? []), ...(input.dislikes ?? [])]),
+  ]);
   if (error) throw error;
   return json({ ok: true });
 });
