@@ -13,7 +13,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { loadStorePrices, matchProduct, toBaseUnit } from '@/lib/payments/prices';
-import { STORES } from '@/lib/types';
+import { STORES } from '@/lib/contract';
 
 const MIN_SCORE = 2.5; // dưới ngưỡng coi như không khớp → giỏ hàng dùng giá ước tính
 

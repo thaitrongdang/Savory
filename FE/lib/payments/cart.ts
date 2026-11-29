@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Cart, CartItem, Recipe, Store, WeeklyPlan } from '@/lib/types';
-import { STORES } from '@/lib/types';
+import type { Cart, CartItem, Recipe, Store, WeeklyPlan } from '@/lib/contract';
+import { STORES } from '@/lib/contract';
 import {
   type BaseUnit,
   loadStorePrices,

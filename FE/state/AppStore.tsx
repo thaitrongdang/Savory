@@ -210,7 +210,11 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     resetSessionUi(acc.profile)
   }
 
-  const loginDemo = () => enterSession(store.accounts[DEMO_EMAIL] ? normalize(store.accounts[DEMO_EMAIL]) : demoAccount())
+  const loginDemo = () => {
+    // Mở phiên Supabase của tài khoản demo (cookie) để các lệnh gọi /api/* chạy trên dữ liệu thật.
+    if (USE_API) void savoryApi.loginDemo().catch(() => {})
+    enterSession(store.accounts[DEMO_EMAIL] ? normalize(store.accounts[DEMO_EMAIL]) : demoAccount())
+  }
   const logout = () => {
     setStore((s) => ({ ...s, sessionEmail: null }))
     resetSessionUi(null)

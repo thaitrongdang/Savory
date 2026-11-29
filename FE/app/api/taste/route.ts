@@ -1,7 +1,9 @@
-import { NextResponse } from 'next/server'
-import { getTasteProfile } from '@/lib/ai'
+import { getTasteProfile } from '../_lib/ai';
+import { requireUser } from '../_lib/auth';
+import { handle, json } from '../_lib/http';
 
-export async function GET() {
-  const taste = await getTasteProfile('demo-user')
-  return NextResponse.json(taste)
-}
+/** GET /api/taste → { summary, liked_tags, disliked_tags } */
+export const GET = handle(async () => {
+  const { user } = await requireUser();
+  return json(await getTasteProfile(user.id));
+});

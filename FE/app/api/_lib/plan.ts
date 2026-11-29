@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { WeeklyPlan } from '@/lib/types';
+import type { WeeklyPlan } from '@/lib/contract';
 import { errors } from './http';
 
 type PlanRow = { id: string; plan_json: WeeklyPlan; budget_vnd: number; est_cost_vnd: number; week_start: string };

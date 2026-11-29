@@ -1,30 +1,23 @@
-import { NextResponse } from 'next/server'
-import { getServerState } from '@/lib/api/serverStore'
-import type { ApiProfile } from '@/lib/api/contracts'
+import { requireUser } from '../_lib/auth';
+import { errors, handle, json, readJson } from '../_lib/http';
+import { getProfile } from '../_lib/profile';
+import { ProfileSchema } from '../_lib/schemas';
 
-export async function GET() {
-  const state = getServerState()
-  return NextResponse.json(state.profile)
-}
+/** GET /api/profile → Profile (404 nếu chưa onboarding) */
+export const GET = handle(async () => {
+  const { supabase, user } = await requireUser();
+  const profile = await getProfile(supabase, user.id);
+  if (!profile) throw errors.notFound('hồ sơ');
+  return json(profile);
+});
 
-export async function POST(req: Request) {
-  try {
-    const body = (await req.json()) as Partial<ApiProfile>
-    if (typeof body.weekly_budget_vnd === 'number' && body.weekly_budget_vnd < 100000) {
-      return NextResponse.json(
-        { error: { code: 'INVALID_BUDGET', message: 'Ngân sách tuần tối thiểu từ 100.000đ.' } },
-        { status: 400 },
-      )
-    }
-    const state = getServerState()
-    state.profile = { ...state.profile, ...body }
-    state.wallet.budget_vnd = state.profile.weekly_budget_vnd
-    state.wallet.remaining_vnd = Math.max(0, state.wallet.budget_vnd - state.wallet.spent_vnd)
-    return NextResponse.json({ ok: true })
-  } catch {
-    return NextResponse.json(
-      { error: { code: 'BAD_REQUEST', message: 'Dữ liệu hồ sơ không hợp lệ.' } },
-      { status: 400 },
-    )
-  }
-}
+/** POST /api/profile (body: Profile) → { ok: true } */
+export const POST = handle(async (req: Request) => {
+  const { supabase, user } = await requireUser();
+  const input = ProfileSchema.parse(await readJson(req));
+  const { error } = await supabase
+    .from('profiles')
+    .upsert({ id: user.id, ...input, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+  if (error) throw error;
+  return json({ ok: true });
+});

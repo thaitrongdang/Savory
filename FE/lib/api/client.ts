@@ -47,6 +47,9 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
  * switches to real Supabase + RAG AI + SePay when Đăng & Dũng plug in their logic.
  */
 export const savoryApi = {
+  /** Đăng nhập tài khoản demo phía server (Supabase, ghi cookie phiên). */
+  loginDemo: () => request<{ ok: true; user_id: string }>('/api/auth/demo', { method: 'POST' }),
+
   getProfile: () => request<ApiProfile | null>('/api/profile'),
   saveProfile: (profile: ApiProfile) =>
     request<{ ok: true }>('/api/profile', { method: 'POST', body: JSON.stringify(profile) }),

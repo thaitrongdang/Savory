@@ -1,17 +1,23 @@
-import { NextResponse } from 'next/server'
-import { getRecipe } from '@/lib/ai'
+import type { NextRequest } from 'next/server';
+import { z } from 'zod';
+import { getRecipe } from '../../_lib/ai';
+import { errors, handle, json } from '../../_lib/http';
 
-export async function GET(req: Request, context: { params: Promise<{ id: string }> }) {
+const Query = z.object({
+  servings: z.coerce.number().int().min(1).max(50).optional(),
+});
+
+/** GET /api/recipes/[id]?servings=4 → Recipe (nguyên liệu đã scale theo khẩu phần) */
+export const GET = handle(async (req: NextRequest, ctx: { params: Promise<{ id: string }> }) => {
+  const { id } = await ctx.params;
+  const { servings } = Query.parse({ servings: req.nextUrl.searchParams.get('servings') ?? undefined });
   try {
-    const { id } = await context.params
-    const url = new URL(req.url)
-    const servings = Number(url.searchParams.get('servings') ?? '2')
-    const recipe = await getRecipe(id, Number.isFinite(servings) && servings > 0 ? servings : 2)
-    return NextResponse.json(recipe)
-  } catch {
-    return NextResponse.json(
-      { error: { code: 'RECIPE_NOT_FOUND', message: 'Không tìm thấy công thức món ăn này.' } },
-      { status: 404 },
-    )
+    if (servings) return json(await getRecipe(id, servings));
+    // servings không truyền → trả đúng theo base_servings của món
+    const probe = await getRecipe(id, 1);
+    return json(probe.base_servings === 1 ? probe : await getRecipe(id, probe.base_servings));
+  } catch (err) {
+    if (err instanceof Error && /NOT_FOUND/i.test(err.message)) throw errors.notFound('công thức');
+    throw err;
   }
-}
+});

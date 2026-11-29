@@ -12,7 +12,7 @@ import type {
   TasteProfile,
   Wallet,
   WeeklyPlan,
-} from '@/lib/types';
+} from '@/lib/contract';
 
 export type {
   ApiError,
