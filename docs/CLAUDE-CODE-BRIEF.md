@@ -47,5 +47,5 @@ Phong cách theo `docs/tasks/DESIGN.md`. Các màn nằm trong khung điện tho
 
 - **Không commit `.env`, `.env.local` hay key nào.** Biến môi trường: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`, `SEPAY_API_KEY`, `SEPAY_BANK_ACCOUNT`, `SEPAY_BANK_CODE`.
 - Làm trên nhánh **`dung/backend`**, `git pull --rebase origin main` rồi push, mở **PR vào `main`**. PR nhỏ.
-- Chỉ sửa: `app/api/**`, `app/workspace/{cart,pay,wallet}/**`, `lib/payments/**`, `lib/wallet/**`, `lib/supabase/**`, `supabase/migrations/**`, `scripts/seed-prices.ts`. Không đụng `lib/ai/**` (Đăng) và màn của Khoa.
+- **Từ 29/11 cả app nằm trong `FE/`.** Chỉ sửa: `FE/app/api/**`, `FE/app/workspace/{cart,pay,wallet}/**`, `FE/lib/payments/**`, `FE/lib/wallet/**`, `FE/lib/supabase/**`, `FE/scripts/seed-*.ts`, `supabase/migrations/**`. Không đụng `FE/lib/ai/**` (Đăng) và màn của Khoa.
 - `main` luôn build được: chạy `npm run build` trước khi mở PR.

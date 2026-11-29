@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Store } from '@/lib/types';
+import type { Store } from '@/lib/contract';
 
 /** Một dòng của bảng thô `store_prices` (nạp từ docs/prices/seed_prices.sql). */
 export type StorePriceRow = {
@@ -202,4 +202,32 @@ export function estimateCost(
     if (samples.length) perUnit = samples[Math.floor(samples.length / 2)];
   }
   return Math.max(1000, Math.ceil((qty * perUnit) / 1000) * 1000);
+}
+
+/**
+ * Ước tính chi phí một nguyên liệu khi không ghép được sản phẩm siêu thị.
+ * `ingredientId` dạng 'name:<tên chuẩn hoá>' (chưa có trong bảng ingredients) → suy nhóm từ tên sản phẩm gần giống.
+ */
+export async function estimateIngredientCostFromPrices(
+  admin: SupabaseClient,
+  ingredientId: string,
+  qty: number,
+  unit: string,
+  store?: Store,
+): Promise<number> {
+  const rows = await loadStorePrices(admin);
+  let category: string | null = null;
+  if (ingredientId.startsWith('name:')) {
+    const n = ingredientId.slice(5);
+    const counts = new Map<string, number>();
+    for (const r of rows) {
+      if (` ${normalizeName(r.name)} `.includes(` ${n} `)) counts.set(r.category, (counts.get(r.category) ?? 0) + 1);
+    }
+    category = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  } else {
+    const { data } = await admin.from('ingredients').select('category').eq('id', ingredientId).maybeSingle();
+    category = (data?.category as string | null) ?? null;
+  }
+  const base = toBaseUnit(qty, unit);
+  return estimateCost(base.qty, base.unit, rows, { category, store });
 }

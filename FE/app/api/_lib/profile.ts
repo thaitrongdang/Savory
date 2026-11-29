@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Profile } from '@/lib/types';
+import type { Profile } from '@/lib/contract';
 import { errors } from './http';
 
 const COLUMNS =
