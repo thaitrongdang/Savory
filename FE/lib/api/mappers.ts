@@ -362,8 +362,6 @@ export function fromApiCarts(coopCart: ApiCart, goCart: ApiCart): { cart: Cart; 
       prices: {
         coop: coopPrice,
         go: goPrice,
-        bhx: coopPrice,
-        winmart: goPrice,
       },
       recipeIds: [],
       url: cItem.url ?? gItem?.url,

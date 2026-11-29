@@ -558,39 +558,37 @@ export const recipes: Recipe[] = [
 export const findRecipe = (id: string): Recipe | undefined => getApiRecipe(id) ?? recipes.find((r) => r.id === id)
 export const recipeById = (id: string) => findRecipe(id) ?? recipes[0]
 export const stores: Store[] = [
-  { id: 'bhx', name: 'Bách Hoá Xanh', short: 'BHX', tint: '#15803D', searchUrl: 'https://www.bachhoaxanh.com/tim-kiem?key={q}' },
-  { id: 'go', name: 'GO!', short: 'GO!', tint: '#DC2626', searchUrl: 'https://www.google.com/search?q=site%3Ago-vietnam.vn+{q}' },
   { id: 'coop', name: 'Co.op Online', short: 'co.op', tint: '#1D4ED8', searchUrl: 'https://cooponline.vn/search?router=productListing&query={q}' },
-  { id: 'winmart', name: 'WinMart', short: 'Win', tint: '#C8102E', searchUrl: 'https://winmart.vn/search/{q}' },
+  { id: 'go', name: 'GO!', short: 'GO!', tint: '#DC2626', searchUrl: 'https://www.google.com/search?q=site%3Ago-vietnam.vn+{q}' },
 ]
 
 /** Live product search link at a store — lets users verify the real shelf price. */
 export const productUrl = (store: Store, item: Pick<CartItem, 'name'>) => store.searchUrl.replace('{q}', encodeURIComponent(item.name.toLowerCase()))
 
-// [id, name, qty, category, BHX price (k), deltas for WinMart / Co.op / GO! (k), recipes]
-const rawItems: Array<[string, string, string, string, number, [number, number, number], string[]]> = [
-  ['i1', 'Đùi gà góc tư', '1 kg', 'Thịt & cá', 89, [6, 9, 12], ['ga-chien-sa']],
-  ['i2', 'Thịt ba chỉ', '500 g', 'Thịt & cá', 72, [4, 6, 9], ['thit-kho-trung']],
-  ['i3', 'Thịt bò thăn', '300 g', 'Thịt & cá', 78, [5, 8, 11], ['pho-bo']],
-  ['i4', 'Cá basa & cá lóc', '800 g', 'Thịt & cá', 54, [2, 4, 6], ['ca-kho-to', 'canh-chua-ca']],
-  ['i5', 'Trứng gà ta', '10 quả', 'Trứng & đậu', 32, [2, 3, 5], ['thit-kho-trung', 'trung-chien-rau']],
-  ['i6', 'Đậu phụ', '6 bìa', 'Trứng & đậu', 24, [1, 2, 3], ['dau-sot-ca']],
-  ['i7', 'Cà chua Đà Lạt', '1 kg', 'Rau củ', 28, [2, 3, 4], ['dau-sot-ca', 'canh-chua-ca']],
-  ['i8', 'Rau muống & rau thơm', '4 bó', 'Rau củ', 35, [1, 2, 3], ['trung-chien-rau']],
-  ['i9', 'Gạo ST25', '2 kg', 'Khô & gia vị', 54, [3, 4, 6], []],
-  ['i10', 'Sả, hành, tỏi', '1 túi', 'Khô & gia vị', 20, [0, 1, 2], ['ga-chien-sa']],
+// [id, name, qty, category, Co.op Online price (k), GO! price delta (k), recipes] — tuần mẫu: Co.op 486.000đ, GO! 547.000đ
+const rawItems: Array<[string, string, string, string, number, number, string[]]> = [
+  ['i1', 'Đùi gà góc tư', '1 kg', 'Thịt & cá', 89, 12, ['ga-chien-sa']],
+  ['i2', 'Thịt ba chỉ', '500 g', 'Thịt & cá', 72, 9, ['thit-kho-trung']],
+  ['i3', 'Thịt bò thăn', '300 g', 'Thịt & cá', 78, 11, ['pho-bo']],
+  ['i4', 'Cá basa & cá lóc', '800 g', 'Thịt & cá', 54, 6, ['ca-kho-to', 'canh-chua-ca']],
+  ['i5', 'Trứng gà ta', '10 quả', 'Trứng & đậu', 32, 5, ['thit-kho-trung', 'trung-chien-rau']],
+  ['i6', 'Đậu phụ', '6 bìa', 'Trứng & đậu', 24, 3, ['dau-sot-ca']],
+  ['i7', 'Cà chua Đà Lạt', '1 kg', 'Rau củ', 28, 4, ['dau-sot-ca', 'canh-chua-ca']],
+  ['i8', 'Rau muống & rau thơm', '4 bó', 'Rau củ', 35, 3, ['trung-chien-rau']],
+  ['i9', 'Gạo ST25', '2 kg', 'Khô & gia vị', 54, 6, []],
+  ['i10', 'Sả, hành, tỏi', '1 túi', 'Khô & gia vị', 20, 2, ['ga-chien-sa']],
 ]
 
-export const cartItems: CartItem[] = rawItems.map(([id, name, qty, category, base, [w, c, l], recipeIds]) => ({
+export const cartItems: CartItem[] = rawItems.map(([id, name, qty, category, base, goDelta, recipeIds]) => ({
   id,
   name,
   quantityLabel: qty,
   category,
   recipeIds,
-  prices: { bhx: base * 1000, winmart: (base + w) * 1000, coop: (base + c) * 1000, go: (base + l) * 1000 },
+  prices: { coop: base * 1000, go: (base + goDelta) * 1000 },
 }))
 
-export const defaultCart: Cart = { items: cartItems, stores, selectedStore: 'bhx' }
+export const defaultCart: Cart = { items: cartItems, stores, selectedStore: 'coop' }
 
 export function storeTotal(items: CartItem[], store: StoreId, excluded: string[] = []) {
   return items.reduce((sum, it) => (excluded.includes(it.id) ? sum : sum + it.prices[store]), 0)
@@ -603,7 +601,7 @@ export const defaultWallet: Wallet = {
   streakWeeks: 6,
   transactions: [
     { id: 't1', label: 'Dư ngân sách tuần 11', date: '11/05', amount: 96000, kind: 'tiet_kiem' },
-    { id: 't2', label: 'Đi chợ Bách Hoá Xanh', date: '05/05', amount: -504000, kind: 'di_cho' },
+    { id: 't2', label: 'Đi chợ Co.op Online', date: '05/05', amount: -504000, kind: 'di_cho' },
     { id: 't3', label: 'Dư ngân sách tuần 10', date: '04/05', amount: 132000, kind: 'tiet_kiem' },
     { id: 't4', label: 'Dư ngân sách tuần 9', date: '27/04', amount: 88000, kind: 'tiet_kiem' },
   ],
@@ -628,6 +626,6 @@ export const AI_STEPS = [
   { title: 'Đọc hồ sơ gia đình', detail: '2 người lớn · Giữ cân & ăn cân bằng' },
   { title: 'Chặn cứng món dị ứng', detail: 'Đã loại 23 món có tôm, đậu phộng' },
   { title: 'Ghép 14 bữa cân bằng dinh dưỡng', detail: '≈ 1.950 kcal mỗi người/ngày' },
-  { title: 'So giá 4 siêu thị', detail: 'Bách Hoá Xanh · GO! · Co.op Online · WinMart' },
+  { title: 'So giá Co.op Online & GO!', detail: '3.621 sản phẩm giá thật' },
   { title: 'Tối ưu ngân sách tuần', detail: 'Giữ dưới 600.000đ' },
 ]

@@ -32,7 +32,7 @@ const PHASES = [
   },
   {
     n: '04',
-    title: 'Giỏ hàng 4 siêu thị, VietQR & Tiết kiệm',
+    title: 'Giỏ hàng Co.op · GO!, VietQR & Tiết kiệm',
     desc: 'So giá, kiểm chứng URL, quét VietQR & cất tiền dư',
     to: '/workspace/cart',
     match: ['/workspace/cart', '/workspace/pay', '/workspace/wallet'],
@@ -76,7 +76,7 @@ function getActiveGuide(pathname: string) {
       role: 'HỌC KHẨU VỊ',
       title: 'Đổi khẩu phần, xem nguồn & chấm ≤ 3 sao',
       desc: 'Bấm nút Lưu/Chia sẻ, đổi tab Nguyên liệu ↔ Cách nấu, và thử chấm ≤ 3 sao để mở khung góp ý cho AI.',
-      cta: 'Tạo Giỏ hàng 4 siêu thị →',
+      cta: 'Tạo Giỏ hàng Co.op · GO! →',
       nextTo: '/workspace/cart',
     }
   }
@@ -84,7 +84,7 @@ function getActiveGuide(pathname: string) {
     return {
       badge: 'BƯỚC 5 / 5 · SIÊU THỊ & VIETQR',
       role: 'FINTECH',
-      title: 'So giá 4 siêu thị & thanh toán VietQR',
+      title: 'So giá Co.op · GO! & thanh toán VietQR',
       desc: 'Thử bấm icon đường dẫn kiểm chứng giá từng món, bỏ tick đồ có sẵn ở nhà rồi quét VietQR SePay.',
       cta: 'Mở Ví & Sổ tiết kiệm →',
       nextTo: '/workspace/wallet',

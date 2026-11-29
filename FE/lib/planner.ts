@@ -173,7 +173,7 @@ export function aiStepsFor(p: Profile) {
     { title: 'Đọc hồ sơ gia đình', detail: `${people || 'Chưa có thành viên'} · ${p.goal ? GOAL_LABEL[p.goal] : 'Không đặt mục tiêu'}` },
     { title: 'Chặn cứng món dị ứng', detail: p.allergies.length ? `Loại mọi món có ${p.allergies.join(', ').toLowerCase()}` : 'Không có dị ứng cần chặn' },
     { title: `Ghép ${meals} bữa cân bằng dinh dưỡng`, detail: `${formatAmount(portionsOf(p))} suất mỗi bữa · nấu ≤ ${p.maxCookMinutes} phút` },
-    { title: 'So giá 4 siêu thị', detail: 'Bách Hoá Xanh · GO! · Co.op Online · WinMart' },
+    { title: 'So giá Co.op Online & GO!', detail: '3.621 sản phẩm giá thật' },
     { title: 'Tối ưu ngân sách tuần', detail: `Giữ dưới ${formatMoney(p.weeklyBudget)}` },
   ]
 }

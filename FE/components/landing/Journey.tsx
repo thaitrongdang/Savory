@@ -72,12 +72,12 @@ const STEPS: Step[] = [
   {
     n: '03',
     title: 'Siêu thị',
-    desc: 'Giỏ hàng tự gom nguyên liệu và so giá thật ở 4 chuỗi, thanh toán qua VietQR.',
+    desc: 'Giỏ hàng tự gom nguyên liệu và so giá thật ở Co.op Online & GO!, thanh toán qua VietQR.',
     icon: ShoppingBasket,
     img: images.groceries,
     panel: (t) => (
       <>
-        <p className="text-[13px] text-muted">{t('So giá cùng một giỏ', 'Same cart across 4 chains')}</p>
+        <p className="text-[13px] text-muted">{t('So giá cùng một giỏ', 'Same cart at Co.op Online & GO!')}</p>
         <div className="mt-3 space-y-2">
           {stores.map((s, i) => (
             <div key={s.id} className="flex items-center gap-2 text-[13px]">
@@ -120,7 +120,7 @@ const ROTATE_MS = 6000
 const STEP_EN: Array<{ title: string; desc: string }> = [
   { title: 'Profile', desc: 'Household size, goals, allergies, kitchen appliances, and weekly budget — under 1 minute.' },
   { title: 'Savory AI', desc: 'AI assembles 14 balanced meals strictly from recipes cleared by the hard allergen filter.' },
-  { title: 'Supermarkets', desc: 'Auto-aggregated grocery cart comparing real prices across 4 chains, paid via VietQR.' },
+  { title: 'Supermarkets', desc: 'Auto-aggregated grocery cart comparing real Co.op Online & GO! prices, paid via VietQR.' },
   { title: 'Savings', desc: 'Every VND left under budget is logged into your personal non-custodial savings ledger.' },
 ]
 

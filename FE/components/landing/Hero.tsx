@@ -82,8 +82,8 @@ export function Hero() {
           </h1>
           <p className="mt-4 max-w-[520px] text-[15.5px] leading-[1.55] font-normal text-ink/85 sm:mt-6 sm:text-[18px] lg:text-[20px]">
             {t(
-              'Savory lên thực đơn 7 ngày hợp khẩu vị cả nhà, chặn tuyệt đối món gây dị ứng, so giá 4 siêu thị và ghi phần tiền dư vào sổ tiết kiệm của bạn.',
-              'Savory plans 7 days of tailored meals, hard-blocks allergens, compares 4 supermarkets in real time, and logs your weekly surplus into savings.',
+              'Savory lên thực đơn 7 ngày hợp khẩu vị cả nhà, chặn tuyệt đối món gây dị ứng, so giá thật tại Co.op Online & GO! và ghi phần tiền dư vào sổ tiết kiệm của bạn.',
+              'Savory plans 7 days of tailored meals, hard-blocks allergens, compares real Co.op Online & GO! prices, and logs your weekly surplus into savings.',
             )}
           </p>
           <div className="mt-6 flex flex-col gap-2.5 sm:mt-8 sm:flex-row sm:gap-3">

@@ -53,7 +53,7 @@ export function Intelligence() {
         <Store size={20} strokeWidth={1.6} />
       </span>
       <h3 className="mt-4 text-[19px] leading-[1.2] font-semibold tracking-[-0.02em] sm:mt-6 sm:text-[22px]">
-        {t('Giá SKU thật từ 4 siêu thị', 'Real SKU prices from 4 supermarkets')}
+        {t('3.621 giá SKU thật từ Co.op Online & GO!', '3,621 real SKU prices from Co.op Online & GO!')}
       </h3>
       <p className="mt-2.5 text-[14px] leading-relaxed text-white/60 sm:mt-3 sm:text-[15px]">
         {t(
@@ -186,7 +186,7 @@ export function Intelligence() {
                 </Button>
               </Magnet>
               <span className="inline-flex items-center justify-center gap-2 text-[13px] text-white/50 sm:justify-start sm:text-[14px]">
-                <Database size={15} strokeWidth={1.6} /> {t('Hơn 200 món Việt đã chuẩn hoá nguyên liệu', '200+ normalized Vietnamese recipes')}
+                <Database size={15} strokeWidth={1.6} /> {t('364 món đã chuẩn hoá nguyên liệu', '364 recipes with normalized ingredients')}
               </span>
             </div>
           </ScrollReveal>
