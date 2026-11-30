@@ -57,7 +57,7 @@ function CopyCode({ code }: { code: string }) {
           setCopied(false)
         }
       }}
-      className={cn('inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors', copied ? 'bg-herb-wash text-herb' : 'bg-ink text-white')}
+      className={cn('inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors', copied ? 'bg-lime text-ink' : 'bg-ink text-white')}
     >
       {copied ? <Check size={14} strokeWidth={2.4} /> : <Copy size={14} strokeWidth={1.9} />}
       {copied ? t('Đã chép', 'Copied') : t('Sao chép', 'Copy')}

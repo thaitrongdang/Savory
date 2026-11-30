@@ -132,7 +132,7 @@ export function ProfileScreen({
               <span
                 className={cn(
                   'mt-1.5 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium',
-                  isDemo ? 'bg-terra-wash text-terra-dark' : 'bg-herb-wash text-herb',
+                  isDemo ? 'bg-terra-wash text-terra-dark' : 'bg-lime text-ink',
                 )}
               >
                 <Sparkles size={11} />

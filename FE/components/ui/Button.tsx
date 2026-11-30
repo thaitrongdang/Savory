@@ -8,17 +8,17 @@ type Variant = 'primary' | 'dark' | 'secondary' | 'ghost' | 'soft' | 'glass'
 type Size = 'sm' | 'md' | 'lg'
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-terra text-white hover:bg-terra-dark shadow-[0_6px_16px_-6px_rgba(232,76,43,0.55)]',
-  dark: 'bg-ink text-white hover:bg-black',
-  secondary: 'bg-white text-ink shadow-card hover:bg-cream',
+  primary: 'bg-[#141414] text-white hover:bg-black',
+  dark: 'bg-[#141414] text-white hover:bg-black',
+  secondary: 'bg-white text-ink ring-1 ring-ink/[0.08] hover:bg-cream',
   ghost: 'bg-transparent text-ink hover:bg-ink/5',
-  soft: 'bg-terra-wash text-terra-dark hover:bg-[#ffe4dc]',
+  soft: 'bg-lime text-ink hover:bg-lime-deep',
   glass: 'bg-white/10 text-white ring-1 ring-white/15 hover:bg-white/15 backdrop-blur',
 }
 const sizes: Record<Size, string> = {
   sm: 'h-9 px-4 text-[14px] gap-1.5',
-  md: 'h-11 px-5 text-[15px] gap-2',
-  lg: 'h-13 px-7 text-[16px] gap-2',
+  md: 'h-12 px-5 text-[15px] gap-2',
+  lg: 'h-14 px-7 text-[16px] gap-2',
 }
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {

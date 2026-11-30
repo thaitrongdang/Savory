@@ -71,10 +71,10 @@ export const INGREDIENT_ICON: Record<string, [LucideIcon, Tint]> = {
 }
 
 const tints: Record<Tint, string> = {
-  terra: 'bg-terra-wash text-terra',
-  amber: 'bg-amber-wash text-amber',
-  info: 'bg-info-wash text-info',
-  herb: 'bg-herb-wash text-herb',
+  terra: 'bg-sand text-ink',
+  amber: 'bg-sand text-ink',
+  info: 'bg-mint text-ink',
+  herb: 'bg-lime text-ink',
   alert: 'bg-alert-wash text-alert',
   neutral: 'bg-ink/[0.06] text-ink',
 }
@@ -89,7 +89,7 @@ export function IngredientIcon({ name, size = 26, onDark }: { name: string; size
 }
 
 export function IconChip({ label, active, tone, onClick, className }: { label: string; active: boolean; tone: 'alert' | 'amber' | 'ink'; onClick: () => void; className?: string }) {
-  const activeCls = tone === 'alert' ? 'bg-alert text-white ring-alert' : tone === 'amber' ? 'bg-amber text-white ring-amber' : 'bg-ink text-white ring-ink'
+  const activeCls = tone === 'alert' ? 'bg-alert text-white ring-alert' : tone === 'amber' ? 'bg-amber text-white ring-amber' : 'bg-lime text-ink ring-lime-deep'
   return (
     <button
       type="button"
@@ -191,7 +191,7 @@ export function AddCustom({ placeholder, onAdd, existing }: { placeholder: strin
             }}
             placeholder={placeholder}
             maxLength={40}
-            className="h-11 w-full rounded-full border border-ink/10 bg-white pr-4 pl-9 text-[14px] outline-none transition-all placeholder:text-muted/70 focus:border-terra focus:shadow-[0_0_0_4px_rgba(232,76,43,0.14)]"
+            className="h-11 w-full rounded-full border border-ink/10 bg-white pr-4 pl-9 text-[14px] outline-none transition-all placeholder:text-muted/70 focus:border-ink/30 focus:shadow-[0_0_0_4px_rgba(23,32,26,0.06)]"
           />
         </div>
         <button
