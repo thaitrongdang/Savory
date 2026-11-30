@@ -167,7 +167,7 @@ export function RecipesListScreen({ recipes, pantry = [], query, onQuery, filter
         title={t('Công thức', 'Recipes')}
       />
       <div className="space-y-4 px-5">
-        <label className="flex h-12 items-center gap-2.5 rounded-full border border-transparent bg-white px-5 shadow-card transition-all focus-within:border-brand/40">
+        <label data-guide="recipes-search" className="flex h-12 items-center gap-2.5 rounded-full border border-transparent bg-white px-5 shadow-card transition-all focus-within:border-brand/40">
           <Search size={18} strokeWidth={2} className="text-brand" />
           <input
             type="search"
@@ -183,7 +183,7 @@ export function RecipesListScreen({ recipes, pantry = [], query, onQuery, filter
             </button>
           )}
         </label>
-        <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
+        <div data-guide="recipes-filters" className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
           {FILTERS.map((f) => (
             <button
               key={f.id}

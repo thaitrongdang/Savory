@@ -13,6 +13,7 @@ import { DEVICE_H, PhoneFrame } from './PhoneFrame'
 import { MobileHandoffCard } from './MobileHandoffCard'
 import { TabLoader } from './TabLoader'
 import { GuideProvider } from '@/components/guide/Guide'
+import { GoalPromptHost } from '@/components/guide/GoalPromptHost'
 import { useMediaQuery, useViewport } from './useMedia'
 
 type Mode = 'demo' | 'interactive'
@@ -127,6 +128,7 @@ export function WorkspaceLayout({ children }: { children: ReactNode }) {
             <TabLoader />
           </PhoneFrame>
         )}
+          <GoalPromptHost />
         </GuideProvider>
       </WorkspaceCtx.Provider>
     </AppStoreProvider>

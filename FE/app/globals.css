@@ -233,3 +233,98 @@ html.landing-smooth-snap {
 .gen-glow {
   animation: gen-glow 1.6s ease-in-out infinite;
 }
+
+/* Thẻ hướng dẫn bật ra tại chỗ (không trượt). */
+@keyframes guide-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.guide-pop {
+  animation: guide-pop 0.32s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+/* Màn chờ AI: logo lúc mờ lúc rõ, nền là các mảng màu ấm trôi chậm. */
+@keyframes gen-breathe {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+}
+.gen-breathe {
+  animation: gen-breathe 1.8s ease-in-out infinite;
+}
+.gen-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(48px);
+  opacity: 0.55;
+}
+.gen-blob-1 {
+  width: 260px;
+  height: 260px;
+  left: -80px;
+  top: -40px;
+  background: #ffb199;
+  animation: gen-drift-1 9s ease-in-out infinite;
+}
+.gen-blob-2 {
+  width: 240px;
+  height: 240px;
+  right: -90px;
+  top: 30%;
+  background: #ffd27a;
+  animation: gen-drift-2 11s ease-in-out infinite;
+}
+.gen-blob-3 {
+  width: 280px;
+  height: 280px;
+  left: 10%;
+  bottom: -120px;
+  background: #ff8a6a;
+  opacity: 0.38;
+  animation: gen-drift-3 13s ease-in-out infinite;
+}
+@keyframes gen-drift-1 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(120px, 140px) scale(1.15);
+  }
+}
+@keyframes gen-drift-2 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-140px, -90px) scale(1.2);
+  }
+}
+@keyframes gen-drift-3 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1.1);
+  }
+  50% {
+    transform: translate(90px, -160px) scale(0.9);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gen-breathe,
+  .gen-blob {
+    animation: none;
+  }
+}
