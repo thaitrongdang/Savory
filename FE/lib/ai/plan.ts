@@ -36,11 +36,20 @@ export function registerTasteStateProvider(provider: TasteStateProvider): void {
   registeredTasteProvider = provider;
 }
 
+/** Các giai đoạn thật của quá trình lên thực đơn, báo về màn chờ theo thời gian thực. */
+export type PlanStepId = 'guard' | 'retrieve' | 'ai' | 'budget' | 'save';
+export interface PlanProgressEvent {
+  step: PlanStepId;
+  status: 'start' | 'done';
+}
+
 export interface GeneratePlanOptions {
   mockLlmSelector?: (
     candidatesBySlot: Record<MealType, BilingualRecipe[]>,
   ) => Promise<LLMPlanSelection>;
   skipWebSearch?: boolean;
+  /** Gọi khi mỗi giai đoạn bắt đầu / xong (route stream gửi thẳng xuống trình duyệt). */
+  onProgress?: (event: PlanProgressEvent) => void;
 }
 
 const PROTEIN_CATEGORIES = new Set([
@@ -815,6 +824,8 @@ export async function generateWeeklyPlan(
       ? profile.meals
       : ['breakfast', 'lunch', 'dinner'];
 
+  const progress = options?.onProgress ?? (() => {});
+  progress({ step: 'guard', status: 'start' });
   const [tasteState, storeRows] = await Promise.all([
     registeredTasteProvider
       ? registeredTasteProvider(userId)
@@ -823,6 +834,9 @@ export async function generateWeeklyPlan(
     ensureDietaryTermsCompiled([...(profile.allergies ?? []), ...(profile.dislikes ?? [])]),
   ]);
 
+  progress({ step: 'guard', status: 'done' });
+
+  progress({ step: 'retrieve', status: 'start' });
   const uniqueSlots = Array.from(new Set(slots));
   const retrievedEntries = await Promise.all(
     uniqueSlots.map(async (slot) => {
@@ -859,6 +873,9 @@ export async function generateWeeklyPlan(
     candidatesBySlot[slot] = ranked;
   }
 
+  progress({ step: 'retrieve', status: 'done' });
+
+  progress({ step: 'ai', status: 'start' });
   let rawSelection: LLMPlanSelection | null = null;
   if (options?.mockLlmSelector) {
     rawSelection = await options.mockLlmSelector({
@@ -889,7 +906,10 @@ export async function generateWeeklyPlan(
     );
   }
 
-  return verifyAndRepairSelection(
+  progress({ step: 'ai', status: 'done' });
+
+  progress({ step: 'budget', status: 'start' });
+  const verified = verifyAndRepairSelection(
     rawSelection,
     days,
     slots,
@@ -901,6 +921,8 @@ export async function generateWeeklyPlan(
     storeRows,
     tasteState.blockedRecipeIds,
   );
+  progress({ step: 'budget', status: 'done' });
+  return verified;
 }
 
 export async function swapMeal(

@@ -182,3 +182,6 @@ export type ApiErrorBody = {
     message: string
   }
 }
+
+/** Giai đoạn tạo thực đơn mà server báo về theo thời gian thực (POST /api/plan/generate, NDJSON). */
+export type PlanStepId = 'guard' | 'retrieve' | 'ai' | 'budget' | 'save'
