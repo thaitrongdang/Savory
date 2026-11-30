@@ -191,10 +191,16 @@ export function RecipeScreen({ recipe, servings, onServings, rating, onRate, sav
           </div>
           <h1 className="mt-2.5 text-[27px] leading-[1.14] font-semibold tracking-[-0.03em]">{displayTitle}</h1>
           <div className="mt-1.5 flex items-center gap-2 text-[13px] text-white/85">
-            <Stars value={recipe.avgRating} size={13} />
-            <span className="tabular">
-              {lang === 'en' ? recipe.avgRating.toString() : recipe.avgRating.toString().replace('.', ',')} · {recipe.ratingCount.toLocaleString('vi-VN')} {t('lượt chấm', 'ratings')}
-            </span>
+            {recipe.ratingCount > 0 ? (
+              <>
+                <Stars value={recipe.avgRating} size={13} />
+                <span className="tabular">
+                  {lang === 'en' ? recipe.avgRating.toString() : recipe.avgRating.toString().replace('.', ',')} · {recipe.ratingCount.toLocaleString('vi-VN')} {t('lượt chấm', recipe.ratingCount === 1 ? 'rating' : 'ratings')}
+                </span>
+              </>
+            ) : (
+              <span>{t('Chưa có lượt chấm', 'No ratings yet')}</span>
+            )}
           </div>
         </div>
       </div>
