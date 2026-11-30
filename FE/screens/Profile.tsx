@@ -79,7 +79,7 @@ export function ProfileScreen({
   return (
     <div className="pb-10">
       <AppHeader
-        eyebrow={t('TÀI KHOẢN & HỒ SƠ', 'ACCOUNT & PROFILE')}
+        eyebrow={t('Tài khoản & hồ sơ', 'Account & profile')}
         title={t('Cá nhân', 'Profile')}
         right={<LanguageToggle compact />}
       />
@@ -88,7 +88,7 @@ export function ProfileScreen({
         {/* 1. Account Identity Card */}
         <Card>
           <div className="flex items-center gap-3.5">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-ink text-[18px] font-semibold text-white">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-lime text-[18px] font-medium text-ink">
               {initials}
             </div>
             <div className="min-w-0 flex-1">
@@ -100,7 +100,7 @@ export function ProfileScreen({
                     onChange={(e) => setNameInput(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && saveName()}
                     autoFocus
-                    className="h-9 w-full rounded-[12px] bg-cream px-3 text-[14px] font-medium text-ink outline-none ring-1 ring-terra/40"
+                    className="h-9 w-full rounded-[12px] bg-cream px-3 text-[14px] font-medium text-ink outline-none ring-1 ring-ink/20"
                     placeholder="Tên hiển thị"
                   />
                   <button
@@ -114,7 +114,7 @@ export function ProfileScreen({
                 </div>
               ) : (
                 <div className="flex items-center gap-1.5">
-                  <h2 className="truncate text-[18px] font-semibold tracking-[-0.02em] text-ink">{session.name}</h2>
+                  <h2 className="truncate text-[20px] font-medium tracking-[-0.02em] text-ink">{session.name}</h2>
                   <button
                     type="button"
                     onClick={() => {
@@ -132,7 +132,7 @@ export function ProfileScreen({
               <span
                 className={cn(
                   'mt-1.5 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium',
-                  isDemo ? 'bg-terra-wash text-terra-dark' : 'bg-lime text-ink',
+                  isDemo ? 'bg-sand text-ink' : 'bg-lime text-ink',
                 )}
               >
                 <Sparkles size={11} />
@@ -144,20 +144,20 @@ export function ProfileScreen({
           {/* 3 Compact Activity Metrics */}
           <div className="mt-4 grid grid-cols-3 divide-x divide-ink/[0.06] border-t border-ink/[0.06] pt-3.5 text-center">
             <button type="button" onClick={onOpenSaved} className="group px-1">
-              <p className="tabular flex items-center justify-center gap-1 text-[17px] font-semibold text-ink group-hover:text-terra">
-                <Bookmark size={14} className="text-terra" /> {savedCount}
+              <p className="tabular flex items-center justify-center gap-1 text-[17px] font-semibold text-ink group-hover:text-ink">
+                <Bookmark size={14} className="text-ink" /> {savedCount}
               </p>
               <p className="mt-0.5 text-[11px] text-muted">{t('Món đã lưu', 'Saved')}</p>
             </button>
             <div className="px-1">
               <p className="tabular flex items-center justify-center gap-1 text-[17px] font-semibold text-ink">
-                <Star size={14} className="fill-[#f59e0b] text-[#f59e0b]" /> {ratingsCount}
+                <Star size={14} className="fill-sand-deep text-sand-deep" /> {ratingsCount}
               </p>
               <p className="mt-0.5 text-[11px] text-muted">{t('Đã chấm sao', 'Rated')}</p>
             </div>
             <div className="px-1">
-              <p className="tabular flex items-center justify-center gap-1 text-[17px] font-semibold text-herb">
-                <Flame size={14} className="text-herb" /> {wallet.streakWeeks}
+              <p className="tabular flex items-center justify-center gap-1 text-[17px] font-semibold text-ink">
+                <Flame size={14} className="text-ink" /> {wallet.streakWeeks}
               </p>
               <p className="mt-0.5 text-[11px] text-muted">{t('Tuần tiết kiệm', 'Streak')}</p>
             </div>
@@ -171,18 +171,18 @@ export function ProfileScreen({
             {profile ? (
               <div className="space-y-3 p-4">
                 <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-[16px] bg-cream p-3">
+                  <div className="rounded-[20px] bg-sand p-3.5">
                     <p className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
-                      <Users size={13} className="text-terra" /> {t('Thành viên', 'Household')}
+                      <Users size={13} className="text-ink/60" /> {t('Thành viên', 'Household')}
                     </p>
                     <p className="mt-1 text-[14px] font-semibold text-ink">
                       {profile.adults} {t('lớn', 'adults')}
                       {profile.children > 0 ? ` · ${profile.children} ${t('bé', 'kids')}` : ''}
                     </p>
                   </div>
-                  <div className="rounded-[16px] bg-cream p-3">
+                  <div className="rounded-[20px] bg-sand p-3.5">
                     <p className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
-                      <Wallet size={13} className="text-herb" /> {t('Ngân sách tuần', 'Weekly budget')}
+                      <Wallet size={13} className="text-ink/60" /> {t('Ngân sách tuần', 'Weekly budget')}
                     </p>
                     <p className="mt-1 text-[14px] font-semibold text-ink">
                       <MoneyText value={profile.weeklyBudget} />
@@ -202,8 +202,8 @@ export function ProfileScreen({
                 )}
 
                 {(taste.aiSummary || taste.aiSummaryEn) && (
-                  <div className="rounded-[14px] bg-info-wash/60 px-3 py-2.5 text-[12.5px] leading-relaxed text-ink/85">
-                    <span className="font-semibold text-info">{t('Khẩu vị AI:', 'AI Palate:')} </span>
+                  <div className="rounded-[14px] bg-mint px-3 py-2.5 text-[12.5px] leading-relaxed text-ink/85">
+                    <span className="font-semibold text-ink">{t('Khẩu vị AI:', 'AI Palate:')} </span>
                     {lang === 'en' ? taste.aiSummaryEn || taste.aiSummary : taste.aiSummary}
                   </div>
                 )}
@@ -234,7 +234,7 @@ export function ProfileScreen({
               className="flex w-full items-center justify-between px-4 py-3.5 text-left text-[14px] font-medium text-ink transition-colors hover:bg-cream/70"
             >
               <span className="inline-flex items-center gap-2.5">
-                <PencilLine size={16} strokeWidth={1.8} className="text-terra" />
+                <PencilLine size={16} strokeWidth={1.8} className="text-ink" />
                 {profile ? t('Chỉnh sửa hồ sơ gia đình (5 bước)', 'Edit family profile (5 steps)') : t('Thiết lập hồ sơ gia đình ngay', 'Set up family profile')}
               </span>
               <ChevronRight size={16} className="text-muted" />
@@ -261,7 +261,7 @@ export function ProfileScreen({
           <SectionTitle>{t('Quyền riêng tư & An toàn', 'Privacy & Safety')}</SectionTitle>
           <Card className="space-y-3">
             <div className="flex items-start gap-2.5">
-              <ShieldCheck size={18} strokeWidth={1.7} className="mt-0.5 shrink-0 text-herb" />
+              <ShieldCheck size={18} strokeWidth={1.7} className="mt-0.5 shrink-0 text-ink/70" />
               <p className="text-[12.5px] leading-relaxed text-muted">
                 <strong className="font-medium text-ink">{t('Sổ tiết kiệm phi lưu ký.', 'Non-custodial savings.')}</strong>{' '}
                 {t(
@@ -271,7 +271,7 @@ export function ProfileScreen({
               </p>
             </div>
             <div className="flex items-start gap-2.5">
-              <Lock size={18} strokeWidth={1.7} className="mt-0.5 shrink-0 text-info" />
+              <Lock size={18} strokeWidth={1.7} className="mt-0.5 shrink-0 text-ink/70" />
               <p className="text-[12.5px] leading-relaxed text-muted">
                 <strong className="font-medium text-ink">{t('Bảo vệ dữ liệu cá nhân.', 'Personal data protection.')}</strong>{' '}
                 {t(
@@ -286,7 +286,7 @@ export function ProfileScreen({
         {/* 4. Session & Danger Zone */}
         <div className="space-y-2.5 pt-1">
           {resetToast && (
-            <p className="animate-fade-in rounded-[14px] bg-herb-wash px-3.5 py-2.5 text-center text-[12.5px] font-medium text-herb">
+            <p className="animate-fade-in rounded-[14px] bg-lime px-3.5 py-2.5 text-center text-[12.5px] font-medium text-ink">
               {t('Đã khôi phục dữ liệu mẫu mặc định.', 'Default demo data restored.')}
             </p>
           )}
