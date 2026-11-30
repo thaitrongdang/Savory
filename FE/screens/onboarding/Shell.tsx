@@ -56,19 +56,19 @@ export function OnboardingShell({ step, title, subtitle, children, ctaLabel, onN
           type="button"
           onClick={onBack}
           aria-label={t('Quay lại', 'Back')}
-          className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white shadow-card', !onBack && 'invisible')}
+          className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white', !onBack && 'invisible')}
         >
           <ChevronLeft size={18} strokeWidth={1.8} />
         </button>
         <div className="flex flex-1 gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={TOTAL_STEPS} aria-valuenow={step + 1} aria-label={t('Tiến độ khai báo', 'Setup progress')}>
           {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
-            <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-ink/10">
-              <span className={cn('block h-full rounded-full bg-terra transition-all duration-500', i <= step ? 'w-full' : 'w-0')} />
+            <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-white">
+              <span className={cn('block h-full rounded-full bg-sand-deep transition-all duration-500', i <= step ? 'w-full' : 'w-0')} />
             </span>
           ))}
         </div>
         {onSkip ? (
-          <button type="button" onClick={onSkip} className="h-9 shrink-0 rounded-full bg-white px-3.5 text-[13px] font-medium shadow-card">
+          <button type="button" onClick={onSkip} className="h-9 shrink-0 rounded-full px-2 text-[14px] font-medium">
             {t('Bỏ qua', 'Skip')}
           </button>
         ) : (
@@ -78,10 +78,10 @@ export function OnboardingShell({ step, title, subtitle, children, ctaLabel, onN
         )}
       </div>
       <div key={step} className="animate-fade-up px-5 pt-6">
-        <p className="text-[13px] font-medium tracking-wide text-terra uppercase">
+        <p className="text-[13px] font-medium text-muted">
           {t('Bước', 'Step')} {step + 1}/{TOTAL_STEPS}
         </p>
-        <h1 className="mt-1.5 text-[27px] leading-[1.16] font-semibold tracking-[-0.03em]">{shownTitle}</h1>
+        <h1 className="mt-1.5 text-[30px] leading-[1.12] font-medium tracking-[-0.03em]">{shownTitle}</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-muted">{shownSub}</p>
       </div>
       <div className="flex-1 px-5 pt-6 pb-2">{children}</div>

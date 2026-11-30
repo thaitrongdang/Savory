@@ -35,17 +35,17 @@ export function TabBar() {
           <Link
             key={t.to}
             href={t.to}
-            className={cn('relative flex flex-1 flex-col items-center gap-1 py-1 transition-colors', isActive ? 'text-terra' : 'text-muted hover:text-ink')}
+            className={cn('relative flex flex-1 flex-col items-center gap-1 py-0.5 transition-colors', isActive ? 'text-ink' : 'text-muted hover:text-ink')}
           >
-            <span className="relative">
-              <t.icon size={23} strokeWidth={isActive ? 1.9 : 1.6} />
+            <span className={cn('relative flex h-8 w-14 items-center justify-center rounded-full transition-colors', isActive && 'bg-lime')}>
+              <t.icon size={21} strokeWidth={isActive ? 1.9 : 1.6} />
               {t.badge && count > 0 && (
-                <span className="tabular absolute -top-1.5 -right-2.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-terra px-1 text-[10px] font-semibold text-white ring-2 ring-white">
+                <span className="tabular absolute -top-1 right-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-terra px-1 text-[10px] font-semibold text-white ring-2 ring-white">
                   {count}
                 </span>
               )}
             </span>
-            <span className="text-[11px] font-medium">{lang === 'en' ? t.labelEn : t.label}</span>
+            <span className={cn('text-[11px]', isActive ? 'font-semibold' : 'font-medium')}>{lang === 'en' ? t.labelEn : t.label}</span>
           </Link>
         )
       })}

@@ -106,23 +106,23 @@ export function ScheduleStep({ draft, update, focus }: StepProps) {
                   past
                     ? 'cursor-not-allowed bg-ink/[0.04] text-muted/45 line-through'
                     : on
-                      ? 'bg-terra text-white shadow-[0_6px_14px_-6px_rgba(232,76,43,0.6)]'
+                      ? 'bg-[#141414] text-white'
                       : 'bg-white text-ink shadow-card hover:bg-cream-deep',
-                  isToday && !on && 'ring-1.5 ring-terra/50',
+                  isToday && !on && 'ring-1.5 ring-ink/30',
                 )}
               >
                 <span className="text-[11px] leading-none font-semibold">{trDayShort(i, lang)}</span>
                 <span className={cn('tabular mt-0.5 text-[10px] leading-none', on ? 'text-white/80' : 'text-muted/75')}>
                   {String(dayNumbers[i]).padStart(2, '0')}
                 </span>
-                {isToday && <span className={cn('absolute bottom-1 h-1 w-1 rounded-full', on ? 'bg-white' : 'bg-terra')} />}
+                {isToday && <span className={cn('absolute bottom-1 h-1 w-1 rounded-full', on ? 'bg-white' : 'bg-ink')} />}
               </button>
             )
           })}
         </div>
 
         <p className="mt-2.5 flex items-center gap-1.5 px-1 text-[11.5px] text-muted">
-          <CalendarClock size={13} strokeWidth={1.8} className="shrink-0 text-terra" />
+          <CalendarClock size={13} strokeWidth={1.8} className="shrink-0 text-ink" />
           <span>
             {todayIdx > 0
               ? t(

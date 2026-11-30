@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { Be_Vietnam_Pro } from 'next/font/google'
 import { RoutePreloader } from '@/components/effects/ReactBits'
 import { WelcomePreloader } from '@/components/effects/WelcomePreloader'
 import { LanguageProvider } from '@/state/LanguageContext'
@@ -11,9 +12,12 @@ export const metadata: Metadata = {
   icons: { icon: '/favicon.png' },
 }
 
+/** Grotesk hình học, đủ dấu tiếng Việt — thay font hệ thống mặc định. */
+const appFont = Be_Vietnam_Pro({ weight: ['300', '400', '500', '600', '700'], subsets: ['latin', 'vietnamese'], variable: '--font-app', display: 'swap' })
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="vi">
+    <html lang="vi" className={appFont.variable}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
