@@ -81,3 +81,10 @@ export function isPlanCycleFinished(
   const lastPlannedDay = Math.max(...plan.meals.map((m) => m.day))
   return todayDayIndex(now) > lastPlannedDay
 }
+
+/** Thứ Hai của tuần hiện tại (giờ Việt Nam), dạng YYYY-MM-DD — khớp với meal_plans.week_start. */
+export function currentMondayIso(now = new Date()): string {
+  const vn = vnNow(now)
+  const monday = new Date(Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate() - todayDayIndex(now)))
+  return monday.toISOString().slice(0, 10)
+}
