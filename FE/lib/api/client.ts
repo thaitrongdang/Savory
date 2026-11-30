@@ -64,6 +64,7 @@ export const savoryApi = {
     request<{ ok: true }>('/api/profile', { method: 'POST', body: JSON.stringify(profile) }),
 
   getCurrentPlan: () => request<ApiWeeklyPlan | null>('/api/plan/current'),
+  getPlanHistory: () => request<Array<ApiWeeklyPlan & { status: 'active' | 'done' }>>('/api/plan/history'),
   generatePlan: (payload: { budget_vnd?: number; profile?: ApiProfile; locale?: 'vi' | 'en' }) =>
     request<ApiWeeklyPlan>('/api/plan/generate', { method: 'POST', body: JSON.stringify(payload) }),
   /**

@@ -24,7 +24,9 @@ export function PhoneFrame({ desktop, scale, children }: { desktop: boolean; sca
         <div
           className="relative h-full w-full rounded-[62px] bg-ink p-[8px] shadow-[0_50px_100px_-30px_rgba(25,26,24,0.45),0_30px_60px_-30px_rgba(25,26,24,0.35),inset_0_0_0_1.5px_#3a3b39]"
         >
-          <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[54px] bg-cream">
+          {/* clip-path cắt cả các lớp đang chạy hiệu ứng (chuyển trang, màn tải) — overflow-hidden + bo góc
+              không cắt được lớp riêng của trình duyệt, làm lộ 2 góc trắng ở đáy. */}
+          <div className="relative isolate flex h-full w-full flex-col overflow-hidden rounded-[54px] bg-cream [clip-path:inset(0_round_54px)]">
             <StatusBar />
             {children}
             <span className="pointer-events-none absolute bottom-2 left-1/2 z-50 h-[5px] w-[134px] -translate-x-1/2 rounded-full bg-ink/85" />
