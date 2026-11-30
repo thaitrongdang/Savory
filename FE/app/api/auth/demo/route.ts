@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import { ApiError, handle, json } from '../../_lib/http';
 
 /**
- * POST /api/auth/demo → đăng nhập nhanh tài khoản demo (nút "Dùng thử nhanh" trên landing).
+ * POST /api/auth/demo → đăng nhập nhanh tài khoản demo (nút "Dùng thử nhanh" ở màn đăng nhập).
  * Mật khẩu demo chỉ nằm ở biến môi trường server (DEMO_EMAIL, DEMO_PASSWORD), không lộ ra trình duyệt.
  * Phiên được ghi vào cookie; sau đó frontend điều hướng tới /workspace.
  */

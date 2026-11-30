@@ -62,7 +62,7 @@ npm run dev                          # http://localhost:3000
 | `SEPAY_BANK_ACCOUNT`, `SEPAY_BANK_CODE` | Số tài khoản nhận và mã ngân hàng (`short_name` theo qr.sepay.vn/banks.json) để tạo ảnh VietQR |
 | `DEMO_EMAIL`, `DEMO_PASSWORD` | Tài khoản "Dùng thử nhanh" (mật khẩu chỉ ở server) |
 | `NEXT_PUBLIC_USE_API` | `true` để app dùng API thật |
-| `NEXT_PUBLIC_DEPLOY_MODE`, `NEXT_PUBLIC_APP_URL` | Tách deploy app/landing (xem ghi chú trong `.env.example`) |
+| `NEXT_PUBLIC_APP_URL` | (Tuỳ chọn) link app cho mã QR "mở trên điện thoại"; để trống thì dùng domain hiện tại |
 
 ### Cơ sở dữ liệu
 

@@ -76,9 +76,11 @@ export function RecipeCard({ recipe, saved, onClick }: { recipe: Recipe; saved?:
           <span className="inline-flex items-center gap-1">
             <Flame size={13} strokeWidth={1.8} /> {recipe.kcalPerServing} kcal
           </span>
-          <span className="tabular inline-flex items-center gap-1">
-            <Star size={13} strokeWidth={1.8} className="fill-gold text-gold" /> {lang === 'en' ? recipe.avgRating.toString() : recipe.avgRating.toString().replace('.', ',')}
-          </span>
+          {recipe.ratingCount > 0 && (
+            <span className="tabular inline-flex items-center gap-1">
+              <Star size={13} strokeWidth={1.8} className="fill-gold text-gold" /> {lang === 'en' ? recipe.avgRating.toString() : recipe.avgRating.toString().replace('.', ',')}
+            </span>
+          )}
         </div>
       </div>
     </button>

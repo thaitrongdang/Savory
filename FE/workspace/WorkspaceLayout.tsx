@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ArrowLeft, Play } from 'lucide-react'
+import { Play } from 'lucide-react'
 import { AppStoreProvider, useApp } from '@/state/AppStore'
 import { defaultProfile } from '@/data/mock'
 import { LanguageToggle, useLang } from '@/state/LanguageContext'
@@ -70,7 +70,7 @@ export function WorkspaceLayout({ children }: { children: ReactNode }) {
 
             <header className="relative z-10 mx-auto flex h-[68px] w-full max-w-[1160px] shrink-0 items-center justify-between gap-4 px-6">
               <div className="flex items-center gap-3">
-                <Link href="/" className="transition-opacity hover:opacity-80">
+                <Link href="/workspace" className="transition-opacity hover:opacity-80">
                   <Logo />
                 </Link>
                 <span className="h-4 w-px bg-ink/10" />
@@ -87,14 +87,6 @@ export function WorkspaceLayout({ children }: { children: ReactNode }) {
                   >
                     <Play size={13} className="fill-terra text-terra" /> {t('Xem Demo', 'Watch Demo')}
                   </button>
-                )}
-                {!isStandaloneApp && (
-                  <Link
-                    href="/"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-[13px] font-medium text-ink shadow-card transition-colors hover:bg-cream-deep"
-                  >
-                    <ArrowLeft size={14} strokeWidth={1.8} /> {t('Trang chủ', 'Home')}
-                  </Link>
                 )}
               </div>
             </header>

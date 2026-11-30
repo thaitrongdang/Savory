@@ -66,7 +66,7 @@ function CopyCode({ code }: { code: string }) {
 }
 
 const STAGES = [
-  { icon: CircleCheck, title: 'SePay đã xác nhận thanh toán', titleEn: 'SePay confirmed payment', sub: 'Tiền chuyển thẳng tới siêu thị', subEn: 'Funds transferred directly to supermarket' },
+  { icon: CircleCheck, title: 'SePay đã xác nhận thanh toán', titleEn: 'SePay confirmed payment', sub: 'Đơn được xác nhận tự động, không cần gửi biên lai', subEn: 'Order confirmed automatically, no receipt needed' },
   { icon: PackageCheck, title: 'Siêu thị đang soạn hàng', titleEn: 'Supermarket packing order', sub: 'Kiểm tra hạn dùng từng món', subEn: 'Checking freshness of each item' },
   { icon: Truck, title: 'Đang giao hàng...', titleEn: 'Out for delivery...', sub: 'Dự kiến trong 45 phút', subEn: 'Estimated within 45 mins' },
   { icon: House, title: 'Đã giao tận nhà ✓', titleEn: 'Delivered to your door ✓', sub: 'Chúc cả nhà nấu ăn vui vẻ', subEn: 'Enjoy cooking with your family' },
@@ -224,7 +224,8 @@ export function PaymentScreen({ order, store, remainingSec, deliveryStage, onBac
             <p className="text-[12px] text-muted">{t('Số tiền', 'Amount')}</p>
             <MoneyText value={order.total} className="text-[32px] leading-tight font-semibold tracking-[-0.03em] text-terra" />
             <p className="mt-1 text-[13px] text-muted">
-              {t('Người nhận:', 'Recipient:')} <span className="font-medium text-ink">{store.name}</span> · {order.bankCode || 'MB Bank'}
+              {t('Đơn tại', 'Order at')} <span className="font-medium text-ink">{store.name}</span> · {t('Người nhận: tài khoản thử nghiệm Savory', 'Payee: Savory test account')}
+              {order.bankCode ? <span> · {order.bankCode}</span> : null}
               {order.bankAccount ? <span className="tabular"> · {order.bankAccount}</span> : null}
             </p>
           </div>
@@ -263,7 +264,12 @@ export function PaymentScreen({ order, store, remainingSec, deliveryStage, onBac
         {error ? <p className="rounded-[14px] bg-alert-wash px-4 py-3 text-[13px] text-alert">{error}</p> : null}
         <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
           <ShieldCheck size={13} strokeWidth={1.8} className="mt-px shrink-0" />
-          <span>Bạn chuyển khoản trực tiếp cho siêu thị qua ứng dụng ngân hàng. Savory không giữ tiền và không lưu thông tin thẻ.</span>
+          <span>
+            {t(
+              'Bản thử nghiệm: tiền chuyển vào tài khoản nhận của Savory để SePay xác nhận đơn tự động. Bản chính thức sẽ chuyển thẳng cho siêu thị đối tác. Savory không lưu thông tin thẻ.',
+              'Pilot version: payments go to Savory’s receiving account so SePay can confirm orders automatically. The production version will pay partner supermarkets directly. Savory never stores card details.',
+            )}
+          </span>
         </p>
       </div>
     </div>
