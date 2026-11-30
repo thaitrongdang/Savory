@@ -213,7 +213,7 @@ export function FamilyStep({ draft, update, focus, onSkip }: StepProps & { onSki
                     <span className={cn('block text-[12px]', selected ? 'text-ink/60' : 'text-muted')}>{t(g.desc, g.descEn)}</span>
                   </span>
                   {selected ? (
-                    <span className="animate-pop inline-flex shrink-0 items-center gap-1 rounded-full bg-[#141414] px-2.5 py-1 text-[12px] font-medium text-white">
+                    <span className="animate-pop inline-flex shrink-0 items-center gap-1 rounded-full bg-brand px-2.5 py-1 text-[12px] font-medium text-white">
                       <Check size={12} strokeWidth={2.6} /> {t('Đã chọn', 'Selected')}
                     </span>
                   ) : (
