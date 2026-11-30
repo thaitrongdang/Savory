@@ -21,6 +21,7 @@ import {
   Wheat,
   type LucideIcon,
 } from 'lucide-react'
+import { InfoDot } from '@/components/guide/Guide'
 import type { Cart, StoreId } from '@/lib/types'
 import { productUrl, storeTotal } from '@/data/mock'
 import { Button, Card, Empty, MoneyText } from '@/components/ui'
@@ -220,11 +221,14 @@ export function CartScreen({
               </span>
             }
           >
-            {cart.stores.length === 2
-              ? t('So giá Co.op Online & GO!', 'Compare Co.op Online & GO!')
-              : t(`So giá ${cart.stores.length} siêu thị`, `Compare ${cart.stores.length} Supermarkets`)}
+            <span className="inline-flex items-center gap-1.5">
+              {cart.stores.length === 2
+                ? t('So giá Co.op Online & GO!', 'Compare Co.op Online & GO!')
+                : t(`So giá ${cart.stores.length} siêu thị`, `Compare ${cart.stores.length} Supermarkets`)}
+              <InfoDot topic="cart-compare" />
+            </span>
           </SectionTitle>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div data-guide="cart-compare" className="grid grid-cols-2 gap-2.5">
             {totals.map(({ store, total }) => {
               const active = store.id === cart.selectedStore
               const isCheapest = store.id === cheapest.store.id

@@ -12,6 +12,7 @@ import { navigateWithPreload } from '@/components/effects/ReactBits'
 import { DEVICE_H, PhoneFrame } from './PhoneFrame'
 import { MobileHandoffCard } from './MobileHandoffCard'
 import { TabLoader } from './TabLoader'
+import { GuideProvider } from '@/components/guide/Guide'
 import { useMediaQuery, useViewport } from './useMedia'
 
 type Mode = 'demo' | 'interactive'
@@ -61,6 +62,7 @@ export function WorkspaceLayout({ children }: { children: ReactNode }) {
   return (
     <AppStoreProvider>
       <WorkspaceCtx.Provider value={{ setMode, replayNonce }}>
+        <GuideProvider>
         {/* 1. Full-Stage Desktop Auto-Demo Walkthrough */}
         {isDemo && wide ? (
           <div className="min-h-screen bg-cream">{children}</div>
@@ -125,6 +127,7 @@ export function WorkspaceLayout({ children }: { children: ReactNode }) {
             <TabLoader />
           </PhoneFrame>
         )}
+        </GuideProvider>
       </WorkspaceCtx.Provider>
     </AppStoreProvider>
   )
