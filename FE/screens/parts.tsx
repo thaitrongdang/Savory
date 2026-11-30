@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { ArrowLeft, Clock } from 'lucide-react'
 import type { Recipe } from '@/lib/types'
 import { Badge, MoneyText } from '@/components/ui'
+import Link from 'next/link'
 import { Logo } from '@/components/Logo'
 import { useLang } from '@/state/LanguageContext'
 import { trRecipeTitle } from '@/lib/i18n/en'
@@ -42,9 +43,15 @@ export function AppHeader({
             <span>{backLabel}</span>
           </button>
         ) : (
-          <Logo className="h-[22px] sm:h-[24px]" />
+          <Link href="/workspace/plan" aria-label="Về Thực đơn">
+            <Logo className="h-[22px] sm:h-[24px]" />
+          </Link>
         )}
-        {onBack && <Logo className="h-[20px]" />}
+        {onBack && (
+          <Link href="/workspace/plan" aria-label="Về Thực đơn">
+            <Logo className="h-[20px]" />
+          </Link>
+        )}
       </div>
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
