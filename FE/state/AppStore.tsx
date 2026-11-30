@@ -30,8 +30,9 @@ export interface GenStep {
   /** ms tính từ lúc server nhận yêu cầu */
   startMs?: number
   endMs?: number
-  /** Date.now() lúc trình duyệt nhận tin "bắt đầu" — để đếm giây cho bước đang chạy */
+  /** Date.now() lúc trình duyệt nhận tin "bắt đầu" / "xong" — số giây hiển thị khớp với đồng hồ trên màn */
   startAt?: number
+  endAt?: number
 }
 /** Tiến độ tạo thực đơn theo thời gian thực, để màn chờ hiển thị đúng như server đang chạy. */
 export interface GenProgress {
@@ -588,7 +589,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     },
     loginDemo,
     ensureDemo: () => {
-      if (!profile) loginDemo()
+      // Chỉ mở tài khoản demo khi chưa đăng nhập. Tài khoản thật chưa có hồ sơ (vừa đăng ký Gmail/Google)
+      // bấm các nút nhảy bước trên máy tính thì vẫn giữ tài khoản của họ, không bị đổi sang demo.
+      if (!account) loginDemo()
     },
     logout,
     deleteAccount: () => {
@@ -654,7 +657,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       const run = ++genRunRef.current
       const live = () => genRunRef.current === run
       const t0 = Date.now()
-      setGenProgress({ ...freshGen(), startedAt: t0 })
+      // Bước đầu (đọc hồ sơ) sáng ngay khi gửi yêu cầu — app đang lưu hồ sơ lên server trước khi AI chạy.
+      const init = freshGen()
+      setGenProgress({ ...init, startedAt: t0, steps: { ...init.steps, guard: { status: 'active', startAt: t0 } } })
       const onStep = (e: { step: PlanStepId; status: 'start' | 'done'; ms: number }) => {
         if (!live()) return
         setGenProgress((g) =>
@@ -662,7 +667,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
             ...g,
             steps: {
               ...g.steps,
-              [e.step]: e.status === 'start' ? { status: 'active', startMs: e.ms, startAt: Date.now() } : { ...g.steps[e.step], status: 'done', endMs: e.ms },
+              [e.step]:
+                e.status === 'start'
+                  ? { status: 'active', startMs: e.ms, startAt: g.steps[e.step].startAt ?? Date.now() }
+                  : { ...g.steps[e.step], status: 'done', endMs: e.ms, endAt: Date.now() },
             },
           },
         )
@@ -674,7 +682,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           g && {
             ...g,
             finishedAt: Date.now(),
-            steps: Object.fromEntries(GEN_STEPS.map((k) => [k, { ...g.steps[k], status: 'done' }])) as Record<PlanStepId, GenStep>,
+            steps: Object.fromEntries(GEN_STEPS.map((k) => [k, { ...g.steps[k], status: 'done', endAt: g.steps[k].endAt ?? Date.now() }])) as Record<PlanStepId, GenStep>,
           },
         )
         window.setTimeout(() => {

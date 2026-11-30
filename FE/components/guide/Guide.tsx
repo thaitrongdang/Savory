@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { usePathname, useRouter } from 'next/navigation'
 import { X } from 'lucide-react'
 import { useLang } from '@/state/LanguageContext'
 import { cn } from '@/lib/format'
@@ -20,6 +21,24 @@ export interface GuideTopic {
 }
 
 export const GUIDE_TOPICS: Record<string, GuideTopic> = {
+  'onb-progress': {
+    title: 'Năm bước lên thực đơn',
+    titleEn: 'Five steps to your plan',
+    body: 'Savory hỏi 5 điều: số người ăn, lịch nấu, khẩu vị, đồ có sẵn và ngân sách. Thanh này cho biết bạn đang ở bước nào.',
+    bodyEn: 'Savory asks 5 things: household, schedule, taste, pantry and budget. This bar shows where you are.',
+  },
+  'onb-form': {
+    title: 'Trả lời từng câu',
+    titleEn: 'Answer each question',
+    body: 'Chọn hoặc nhập thông tin ở đây. Dị ứng bị chặn tuyệt đối, món không thích sẽ được hạn chế.',
+    bodyEn: 'Pick or type your answers here. Allergies are hard-blocked; dislikes are avoided.',
+  },
+  'onboarding-cta': {
+    title: 'Sang bước tiếp',
+    titleEn: 'Go to the next step',
+    body: 'Xong mỗi bước thì bấm đây. Ở bước cuối, Savory AI lên thực đơn 7 ngày vừa ngân sách của bạn.',
+    bodyEn: 'Tap here after each step. On the last one, Savory AI builds a 7-day plan within your budget.',
+  },
   'plan-cost': {
     title: 'Chi phí đi chợ dự kiến',
     titleEn: 'Estimated grocery cost',
@@ -68,6 +87,24 @@ export const GUIDE_TOPICS: Record<string, GuideTopic> = {
     body: 'Cùng giỏ nguyên liệu, giá thật ở Co.op Online và GO!. Savory chọn sẵn nơi rẻ hơn; bấm để đổi nếu bạn muốn.',
     bodyEn: 'The same basket priced at Co.op Online and GO!. Savory preselects the cheaper one; tap to switch.',
   },
+  'recipes-search': {
+    title: 'Tìm công thức',
+    titleEn: 'Search recipes',
+    body: 'Gõ tên món hoặc nguyên liệu, có dấu hay không dấu đều được.',
+    bodyEn: 'Type a dish or ingredient, with or without Vietnamese accents.',
+  },
+  'recipes-filters': {
+    title: 'Lọc nhanh',
+    titleEn: 'Quick filters',
+    body: 'Xem món trong thực đơn, món đã lưu, hoặc món nấu ngay được với đồ nhà đang có.',
+    bodyEn: 'See dishes in your plan, saved ones, or what you can cook with your pantry.',
+  },
+  checkout: {
+    title: 'Thanh toán VietQR',
+    titleEn: 'Pay with VietQR',
+    body: 'Bỏ chọn món nhà đã có rồi bấm đây. Quét mã bằng app ngân hàng, đơn được xác nhận tự động.',
+    bodyEn: 'Untick what you already have, then tap here. Scan with any banking app and the order is confirmed automatically.',
+  },
   'wallet-savings': {
     title: 'Sổ tiết kiệm',
     titleEn: 'Savings ledger',
@@ -76,16 +113,41 @@ export const GUIDE_TOPICS: Record<string, GuideTopic> = {
   },
 }
 
-/** Thứ tự tutorial trên màn Thực đơn. */
-export const PLAN_TOUR = ['plan-cost', 'create-cart', 'change-plan', 'plan-days', 'swap', 'tabbar']
+/** Một bước hướng dẫn; `path` = màn cần mở trước khi soi (tutorial tự chuyển màn). */
+export interface TourStep {
+  topic: string
+  path?: string
+}
 
-type Run = { topics: string[]; index: number; mode: 'tour' | 'single'; onEnd?: () => void }
+/** Giai đoạn 1 — lúc tạo plan (khai báo 5 bước). */
+export const ONBOARDING_TOUR: TourStep[] = [{ topic: 'onb-progress' }, { topic: 'onb-form' }, { topic: 'onboarding-cta' }]
+/** Giai đoạn 2 — giao diện chính (Thực đơn), rồi giai đoạn 3 — các màn phụ. */
+export const MAIN_TOUR: TourStep[] = [
+  { topic: 'plan-cost', path: '/workspace/plan' },
+  { topic: 'create-cart', path: '/workspace/plan' },
+  { topic: 'change-plan', path: '/workspace/plan' },
+  { topic: 'plan-days', path: '/workspace/plan' },
+  { topic: 'swap', path: '/workspace/plan' },
+  { topic: 'tabbar', path: '/workspace/plan' },
+  { topic: 'recipes-search', path: '/workspace/recipes' },
+  { topic: 'recipes-filters', path: '/workspace/recipes' },
+  { topic: 'cart-compare', path: '/workspace/cart' },
+  { topic: 'checkout', path: '/workspace/cart' },
+  { topic: 'wallet-savings', path: '/workspace/wallet' },
+]
+/** Giữ tên cũ cho chỗ khác đang dùng. */
+export const PLAN_TOUR = MAIN_TOUR
+
+type Run = { steps: TourStep[]; index: number; mode: 'tour' | 'single'; onEnd?: () => void }
 interface GuideApi {
-  startTour: (topics: string[], onEnd?: () => void) => void
+  startTour: (steps: TourStep[], onEnd?: () => void) => void
   showTopic: (topic: string) => void
   active: boolean
+  /** Hết tutorial → mở màn đặt mục tiêu ví tiết kiệm (GoalPromptHost hiển thị). */
+  goalRequested: boolean
+  requestGoal: (open: boolean) => void
 }
-const GuideCtx = createContext<GuideApi>({ startTour: () => {}, showTopic: () => {}, active: false })
+const GuideCtx = createContext<GuideApi>({ startTour: () => {}, showTopic: () => {}, active: false, goalRequested: false, requestGoal: () => {} })
 export const useGuide = () => useContext(GuideCtx)
 
 /** Tìm phần tử đang hiển thị gắn data-guide (bỏ qua bản ẩn). */
@@ -94,16 +156,25 @@ function findTarget(topic: string): HTMLElement | null {
   return els.find((el) => el.getClientRects().length > 0 && el.offsetParent !== null) ?? els[0] ?? null
 }
 
-export function GuideProvider({ children, tourTopics = PLAN_TOUR }: { children: ReactNode; tourTopics?: string[] }) {
+export function GuideProvider({ children }: { children: ReactNode }) {
+  const router = useRouter()
+  const pathname = usePathname()
   const [run, setRun] = useState<Run | null>(null)
-  const [lastTour, setLastTour] = useState<{ topics: string[]; onEnd?: () => void } | null>(null)
+  const [lastTour, setLastTour] = useState<{ steps: TourStep[]; onEnd?: () => void } | null>(null)
+  const [goalRequested, requestGoal] = useState(false)
 
-  const startTour = useCallback((topics: string[], onEnd?: () => void) => {
-    setLastTour({ topics, onEnd })
-    setRun({ topics, index: 0, mode: 'tour', onEnd })
+  const startTour = useCallback((steps: TourStep[], onEnd?: () => void) => {
+    setLastTour({ steps, onEnd })
+    setRun({ steps, index: 0, mode: 'tour', onEnd })
   }, [])
-  const showTopic = useCallback((topic: string) => setRun({ topics: [topic], index: 0, mode: 'single' }), [])
-  const api = useMemo(() => ({ startTour, showTopic, active: !!run }), [startTour, showTopic, run])
+  const showTopic = useCallback((topic: string) => setRun({ steps: [{ topic }], index: 0, mode: 'single' }), [])
+  const api = useMemo(() => ({ startTour, showTopic, active: !!run, goalRequested, requestGoal }), [startTour, showTopic, run, goalRequested])
+
+  // Bước cần màn khác → tự chuyển màn, Spotlight chờ phần tử xuất hiện rồi mới soi.
+  const step = run?.steps[run.index]
+  useEffect(() => {
+    if (step?.path && pathname !== step.path) router.push(step.path)
+  }, [step?.path, pathname, router])
 
   const end = () => {
     const cb = run?.mode === 'tour' ? run.onEnd : undefined
@@ -114,16 +185,17 @@ export function GuideProvider({ children, tourTopics = PLAN_TOUR }: { children: 
   return (
     <GuideCtx.Provider value={api}>
       {children}
-      {run && (
+      {run && step && (
         <Spotlight
-          key={`${run.mode}-${run.index}-${run.topics[run.index]}`}
+          key={`${run.mode}-${run.index}-${step.topic}`}
           run={run}
+          ready={!step.path || pathname === step.path}
           onPrev={() => setRun({ ...run, index: Math.max(0, run.index - 1) })}
-          onNext={() => (run.index + 1 < run.topics.length ? setRun({ ...run, index: run.index + 1 }) : end())}
+          onNext={() => (run.index + 1 < run.steps.length ? setRun({ ...run, index: run.index + 1 }) : end())}
           onClose={end}
           onReplay={() => {
-            const tour = lastTour ?? { topics: tourTopics }
-            setRun({ topics: tour.topics, index: 0, mode: 'tour', onEnd: tour.onEnd })
+            const tour = lastTour ?? { steps: MAIN_TOUR }
+            setRun({ steps: tour.steps, index: 0, mode: 'tour', onEnd: tour.onEnd })
           }}
         />
       )}
@@ -134,32 +206,45 @@ export function GuideProvider({ children, tourTopics = PLAN_TOUR }: { children: 
 const PAD = 6
 const CARD_W = 340
 
-function Spotlight({ run, onPrev, onNext, onClose, onReplay }: { run: Run; onPrev: () => void; onNext: () => void; onClose: () => void; onReplay: () => void }) {
+function Spotlight({ run, ready, onPrev, onNext, onClose, onReplay }: { run: Run; ready: boolean; onPrev: () => void; onNext: () => void; onClose: () => void; onReplay: () => void }) {
   const { lang, t } = useLang()
-  const topicId = run.topics[run.index]
+  const topicId = run.steps[run.index].topic
   const topic = GUIDE_TOPICS[topicId]
   const [rect, setRect] = useState<DOMRect | null>(null)
   const [vw, setVw] = useState(0)
   const [vh, setVh] = useState(0)
 
+  // Chờ phần tử xuất hiện (màn mới vừa chuyển tới), cuộn tới ngay rồi mới hiện — thẻ bật lên tại chỗ, không trượt.
   useLayoutEffect(() => {
-    const el = findTarget(topicId)
-    el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    if (!ready) return
+    let alive = true
+    let tries = 0
+    let timer = 0
     const measure = () => {
       setVw(window.innerWidth)
       setVh(window.innerHeight)
       setRect(findTarget(topicId)?.getBoundingClientRect() ?? null)
     }
-    measure()
-    const id = window.setTimeout(measure, 380)
+    const find = () => {
+      if (!alive) return
+      const el = findTarget(topicId)
+      if (!el && tries++ < 30) {
+        timer = window.setTimeout(find, 120)
+        return
+      }
+      el?.scrollIntoView({ block: 'center', behavior: 'auto' })
+      timer = window.setTimeout(measure, 60)
+    }
+    find()
     window.addEventListener('resize', measure)
     window.addEventListener('scroll', measure, true)
     return () => {
-      window.clearTimeout(id)
+      alive = false
+      window.clearTimeout(timer)
       window.removeEventListener('resize', measure)
       window.removeEventListener('scroll', measure, true)
     }
-  }, [topicId])
+  }, [topicId, ready])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -173,7 +258,8 @@ function Spotlight({ run, onPrev, onNext, onClose, onReplay }: { run: Run; onPre
 
   if (typeof document === 'undefined' || !topic) return null
   const tour = run.mode === 'tour'
-  const total = run.topics.length
+  const total = run.steps.length
+  const shown = vw > 0
 
   // Thẻ chú thích: dưới phần được soi nếu đủ chỗ, không thì phía trên; luôn nằm trong màn hình.
   const cardW = Math.min(CARD_W, vw - 32)
@@ -195,7 +281,7 @@ function Spotlight({ run, onPrev, onNext, onClose, onReplay }: { run: Run; onPre
     <div className="fixed inset-0 z-[200]" role="dialog" aria-modal="true" aria-label={lang === 'en' ? topic.titleEn : topic.title}>
       {rect ? (
         <div
-          className="pointer-events-none absolute rounded-[22px] transition-all duration-300 ease-out"
+          className="animate-fade-in pointer-events-none absolute rounded-[22px]"
           style={{
             top: rect.top - PAD,
             left: rect.left - PAD,
@@ -220,16 +306,23 @@ function Spotlight({ run, onPrev, onNext, onClose, onReplay }: { run: Run; onPre
         </button>
       )}
 
-      {rect && !pinned && (
+      {shown && rect && !pinned && (
         <span
           aria-hidden
           className="absolute h-0 w-0 border-x-8 border-x-transparent"
           style={below ? { top: cardTop - 8, left: arrowLeft, borderBottom: '8px solid #fff' } : { top: rect.top - PAD - 15, left: arrowLeft, borderTop: '8px solid #fff' }}
         />
       )}
+      {shown && (
       <div
-        className="animate-fade-up absolute flex flex-col rounded-[22px] bg-white p-[18px] text-ink shadow-[0_24px_48px_-20px_rgba(0,0,0,0.45)]"
-        style={{ ...(cardBottom !== undefined ? { bottom: cardBottom } : { top: cardTop }), left: cardLeft, width: cardW, animationDuration: '260ms' }}
+        className="guide-pop absolute flex flex-col rounded-[22px] bg-white p-[18px] text-ink shadow-[0_24px_48px_-20px_rgba(0,0,0,0.45)]"
+        style={{
+          ...(cardBottom !== undefined ? { bottom: cardBottom } : { top: cardTop }),
+          left: cardLeft,
+          width: cardW,
+          // Bật ra từ phía mũi tên chỉ vào phần được soi.
+          transformOrigin: `${Math.round(arrowLeft - cardLeft + 8)}px ${below ? 'top' : 'bottom'}`,
+        }}
       >
         <div className="flex items-start justify-between gap-3">
           <p className="text-[12px] font-bold text-brand-dark">{tour ? `${t('Bước', 'Step')} ${run.index + 1}/${total}` : t('Hướng dẫn', 'Guide')}</p>
@@ -244,8 +337,8 @@ function Spotlight({ run, onPrev, onNext, onClose, onReplay }: { run: Run; onPre
         <div className="mt-4 flex items-center justify-between gap-2">
           {tour ? (
             <span className="flex gap-1" aria-hidden>
-              {run.topics.map((k, i) => (
-                <span key={k} className={cn('h-[7px] rounded-full transition-all', i === run.index ? 'w-[18px] bg-brand' : 'w-[7px] bg-cream-deep')} />
+ {run.steps.map((k, i) => (
+                <span key={`${k.topic}-${i}`} className={cn('h-[7px] rounded-full transition-all', i === run.index ? 'w-[18px] bg-brand' : 'w-[7px] bg-cream-deep')} />
               ))}
             </span>
           ) : (
@@ -265,6 +358,7 @@ function Spotlight({ run, onPrev, onNext, onClose, onReplay }: { run: Run; onPre
           </span>
         </div>
       </div>
+      )}
     </div>,
     document.body,
   )

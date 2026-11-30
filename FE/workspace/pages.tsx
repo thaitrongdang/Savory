@@ -15,8 +15,9 @@ import { Button, Empty, ErrorBox } from '@/components/ui'
 import { AuthScreen } from '@/screens/Auth'
 import { FamilyStep, KitchenBudgetStep, OnboardingShell, PantryStep, ScheduleStep, TasteStep } from '@/screens/onboarding'
 import { AiLoadingScreen } from '@/screens/AiLoading'
-import { PLAN_TOUR, useGuide } from '@/components/guide/Guide'
-import { SavingsGoalSheet } from '@/components/guide/SavingsGoalSheet'
+import { defaultProfile } from '@/data/mock'
+import { MAIN_TOUR, ONBOARDING_TOUR, useGuide } from '@/components/guide/Guide'
+import { goalKey, onbTourKey, readFlag, tourKey, writeFlag } from '@/lib/guideFlags'
 import { PlanScreen, ProfileMenu } from '@/screens/Plan'
 import { RecipeScreen } from '@/screens/Recipe'
 import { RecipesListScreen, type RecipeFilter } from '@/screens/RecipesList'
@@ -107,7 +108,8 @@ export function AuthPage() {
   // Đã có phiên (vừa quay về từ Google, hoặc đã "Ghi nhớ đăng nhập" từ lần trước): vào thẳng app,
   // không bắt người dùng nhìn lại màn đăng nhập.
   useEffect(() => {
-    if (!authReady || !session || leftRef.current || submittingRef.current) return
+    // Phiên demo (đã bấm "Dùng thử nhanh" trước đó) KHÔNG tự vào app: phải thấy form để đăng nhập Gmail/Google.
+    if (!authReady || !session || session.email === defaultProfile.email || leftRef.current || submittingRef.current) return
     leftRef.current = true
     router.replace(profile ? '/workspace/plan' : '/workspace/onboarding')
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -154,6 +156,19 @@ const ONBOARDING_COPY = [
 export function OnboardingPage() {
   const router = useRouter()
   const { draft, updateDraft, onboardingStep: step, setOnboardingStep, completeOnboarding, profile, plan } = useApp()
+  const { session } = useApp()
+  const guide = useGuide()
+  // Lần đầu tạo plan: hướng dẫn phần khai báo trước (giai đoạn 1 của tutorial).
+  useEffect(() => {
+    const email = session?.email
+    if (!email || profile || step !== 0 || readFlag(onbTourKey(email))) return
+    const id = window.setTimeout(() => {
+      writeFlag(onbTourKey(email))
+      guide.startTour(ONBOARDING_TOUR)
+    }, 600)
+    return () => window.clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.email, profile, step])
   const copy = ONBOARDING_COPY[step]
   const { total, meals } = draftCounts(draft)
   const next = () => setOnboardingStep(Math.min(4, step + 1))
@@ -198,24 +213,6 @@ function GeneratingView({ profile }: { profile: Profile }) {
   return <AiLoadingScreen progress={genProgress} mealCount={profile.mealSlots.length * profile.cookDays.length} />
 }
 
-/** Mỗi tài khoản chỉ tự chạy tutorial và hỏi mục tiêu tiết kiệm một lần (lưu trên máy). */
-const tourKey = (email: string) => `savory:tour-done:${email}`
-const goalKey = (email: string) => `savory:goal-asked:${email}`
-const readFlag = (k: string) => {
-  try {
-    return localStorage.getItem(k) === '1'
-  } catch {
-    return true
-  }
-}
-const writeFlag = (k: string) => {
-  try {
-    localStorage.setItem(k, '1')
-  } catch {
-    /* storage disabled */
-  }
-}
-
 /** Jump-controller entry: re-run the AI generation, then land on the plan. */
 export function LoadingPage() {
   const router = useRouter()
@@ -235,39 +232,22 @@ export function PlanPage() {
   const app = useApp()
   const { plan, profile, planStatus, planError, session } = app
   const guide = useGuide()
-  const [askGoal, setAskGoal] = useState(false)
 
-  // Người mới: thực đơn đầu tiên hiện ra → tutorial soi sáng từng nút, xong (hoặc bỏ qua) → hỏi mục tiêu tiết kiệm.
+  // Người mới: thực đơn đầu tiên hiện ra → tutorial giao diện chính rồi các màn phụ,
+  // xong (hoặc bỏ qua) → hỏi mục tiêu tiết kiệm (GoalPromptHost).
   const email = session?.email
   const ready = !!(email && profile && plan && plan.meals.length > 0 && planStatus === 'idle')
   useEffect(() => {
     if (!ready || !email || readFlag(tourKey(email))) return
     const id = window.setTimeout(() => {
       writeFlag(tourKey(email))
-      guide.startTour(PLAN_TOUR, () => {
-        if (!readFlag(goalKey(email))) setAskGoal(true)
+      guide.startTour(MAIN_TOUR, () => {
+        if (!readFlag(goalKey(email))) guide.requestGoal(true)
       })
     }, 700)
     return () => window.clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, email])
-
-  const goalSheet = askGoal && email && (
-    <SavingsGoalSheet
-      initialAmount={app.wallet.goalAmount}
-      initialName={app.wallet.goalName}
-      weeklySurplus={Math.max(0, plan?.savings ?? 0)}
-      onSave={(name, amount) => {
-        app.updateSavingsGoal(name, amount)
-        writeFlag(goalKey(email))
-        setAskGoal(false)
-      }}
-      onLater={() => {
-        writeFlag(goalKey(email))
-        setAskGoal(false)
-      }}
-    />
-  )
 
   if (profile && planStatus === 'loading') {
     return (
@@ -336,7 +316,6 @@ export function PlanPage() {
 
   return (
     <AppViewport bottom={<TabBar />}>
-      {goalSheet}
       {body || !plan || !profile ? (
         <>
           <AppHeader eyebrow="Savory AI" title="Thực đơn tuần này" right={menu} />

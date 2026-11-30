@@ -46,7 +46,7 @@ function Spinner({ finished }: { finished: boolean }) {
         <circle cx="56" cy="56" r="51" fill="none" stroke="var(--color-cream-deep)" strokeWidth="7" />
         <circle cx="56" cy="56" r="51" fill="none" stroke="var(--color-brand)" strokeWidth="7" strokeLinecap="round" strokeDasharray={finished ? '321 321' : '110 321'} className="transition-all duration-500" />
       </svg>
-      <Logo markOnly className={cn('absolute inset-[26px] h-[60px] w-[60px] rounded-[16px]', finished && 'animate-pop')} />
+      <Logo markOnly className={cn('absolute inset-[26px] h-[60px] w-[60px] rounded-[16px]', finished ? 'animate-pop' : 'gen-breathe')} />
     </div>
   )
 }
@@ -84,7 +84,12 @@ export function AiLoadingScreen({
     ? GEN_STEPS.map((k) => {
         const st = progress.steps[k]
         const label = LIVE_STEPS[k]
-        const dur = st.status === 'done' && st.startMs !== undefined && st.endMs !== undefined ? st.endMs - st.startMs : st.status === 'active' && st.startAt !== undefined ? now - st.startAt : undefined
+        const dur =
+          st.status === 'done' && st.startAt !== undefined && st.endAt !== undefined
+            ? st.endAt - st.startAt
+            : st.status === 'active' && st.startAt !== undefined
+              ? now - st.startAt
+              : undefined
         return {
           key: k,
           state: st.status,
@@ -102,7 +107,13 @@ export function AiLoadingScreen({
       }))
 
   return (
-    <div className="flex min-h-full flex-1 flex-col px-5 pt-10 pb-8">
+    <div className="relative isolate flex min-h-full flex-1 flex-col overflow-hidden px-5 pt-10 pb-8">
+      {/* Nền đổi màu chậm rãi (cam, đào, vàng mơ) trong lúc AI làm việc */}
+      <div aria-hidden className={cn('pointer-events-none absolute inset-0 -z-10 transition-opacity duration-700', finished && 'opacity-40')}>
+        <span className="gen-blob gen-blob-1" />
+        <span className="gen-blob gen-blob-2" />
+        <span className="gen-blob gen-blob-3" />
+      </div>
       <div className="flex flex-col items-center text-center">
         <Spinner finished={finished} />
         <div className="mt-6 flex items-center justify-center gap-2">
