@@ -1,5 +1,6 @@
 import type { CookTime, CuisineId, DietId, Goal, MealSlot, Profile } from './types'
 import { NUTRITION_DEFAULTS, SPICES } from '@/data/mock'
+import { filterUpcomingDays } from './calendar'
 
 export interface NutritionDraft {
   kcal: string
@@ -37,7 +38,7 @@ export const defaultDraft = (): OnboardingDraft => ({
   goal: null,
   nutrition: null,
   mealSlots: ['trua', 'toi'],
-  cookDays: [0, 1, 2, 3, 4, 5, 6],
+  cookDays: filterUpcomingDays([0, 1, 2, 3, 4, 5, 6]),
   diet: 'binh_thuong',
   cuisines: { viet: [] },
   allergies: [],
@@ -68,7 +69,7 @@ export function draftFromProfile(p: Profile): OnboardingDraft {
       ? { kcal: String(p.nutrition.kcal ?? ''), protein: String(p.nutrition.protein ?? ''), carbs: String(p.nutrition.carbs ?? ''), fat: String(p.nutrition.fat ?? '') }
       : null,
     mealSlots: p.mealSlots,
-    cookDays: p.cookDays,
+    cookDays: filterUpcomingDays(p.cookDays),
     diet: p.diet,
     cuisines: p.cuisines,
     allergies: p.allergies,

@@ -1,9 +1,11 @@
 import type { MealSlot, PlanMeal, Profile, Recipe, WeeklyPlan } from './types'
 import { CUISINES, DIETS, defaultProfile, defaultTaste, recipes, recipeById } from '@/data/mock'
 import { GOAL_LABEL, formatAmount, formatMoney } from './format'
+import { currentWeekMeta } from './calendar'
 
-export const WEEK_LABEL = 'Tuần 30/11 – 06/12'
-export const WEEK_DAY_NUMBERS = [30, 1, 2, 3, 4, 5, 6]
+const initialWeek = currentWeekMeta()
+export const WEEK_LABEL = initialWeek.weekLabel
+export const WEEK_DAY_NUMBERS = initialWeek.dayNumbers
 export const SLOT_ORDER: MealSlot[] = ['sang', 'trua', 'toi']
 const CATALOG_SIZE = 214
 
@@ -85,10 +87,11 @@ export function summarize(p: Profile, meals: PlanMeal[], savings: number) {
 function finalize(p: Profile, meals: PlanMeal[], blocked: number, id: string): WeeklyPlan {
   const totalCost = meals.reduce((s, m) => s + m.cost, 0)
   const savings = p.weeklyBudget - totalCost
+  const week = currentWeekMeta()
   return {
     id,
-    weekLabel: WEEK_LABEL,
-    dayNumbers: WEEK_DAY_NUMBERS,
+    weekLabel: week.weekLabel,
+    dayNumbers: week.dayNumbers,
     budget: p.weeklyBudget,
     totalCost,
     savings,
