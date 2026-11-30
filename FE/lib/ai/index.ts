@@ -16,7 +16,7 @@ export type {
 } from './types';
 
 // 1. Sáu hàm bắt buộc theo Contract mục 6.4 PROJECT.md
-export { generateWeeklyPlan, swapMeal, type GeneratePlanOptions } from './plan';
+export { generateWeeklyPlan, swapMeal, type GeneratePlanOptions, type PlanProgressEvent, type PlanStepId } from './plan';
 export { getRecipe, localizeAndScaleRecipe, scaleIngredientQuantity } from './recipe';
 export {
   updateTasteProfile,

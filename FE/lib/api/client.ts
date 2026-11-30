@@ -10,6 +10,7 @@ import type {
   ApiTasteProfile,
   ApiWallet,
   ApiWeeklyPlan,
+  PlanStepId,
 } from './contracts'
 
 export class SavoryApiError extends Error {
@@ -65,6 +66,47 @@ export const savoryApi = {
   getCurrentPlan: () => request<ApiWeeklyPlan | null>('/api/plan/current'),
   generatePlan: (payload: { budget_vnd?: number; profile?: ApiProfile; locale?: 'vi' | 'en' }) =>
     request<ApiWeeklyPlan>('/api/plan/generate', { method: 'POST', body: JSON.stringify(payload) }),
+  /**
+   * Như generatePlan, nhưng đọc tiến độ thật của server theo từng dòng (NDJSON):
+   * `onStep` được gọi ngay khi mỗi giai đoạn bắt đầu / xong, kèm số ms tính từ lúc server nhận yêu cầu.
+   */
+  generatePlanStream: async (
+    payload: { budget_vnd?: number; profile?: ApiProfile; locale?: 'vi' | 'en' },
+    onStep: (e: { step: PlanStepId; status: 'start' | 'done'; ms: number }) => void,
+  ): Promise<ApiWeeklyPlan> => {
+    const res = await fetch('/api/plan/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
+      body: JSON.stringify(payload),
+    })
+    if (!res.ok || !res.body || !(res.headers.get('content-type') ?? '').includes('ndjson')) {
+      const data = (await res.json().catch(() => ({}))) as Partial<ApiErrorBody> & ApiWeeklyPlan
+      if (!res.ok) throw new SavoryApiError(res.status, data.error?.code ?? 'API_ERROR', data.error?.message ?? 'Không thể kết nối tới máy chủ Savory. Vui lòng thử lại.')
+      return data
+    }
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder()
+    let buf = ''
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (value) buf += decoder.decode(value, { stream: true })
+      let nl: number
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, nl).trim()
+        buf = buf.slice(nl + 1)
+        if (!line) continue
+        const msg = JSON.parse(line) as
+          | { type: 'step'; step: PlanStepId; status: 'start' | 'done'; ms: number }
+          | { type: 'result'; plan: ApiWeeklyPlan }
+          | { type: 'error'; error: { code: string; message: string } }
+        if (msg.type === 'step') onStep(msg)
+        else if (msg.type === 'result') return msg.plan
+        else throw new SavoryApiError(502, msg.error.code, msg.error.message)
+      }
+      if (done) break
+    }
+    throw new SavoryApiError(502, 'STREAM_CLOSED', 'Kết nối tới Savory AI bị ngắt. Vui lòng thử lại.')
+  },
   swapMeal: (payload: {
     plan_id: string
     day: number

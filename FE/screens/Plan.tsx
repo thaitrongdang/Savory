@@ -9,6 +9,7 @@ import { trDayLong, trDayShort, trRecipeTitle, trSlot } from '@/lib/i18n/en'
 import { DAY_SHORT, cn, formatAmount } from '@/lib/format'
 import { todayDayIndex } from '@/lib/calendar'
 import { AppHeader, SectionTitle, focusCls } from './parts'
+import { InfoDot } from '@/components/guide/Guide'
 
 const SLOT_ICON: Record<MealSlot, LucideIcon> = { sang: Sunrise, trua: Sun, toi: Moon }
 
@@ -244,23 +245,17 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
         right={headerRight}
       />
       <div className="space-y-5 px-5">
-        <section className={cn('rounded-[24px] bg-white p-5 shadow-card', focusCls(focus, 'budget'))}>
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-[13px] text-muted">{t('Chi phí đi chợ dự kiến', 'Estimated grocery cost')}</p>
-              <p className="mt-1 leading-none">
-                <MoneyText value={plan.totalCost * ringProgress} animate className="tabular text-[30px] font-bold tracking-[-0.03em]" />
-              </p>
-              <p className="mt-1.5 text-[13px] text-muted">
-                {t('Ngân sách tuần', 'Weekly budget')} <MoneyText value={plan.budget} className="font-medium text-ink" />
-              </p>
-            </div>
-            {onChangePlan && (
-              <button type="button" onClick={onChangePlan} className="shrink-0 pt-0.5 text-[13px] font-semibold text-brand">
-                {t('Sửa kế hoạch', 'Edit plan')}
-              </button>
-            )}
+        <section data-guide="plan-cost" className={cn('rounded-[24px] bg-white p-5 shadow-card', focusCls(focus, 'budget'))}>
+          <div className="flex items-center gap-1.5">
+            <p className="text-[13px] font-semibold text-ink">{t('Chi phí đi chợ dự kiến', 'Estimated grocery cost')}</p>
+            <InfoDot topic="plan-cost" />
           </div>
+          <p className="mt-1 leading-none">
+            <MoneyText value={plan.totalCost * ringProgress} animate className="tabular text-[30px] font-bold tracking-[-0.03em]" />
+          </p>
+          <p className="mt-1.5 text-[13px] text-ink/75">
+            {t('Ngân sách tuần', 'Weekly budget')} <MoneyText value={plan.budget} className="font-semibold text-ink" />
+          </p>
           <div className="mt-4 h-2 overflow-hidden rounded-full bg-cream-deep">
             <div className={cn('h-full rounded-full transition-all duration-700', over ? 'bg-amber' : 'bg-brand')} style={{ width: `${Math.min(1, used) * ringProgress * 100}%` }} />
           </div>
@@ -287,9 +282,14 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
           <Button block size="lg" variant="primary" onClick={onCreateCart} data-guide="create-cart" className="mt-4" icon={<ShoppingBasket size={17} strokeWidth={1.9} />}>
             {t('Tạo giỏ hàng siêu thị', 'Build supermarket cart')}
           </Button>
+          {onChangePlan && (
+            <Button block size="lg" variant="soft" onClick={onChangePlan} data-guide="change-plan" className="mt-2" icon={<PencilLine size={16} strokeWidth={1.9} />}>
+              {t('Thay đổi kế hoạch tuần', 'Change your weekly plan')}
+            </Button>
+          )}
         </section>
 
-        <div className="no-scrollbar -mx-5 flex justify-between gap-1 overflow-x-auto rounded-none px-5 py-1" role="tablist" aria-label={t('Chọn ngày', 'Select day')}>
+        <div data-guide="plan-days" className="no-scrollbar -mx-5 flex justify-between gap-1 overflow-x-auto rounded-none px-5 py-1" role="tablist" aria-label={t('Chọn ngày', 'Select day')}>
           {DAY_SHORT.map((d, i) => {
             const active = i === selectedDay
             const cooking = cookDays.has(i)
@@ -332,7 +332,10 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
               )
             }
           >
-            {trDayLong(selectedDay, lang)}
+            <span className="inline-flex items-center gap-1.5">
+              {trDayLong(selectedDay, lang)}
+              <InfoDot topic="plan-days" />
+            </span>
           </SectionTitle>
           <div key={selectedDay} className="animate-fade-up space-y-3">
             {dayMeals.length === 0 ? (

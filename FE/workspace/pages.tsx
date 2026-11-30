@@ -15,6 +15,8 @@ import { Button, Empty, ErrorBox } from '@/components/ui'
 import { AuthScreen } from '@/screens/Auth'
 import { FamilyStep, KitchenBudgetStep, OnboardingShell, PantryStep, ScheduleStep, TasteStep } from '@/screens/onboarding'
 import { AiLoadingScreen } from '@/screens/AiLoading'
+import { PLAN_TOUR, useGuide } from '@/components/guide/Guide'
+import { SavingsGoalSheet } from '@/components/guide/SavingsGoalSheet'
 import { PlanScreen, ProfileMenu } from '@/screens/Plan'
 import { RecipeScreen } from '@/screens/Recipe'
 import { RecipesListScreen, type RecipeFilter } from '@/screens/RecipesList'
@@ -185,22 +187,33 @@ export function OnboardingPage() {
   )
 }
 
-const STEP_MS = 750
-
-function GeneratingView({ profile, onDone }: { profile: Profile; onDone: () => void }) {
-  const steps = aiStepsFor(profile)
-  const [done, setDone] = useState(0)
-  const doneRef = useRef(onDone)
-  doneRef.current = onDone
+/** Màn chờ: gọi AI ngay khi hiện, đồng hồ và các bước chạy theo tiến độ thật server báo về. */
+function GeneratingView({ profile }: { profile: Profile }) {
+  const { startGeneration, genProgress } = useApp()
+  const startRef = useRef(startGeneration)
+  startRef.current = startGeneration
   useEffect(() => {
-    if (done > steps.length) {
-      doneRef.current()
-      return
-    }
-    const t = setTimeout(() => setDone((d) => d + 1), done === steps.length ? 900 : STEP_MS)
-    return () => clearTimeout(t)
-  }, [done, steps.length])
-  return <AiLoadingScreen done={Math.min(done, steps.length)} steps={steps} mealCount={profile.mealSlots.length * profile.cookDays.length} />
+    startRef.current()
+  }, [])
+  return <AiLoadingScreen progress={genProgress} mealCount={profile.mealSlots.length * profile.cookDays.length} />
+}
+
+/** Mỗi tài khoản chỉ tự chạy tutorial và hỏi mục tiêu tiết kiệm một lần (lưu trên máy). */
+const tourKey = (email: string) => `savory:tour-done:${email}`
+const goalKey = (email: string) => `savory:goal-asked:${email}`
+const readFlag = (k: string) => {
+  try {
+    return localStorage.getItem(k) === '1'
+  } catch {
+    return true
+  }
+}
+const writeFlag = (k: string) => {
+  try {
+    localStorage.setItem(k, '1')
+  } catch {
+    /* storage disabled */
+  }
 }
 
 /** Jump-controller entry: re-run the AI generation, then land on the plan. */
@@ -221,16 +234,50 @@ export function PlanPage() {
   const desktop = useMediaQuery('(min-width: 768px)')
   const app = useApp()
   const { plan, profile, planStatus, planError, session } = app
+  const guide = useGuide()
+  const [askGoal, setAskGoal] = useState(false)
+
+  // Người mới: thực đơn đầu tiên hiện ra → tutorial soi sáng từng nút, xong (hoặc bỏ qua) → hỏi mục tiêu tiết kiệm.
+  const email = session?.email
+  const ready = !!(email && profile && plan && plan.meals.length > 0 && planStatus === 'idle')
+  useEffect(() => {
+    if (!ready || !email || readFlag(tourKey(email))) return
+    const id = window.setTimeout(() => {
+      writeFlag(tourKey(email))
+      guide.startTour(PLAN_TOUR, () => {
+        if (!readFlag(goalKey(email))) setAskGoal(true)
+      })
+    }, 700)
+    return () => window.clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, email])
+
+  const goalSheet = askGoal && email && (
+    <SavingsGoalSheet
+      initialAmount={app.wallet.goalAmount}
+      initialName={app.wallet.goalName}
+      weeklySurplus={Math.max(0, plan?.savings ?? 0)}
+      onSave={(name, amount) => {
+        app.updateSavingsGoal(name, amount)
+        writeFlag(goalKey(email))
+        setAskGoal(false)
+      }}
+      onLater={() => {
+        writeFlag(goalKey(email))
+        setAskGoal(false)
+      }}
+    />
+  )
 
   if (profile && planStatus === 'loading') {
     return (
       <AppViewport>
-        <GeneratingView profile={profile} onDone={app.finishGeneration} />
+        <GeneratingView profile={profile} />
       </AppViewport>
     )
   }
 
-  const menu = !desktop && profile && (
+  const menu = profile && (
     <ProfileMenu
       name={session?.name ?? profile.displayName}
       onEdit={() => router.push('/workspace/profile')}
@@ -289,6 +336,7 @@ export function PlanPage() {
 
   return (
     <AppViewport bottom={<TabBar />}>
+      {goalSheet}
       {body || !plan || !profile ? (
         <>
           <AppHeader eyebrow="Savory AI" title="Thực đơn tuần này" right={menu} />

@@ -11,3 +11,5 @@ export {
   getTasteProfile,
   estimateIngredientCost,
 } from '@/lib/ai';
+
+export type { PlanProgressEvent, PlanStepId } from '@/lib/ai';

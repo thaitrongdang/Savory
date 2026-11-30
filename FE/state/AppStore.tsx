@@ -10,7 +10,7 @@ import { currentVnIsoWeekKey, isPlanCycleFinished, todayDayIndex } from '@/lib/c
 import { savoryApi } from '@/lib/api/client'
 import { fromApiCarts, fromApiOrder, fromApiProfile, fromApiRecipe, fromApiWallet, fromApiWeeklyPlan, toApiProfile } from '@/lib/api/mappers'
 import { registerApiRecipes } from '@/lib/api/recipeRegistry'
-import type { ApiPlanMeal, ApiSessionUser, ApiWeeklyPlan } from '@/lib/api/contracts'
+import type { ApiPlanMeal, ApiSessionUser, ApiWeeklyPlan, PlanStepId } from '@/lib/api/contracts'
 import { useLang } from './LanguageContext'
 
 const USE_API = process.env.NEXT_PUBLIC_USE_API !== 'false'
@@ -22,6 +22,32 @@ const SLOT_TO_API: Record<MealSlot, ApiPlanMeal['meal']> = {
 }
 
 let sessionAuthInFlight: Promise<void> | null = null
+
+/** Thứ tự các giai đoạn tạo thực đơn — khớp với server (POST /api/plan/generate, NDJSON). */
+export const GEN_STEPS: PlanStepId[] = ['guard', 'retrieve', 'ai', 'budget', 'save']
+export interface GenStep {
+  status: 'idle' | 'active' | 'done'
+  /** ms tính từ lúc server nhận yêu cầu */
+  startMs?: number
+  endMs?: number
+  /** Date.now() lúc trình duyệt nhận tin "bắt đầu" — để đếm giây cho bước đang chạy */
+  startAt?: number
+}
+/** Tiến độ tạo thực đơn theo thời gian thực, để màn chờ hiển thị đúng như server đang chạy. */
+export interface GenProgress {
+  /** Date.now() lúc gửi yêu cầu (đồng hồ chạy từ đây) */
+  startedAt: number
+  /** Date.now() lúc có kết quả; null khi còn đang chạy */
+  finishedAt: number | null
+  steps: Record<PlanStepId, GenStep>
+}
+const freshGen = (): GenProgress => ({
+  startedAt: Date.now(),
+  finishedAt: null,
+  steps: Object.fromEntries(GEN_STEPS.map((k) => [k, { status: 'idle' }])) as Record<PlanStepId, GenStep>,
+})
+/** Giữ màn "đã xong" một nhịp để người dùng thấy bước cuối tối đi trước khi vào thực đơn. */
+const GEN_DONE_HOLD_MS = 900
 /**
  * Chỉ được tự đăng nhập tài khoản demo phía server khi người dùng đang mở tài khoản demo.
  * Tài khoản thật (đăng ký / Google) mất phiên thì KHÔNG được rơi về demo, kẻo dữ liệu bị lẫn.
@@ -120,7 +146,9 @@ interface AppState {
   planStatus: PlanStatus
   planError: string
   regenerate: () => void
-  finishGeneration: () => void
+  /** Bắt đầu gọi AI ngay khi màn chờ hiện (không còn chạy hoạt ảnh giả trước). */
+  startGeneration: () => void
+  genProgress: GenProgress | null
   swap: (mealId: string) => boolean | Promise<boolean>
   selectedDay: number
   setSelectedDay: (d: number) => void
@@ -260,6 +288,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [onboardingStep, setOnboardingStep] = useState(0)
   const [planStatus, setPlanStatus] = useState<PlanStatus>('idle')
   const [planError, setPlanError] = useState('')
+  const [genProgress, setGenProgress] = useState<GenProgress | null>(null)
+  const genRunRef = useRef(0)
+  const genActiveRef = useRef(false)
   const [selectedDay, setSelectedDay] = useState(() => firstCookDay(profile))
   const [servings, setServingsMap] = useState<Record<string, number>>({})
   const [selectedStore, setSelectedStore] = useState<StoreId>('coop')
@@ -615,48 +646,93 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       setPlanError('')
       setPlanStatus('loading')
     },
-    finishGeneration: () => {
+    startGeneration: () => {
       if (!profile) return setPlanStatus('idle')
+      // StrictMode / hiện lại màn chờ: mỗi lần chỉ một yêu cầu đang chạy.
+      if (genActiveRef.current) return
+      genActiveRef.current = true
+      const run = ++genRunRef.current
+      const live = () => genRunRef.current === run
+      const t0 = Date.now()
+      setGenProgress({ ...freshGen(), startedAt: t0 })
+      const onStep = (e: { step: PlanStepId; status: 'start' | 'done'; ms: number }) => {
+        if (!live()) return
+        setGenProgress((g) =>
+          g && {
+            ...g,
+            steps: {
+              ...g.steps,
+              [e.step]: e.status === 'start' ? { status: 'active', startMs: e.ms, startAt: Date.now() } : { ...g.steps[e.step], status: 'done', endMs: e.ms },
+            },
+          },
+        )
+      }
+      const finish = (nextPlan: WeeklyPlan) => {
+        genActiveRef.current = false
+        if (!live()) return
+        setGenProgress((g) =>
+          g && {
+            ...g,
+            finishedAt: Date.now(),
+            steps: Object.fromEntries(GEN_STEPS.map((k) => [k, { ...g.steps[k], status: 'done' }])) as Record<PlanStepId, GenStep>,
+          },
+        )
+        window.setTimeout(() => {
+          if (!live()) return
+          patchAccount({ plan: nextPlan })
+          setSelectedDay(firstCookDay(profile))
+          setPlanStatus('idle')
+          setGenProgress(null)
+        }, GEN_DONE_HOLD_MS)
+      }
+      const fail = (msg: string) => {
+        genActiveRef.current = false
+        if (!live()) return
+        setGenProgress(null)
+        setPlanError(msg)
+        setPlanStatus('error')
+      }
+      /** Không có API / API lỗi: tự lên thực đơn trên máy, vẫn báo từng bước với thời gian thật đo được. */
+      const localPlan = () => {
+        const ms = () => Date.now() - t0
+        for (const k of GEN_STEPS.slice(0, 2)) {
+          onStep({ step: k, status: 'start', ms: ms() })
+          onStep({ step: k, status: 'done', ms: ms() })
+        }
+        onStep({ step: 'ai', status: 'start', ms: ms() })
+        const p = generatePlan(profile, taste.ratings)
+        onStep({ step: 'ai', status: 'done', ms: ms() })
+        return p
+      }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        setPlanError('Không kết nối được tới Savory AI. Kiểm tra kết nối mạng rồi thử lại nhé.')
-        return setPlanStatus('error')
+        return fail('Không kết nối được tới Savory AI. Kiểm tra kết nối mạng rồi thử lại nhé.')
       }
       if (USE_API) {
         const apiProfile = toApiProfile(profile)
         void ensureBackendSession()
           .then(() => savoryApi.saveProfile(apiProfile))
-          .then(() => savoryApi.generatePlan({ budget_vnd: profile.weeklyBudget, profile: apiProfile, locale: lang }))
+          .then(() => savoryApi.generatePlanStream({ budget_vnd: profile.weeklyBudget, profile: apiProfile, locale: lang }, onStep))
           .then(async (apiPlan) => {
             // Món thật trong DB (id UUID) chưa có trong 12 món mẫu: lấy chi tiết để các màn hiển thị đúng.
             await loadPlanRecipes(apiPlan)
-            return apiPlan
-          })
-          .then((apiPlan) => {
-            patchAccount({ plan: fromApiWeeklyPlan(apiPlan, portionsOf(profile)) })
-            setSelectedDay(firstCookDay(profile))
-            setPlanStatus('idle')
+            finish(fromApiWeeklyPlan(apiPlan, portionsOf(profile)))
           })
           .catch(() => {
             try {
-              patchAccount({ plan: generatePlan(profile, taste.ratings) })
-              setSelectedDay(firstCookDay(profile))
-              setPlanStatus('idle')
+              finish(localPlan())
             } catch {
-              setPlanError('Savory AI gặp sự cố khi lên thực đơn. Vui lòng thử lại sau ít phút.')
-              setPlanStatus('error')
+              fail('Savory AI gặp sự cố khi lên thực đơn. Vui lòng thử lại sau ít phút.')
             }
           })
         return
       }
       try {
-        patchAccount({ plan: generatePlan(profile, taste.ratings) })
-        setSelectedDay(firstCookDay(profile))
-        setPlanStatus('idle')
+        finish(localPlan())
       } catch {
-        setPlanError('Savory AI gặp sự cố khi lên thực đơn. Vui lòng thử lại sau ít phút.')
-        setPlanStatus('error')
+        fail('Savory AI gặp sự cố khi lên thực đơn. Vui lòng thử lại sau ít phút.')
       }
     },
+    genProgress,
     swap: async (mealId) => {
       if (!plan || !profile) return false
       const target = plan.meals.find((m) => m.id === mealId)
