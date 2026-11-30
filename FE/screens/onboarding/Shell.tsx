@@ -60,7 +60,7 @@ export function OnboardingShell({ step, title, subtitle, children, ctaLabel, onN
         >
           <ChevronLeft size={18} strokeWidth={1.8} />
         </button>
-        <div className="flex flex-1 gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={TOTAL_STEPS} aria-valuenow={step + 1} aria-label={t('Tiến độ khai báo', 'Setup progress')}>
+        <div data-guide="onb-progress" className="flex flex-1 gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={TOTAL_STEPS} aria-valuenow={step + 1} aria-label={t('Tiến độ khai báo', 'Setup progress')}>
           {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
             <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-white">
               <span className={cn('block h-full rounded-full bg-sand-deep transition-all duration-500', i <= step ? 'w-full' : 'w-0')} />
@@ -84,7 +84,7 @@ export function OnboardingShell({ step, title, subtitle, children, ctaLabel, onN
         <h1 className="mt-1.5 text-[30px] leading-[1.12] font-medium tracking-[-0.03em]">{shownTitle}</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-muted">{shownSub}</p>
       </div>
-      <div className="flex-1 px-5 pt-6 pb-2">{children}</div>
+      <div data-guide="onb-form" className="flex-1 px-5 pt-6 pb-2">{children}</div>
       <StickyCta>
         {ctaHint && <div className="mb-2.5 text-center text-[13px] text-muted">{ctaHint}</div>}
         <Button block size="lg" variant="dark" onClick={onNext} disabled={ctaDisabled} className={focusCls(focus, 'cta')} data-guide="onboarding-cta">

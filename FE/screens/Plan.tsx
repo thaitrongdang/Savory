@@ -130,7 +130,7 @@ function MealCard({
             type="button"
             onClick={onOpen}
             data-guide={guide ? 'open-recipe' : undefined}
-            className="inline-flex h-8 items-center gap-0.5 rounded-full bg-brand-wash px-3 text-[13px] font-semibold whitespace-nowrap text-brand-dark"
+            className="inline-flex h-8 items-center gap-0.5 pl-1 text-[13px] font-semibold whitespace-nowrap text-brand transition-colors hover:text-brand-dark"
           >
             {t('Công thức', 'Recipe')} <ChevronRight size={14} strokeWidth={2} />
           </button>

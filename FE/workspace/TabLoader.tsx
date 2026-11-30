@@ -70,10 +70,10 @@ export function TabLoader() {
     <div
       role="status"
       aria-label="Đang tải"
-      className="animate-fade-in pointer-events-auto absolute inset-0 z-[60] flex items-center justify-center bg-cream/70 backdrop-blur-[3px]"
+      className="animate-fade-in pointer-events-auto absolute inset-0 z-[60] flex items-center justify-center bg-cream"
       style={{ animationDuration: '120ms' }}
     >
-      <div className="flex flex-col items-center gap-3.5 rounded-[26px] bg-white px-7 pt-6 pb-5 shadow-[0_18px_40px_-16px_rgba(27,31,28,0.35)]">
+      <div className="flex flex-col items-center gap-3.5">
         <div className="relative h-[68px] w-[68px]">
           <svg viewBox="0 0 68 68" className="absolute inset-0 h-full w-full animate-spin" style={{ animationDuration: '0.9s' }} aria-hidden>
             <circle cx="34" cy="34" r="31" fill="none" stroke="var(--color-brand-wash)" strokeWidth="4" />
