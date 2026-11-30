@@ -3,31 +3,31 @@
 @theme {
   --font-sans: var(--font-app), -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
 
-  /* Nền trắng ngà, điểm nhấn xanh lá tươi (tham khảo các app công thức/kế hoạch bữa ăn tối giản). */
-  --color-cream: #f6f7f5;
-  --color-cream-deep: #eceeea;
-  --color-ink: #1b1f1c;
+  /* Nền trắng ngà ấm, điểm nhấn cam đất — màu nhận diện của Savory. */
+  --color-cream: #faf7f3;
+  --color-cream-deep: #f1ebe3;
+  --color-ink: #1c1a18;
   --color-slate-deep: #161a1d;
-  --color-muted: #858a85;
-  --color-hairline: rgba(27, 31, 28, 0.08);
+  --color-muted: #847e76;
+  --color-hairline: rgba(28, 26, 24, 0.08);
 
-  --color-brand: #22b35e;
-  --color-brand-dark: #1a9149;
-  --color-brand-wash: #e6f6ec;
+  --color-brand: #e84c2b;
+  --color-brand-dark: #c93d1f;
+  --color-brand-wash: #fff0ea;
 
-  /* Các tên cũ trỏ về bảng màu mới để mọi màn đổi theo một lượt. */
-  --color-lime: #e6f6ec;
-  --color-lime-deep: #22b35e;
-  --color-sand: #f1f3f0;
+  /* Các tên cũ trỏ về bảng màu chung để mọi màn đổi theo một lượt. */
+  --color-lime: #fff0ea;
+  --color-lime-deep: #e84c2b;
+  --color-sand: #f6f1ea;
   --color-sand-deep: #f2b84b;
-  --color-mint: #eef7f1;
-  --color-mint-deep: #8fd3aa;
+  --color-mint: #fdf4ee;
+  --color-mint-deep: #f5b596;
 
   --color-terra: #e84c2b;
   --color-terra-dark: #c93d1f;
   --color-terra-wash: #fff1ed;
-  --color-herb: #1a9149;
-  --color-herb-wash: #e6f6ec;
+  --color-herb: #15803d;
+  --color-herb-wash: #dcfce7;
   --color-info: #1d4ed8;
   --color-info-wash: #dbeafe;
   --color-alert: #dc2626;

@@ -125,7 +125,7 @@ export function WalletScreen({
 
       <div className="space-y-5 px-5">
         {/* 1. Apple Wallet / Bevel Savings Vault Card with Custom Goal */}
-        <div className="relative overflow-hidden rounded-[28px] bg-brand p-5 text-white shadow-[0_18px_40px_-18px_rgba(26,145,73,0.6)]">
+        <div className="relative overflow-hidden rounded-[28px] bg-brand p-5 text-white shadow-[0_18px_40px_-18px_rgba(201,61,31,0.6)]">
           <div className="pointer-events-none absolute -top-24 -right-12 h-56 w-56 rounded-full bg-herb/30 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 -left-10 h-44 w-44 rounded-full bg-terra/22 blur-3xl" />
           <div className="relative">

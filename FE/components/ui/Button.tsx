@@ -8,11 +8,11 @@ type Variant = 'primary' | 'dark' | 'secondary' | 'ghost' | 'soft' | 'glass'
 type Size = 'sm' | 'md' | 'lg'
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-brand text-white hover:bg-brand-dark shadow-[0_8px_18px_-8px_rgba(34,179,94,0.7)]',
+  primary: 'bg-brand text-white hover:bg-brand-dark shadow-[0_8px_18px_-8px_rgba(232,76,43,0.7)]',
   dark: 'bg-[#141414] text-white hover:bg-black',
   secondary: 'bg-white text-ink ring-1 ring-ink/[0.08] hover:bg-cream',
   ghost: 'bg-transparent text-ink hover:bg-ink/5',
-  soft: 'bg-brand-wash text-brand-dark hover:bg-[#d5efdf]',
+  soft: 'bg-brand-wash text-brand-dark hover:bg-[#ffe4da]',
   glass: 'bg-white/10 text-white ring-1 ring-white/15 hover:bg-white/15 backdrop-blur',
 }
 const sizes: Record<Size, string> = {

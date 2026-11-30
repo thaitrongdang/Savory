@@ -311,7 +311,7 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
                 <span
                   className={cn(
                     'tabular flex h-10 w-10 items-center justify-center rounded-full text-[16px] font-semibold transition-colors',
-                    active ? 'bg-brand text-white shadow-[0_6px_14px_-6px_rgba(34,179,94,0.8)]' : isToday ? 'text-brand ring-1.5 ring-brand/50' : 'text-ink',
+                    active ? 'bg-brand text-white shadow-[0_6px_14px_-6px_rgba(232,76,43,0.8)]' : isToday ? 'text-brand ring-1.5 ring-brand/50' : 'text-ink',
                   )}
                 >
                   {plan.dayNumbers[i]}

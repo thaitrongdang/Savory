@@ -143,7 +143,7 @@ export function CartScreen({
         )}
 
         {/* 1. Hero Live Cart Summary Card (Dark Editorial Fintech Style) */}
-        <div className="relative overflow-hidden rounded-[28px] bg-brand p-5 text-white shadow-[0_18px_40px_-18px_rgba(26,145,73,0.6)]">
+        <div className="relative overflow-hidden rounded-[28px] bg-brand p-5 text-white shadow-[0_18px_40px_-18px_rgba(201,61,31,0.6)]">
           <div className="pointer-events-none absolute -top-20 -right-12 h-48 w-48 rounded-full bg-herb/25 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-20 -left-12 h-40 w-40 rounded-full bg-terra/20 blur-3xl" />
           <div className="relative">
