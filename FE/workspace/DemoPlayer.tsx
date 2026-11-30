@@ -44,8 +44,8 @@ const noop = () => {}
 const demoDraft = defaultDraft()
 const DEMO_ORDER: Order = {
   id: 'SVK3SJM4',
-  storeId: 'coop',
-  total: 486000,
+  storeId: 'go',
+  total: 486500,
   itemCount: 10,
   transferCode: 'SVK3SJM4',
   createdAt: 0,
@@ -54,10 +54,10 @@ const DEMO_ORDER: Order = {
 }
 const DEMO_WALLET_AFTER: Wallet = {
   ...defaultWallet,
-  savingsBalance: defaultWallet.savingsBalance + 114000,
+  savingsBalance: defaultWallet.savingsBalance + 113500,
   streakWeeks: defaultWallet.streakWeeks + 1,
   transactions: [
-    { id: 'demo-new', label: 'Dư ngân sách tuần 30/11', date: 'Hôm nay', amount: 114000, kind: 'tiet_kiem' },
+    { id: 'demo-new', label: 'Dư ngân sách tuần 30/11', date: 'Hôm nay', amount: 113500, kind: 'tiet_kiem' },
     ...defaultWallet.transactions,
   ],
 }
@@ -200,7 +200,7 @@ const STEPS: DemoStep[] = [
           [0, 'Lọc cứng dị ứng tôm & đậu phộng'],
           [2, 'Truy vấn RAG kho 364 món'],
           [4, 'Ghép 14 bữa & tính giá Co.op · GO!'],
-          [5, 'Khoá trần ≤ 600.000đ — dư 114.000đ'],
+          [5, 'Khoá trần ≤ 600.000đ — dư 113.500đ'],
         ],
         'Khởi động Savory AI',
       ),
@@ -215,13 +215,13 @@ const STEPS: DemoStep[] = [
   {
     code: '05',
     shortLabel: 'THỰC ĐƠN',
-    title: 'Ra thực đơn 7 ngày, dư 114.000đ',
+    title: 'Ra thực đơn 7 ngày, dư 113.500đ',
     role: 'SAVORY AI',
     watchTarget: 'XEM: KẾT QUẢ TUẦN',
     description:
-      'Tổng chi phí chỉ 486.000đ trên ngân sách 600.000đ (81%). Mỗi bữa hiển thị rõ chi phí, kcal và lý do AI lựa chọn.',
+      'Tổng chi phí chỉ 486.500đ trên ngân sách 600.000đ (81%). Mỗi bữa hiển thị rõ chi phí, kcal và lý do AI lựa chọn.',
     ticks: 7,
-    status: (t) => (t < 3 ? 'Tổng tuần 486.000đ · Dư 114.000đ' : t < 5 ? 'Chọn Thứ 3 xem bữa tối' : 'Mở chi tiết món Gà chiên sả'),
+    status: (t) => (t < 3 ? 'Tổng tuần 486.500đ · Dư 113.500đ' : t < 5 ? 'Chọn Thứ 3 xem bữa tối' : 'Mở chi tiết món Gà chiên sả'),
     render: (t) => (
       <PlanScreen
         plan={weeklyPlan}
@@ -271,12 +271,12 @@ const STEPS: DemoStep[] = [
     role: 'FINTECH',
     watchTarget: 'XEM: THANH TOÁN',
     description:
-      'Gom nguyên liệu cả tuần vào giỏ hàng, chọn Co.op Online (rẻ hơn GO! 61.000đ, chỉ 486.000đ), quét mã VietQR và nhận xác nhận tự động qua Webhook SePay.',
+      'Gom nguyên liệu cả tuần vào giỏ hàng, chọn GO! (rẻ hơn Co.op 120.200đ, chỉ 486.500đ), quét mã VietQR và nhận xác nhận tự động qua Webhook SePay.',
     ticks: 10,
     scrollTopAt: [4],
     status: (t) =>
       t < 3
-        ? 'So giá 2 siêu thị — Co.op Online rẻ nhất 486.000đ'
+        ? 'So giá 2 siêu thị — GO! rẻ nhất 486.500đ'
         : t < 5
           ? 'Tạo đơn & sinh mã VietQR SePay'
           : t < 7
@@ -293,12 +293,12 @@ const STEPS: DemoStep[] = [
           mealCount={14}
           onCheckout={noop}
           onBack={noop}
-          focus={at(t, { 1: 'store-coop', 3: 'checkout' })}
+          focus={at(t, { 1: 'store-go', 3: 'checkout' })}
         />
       ) : (
         <PaymentScreen
           order={{ ...DEMO_ORDER, status: t >= 7 ? 'paid' : 'pending' }}
-          store={stores[0]}
+          store={stores.find((s) => s.id === 'go') ?? stores[0]}
           onBack={noop}
           onSimulatePaid={noop}
           onRenew={noop}
@@ -317,17 +317,17 @@ const STEPS: DemoStep[] = [
     role: 'SỔ TIẾT KIỆM',
     watchTarget: 'XEM: TÍCH LUỸ',
     description:
-      'Khoản dư +114.000đ từ ngân sách tuần được chuyển vào Sổ tiết kiệm cá nhân (tổng tăng từ 420.000đ lên 534.000đ).',
+      'Khoản dư +113.500đ từ ngân sách tuần được chuyển vào Sổ tiết kiệm cá nhân (tổng tăng từ 420.000đ lên 533.500đ).',
     ticks: 8,
     status: (t) =>
-      t < 3 ? 'Dư 114.000đ sẵn sàng chuyển tiết kiệm' : t < 5 ? 'Xác nhận chuyển vào Sổ tiết kiệm' : 'Sổ tiết kiệm tăng lên 534.000đ!',
+      t < 3 ? 'Dư 113.500đ sẵn sàng chuyển tiết kiệm' : t < 5 ? 'Xác nhận chuyển vào Sổ tiết kiệm' : 'Sổ tiết kiệm tăng lên 533.500đ!',
     render: (t) => {
       const state: TransferState = t < 3 ? 'idle' : t < 4 ? 'confirm' : t < 5 ? 'moving' : 'done'
       return (
         <WalletScreen
           wallet={state === 'done' ? DEMO_WALLET_AFTER : defaultWallet}
           weekBudget={600000}
-          spent={486000}
+          spent={486500}
           transfer={state}
           onRequestTransfer={noop}
           onConfirmTransfer={noop}
@@ -340,8 +340,8 @@ const STEPS: DemoStep[] = [
 ]
 
 const STORE_PRICES: Array<{ id: StoreId; name: string; price: number; best?: boolean }> = [
-  { id: 'coop', name: 'Co.op Online', price: 486000, best: true },
-  { id: 'go', name: 'GO!', price: 547000 },
+  { id: 'go', name: 'GO!', price: 486500, best: true },
+  { id: 'coop', name: 'Co.op Online', price: 606700 },
 ]
 
 const DEMO_STEP_EN: Array<{
@@ -375,10 +375,10 @@ const DEMO_STEP_EN: Array<{
     status: 'Querying 364 dishes & locking ≤ 600,000đ',
   },
   {
-    title: '7-day meal plan with 114,000đ surplus',
+    title: '7-day meal plan with 113,500đ surplus',
     role: 'SAVORY AI',
-    description: 'Total cost is just 486,000đ out of 600,000đ (81%). Every meal displays cost, kcal, and AI reasoning.',
-    status: '14 meals ready · 114,000đ weekly surplus',
+    description: 'Total cost is just 486,500đ out of 600,000đ (81%). Every meal displays cost, kcal, and AI reasoning.',
+    status: '14 meals ready · 113,500đ weekly surplus',
   },
   {
     title: 'Recipe scaling & star ratings',
@@ -389,14 +389,14 @@ const DEMO_STEP_EN: Array<{
   {
     title: '4-chain grocery cart & SePay VietQR',
     role: 'FINTECH · SEPAY',
-    description: 'Compare real prices at Co.op Online & GO! (Co.op cheapest at 486,000đ) and pay directly via VietQR.',
+    description: 'Compare real prices at Co.op Online & GO! (GO! cheapest at 486,500đ) and pay directly via VietQR.',
     status: 'Cheapest at Bach Hoa Xanh · VietQR confirmed',
   },
   {
-    title: 'Log +114,000đ surplus to Savings',
+    title: 'Log +113,500đ surplus to Savings',
     role: 'SAVINGS LEDGER',
-    description: 'Transfer the weekly +114,000đ surplus into your non-custodial savings ledger (balance grows 420k → 534k).',
-    status: 'Savings ledger updated to 534,000đ!',
+    description: 'Transfer the weekly +113,500đ surplus into your non-custodial savings ledger (balance grows 420k → 533.5k).',
+    status: 'Savings ledger updated to 533,500đ!',
   },
 ]
 
@@ -407,7 +407,7 @@ function LiveContextRail({ step, tick }: { step: number; tick: number }) {
   const planReady = step >= 4
   const paid = step >= 7 || (step === 6 && tick >= 7)
   const savedDone = step === 7 && tick >= 5
-  const savingsBalance = savedDone ? 534000 : 420000
+  const savingsBalance = savedDone ? 533500 : 420000
   const fillPct = planReady ? 81 : budgetSet ? 18 : 0
 
   return (
@@ -424,13 +424,13 @@ function LiveContextRail({ step, tick }: { step: number; tick: number }) {
               planReady ? 'bg-herb-wash text-herb' : 'bg-white text-muted',
             )}
           >
-            {planReady ? t('Dư +114.000đ', 'Saved +114k') : budgetSet ? t('Trần 600k', '600k cap') : t('Đang thiết lập', 'Setting up')}
+            {planReady ? t('Dư +113.500đ', 'Saved +113.5k') : budgetSet ? t('Trần 600k', '600k cap') : t('Đang thiết lập', 'Setting up')}
           </span>
         </div>
 
         <div className="mt-3 flex items-baseline gap-1.5">
           <span className="tabular text-[26px] leading-none font-semibold tracking-[-0.03em] text-ink">
-            {planReady ? '486.000đ' : budgetSet ? '600.000đ' : '—'}
+            {planReady ? '486.500đ' : budgetSet ? '600.000đ' : '—'}
           </span>
           {planReady && <span className="text-[12.5px] text-muted">/ 600.000đ</span>}
         </div>
@@ -516,8 +516,8 @@ function LiveContextRail({ step, tick }: { step: number; tick: number }) {
             </div>
             <p className="mt-2.5 text-[12.5px] leading-relaxed text-muted">
               {t(
-                'Truy xuất kho 364 món, lọc món hợp bếp, ghép thành 14 bữa trong tuần với tổng chi phí 486.000đ (81% trần ngân sách).',
-                'Searched 364 recipes for kitchen-matched dishes and planned 14 weekly meals totaling 486,000đ (81% of budget cap).',
+                'Truy xuất kho 364 món, lọc món hợp bếp, ghép thành 14 bữa trong tuần với tổng chi phí 486.500đ (81% trần ngân sách).',
+                'Searched 364 recipes for kitchen-matched dishes and planned 14 weekly meals totaling 486,500đ (81% of budget cap).',
               )}
             </p>
             <div className="mt-3 flex items-center gap-2 rounded-2xl bg-white px-3 py-2 text-[11.5px] text-ink shadow-xs">
@@ -696,7 +696,7 @@ export function DemoPlayer() {
         </h2>
         <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
           {t('Từ khai báo gia đình đến sổ tiết kiệm — tuần này nhà bạn dư ', 'From family setup to savings ledger — this week you saved ')}
-          <MoneyText value={114000} sign className="font-semibold text-herb" />.
+          <MoneyText value={113500} sign className="font-semibold text-herb" />.
         </p>
         <div className="mt-4 space-y-2">
           <Button block size="md" variant="primary" onClick={tryIt}>

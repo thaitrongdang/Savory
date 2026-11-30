@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<title>Savory — Hướng dẫn dùng thử</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    width: 210mm; height: 297mm; padding: 11mm 14mm 9mm;
+    font-family: "Segoe UI", "Be Vietnam Pro", Inter, Arial, sans-serif;
+    color: #191A18; background: #FAF6F0; font-size: 9.6pt; line-height: 1.38;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    display: flex; flex-direction: column; gap: 3.2mm; overflow: hidden;
+  }
+  .eyebrow { font-size: 8pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #E84C2B; }
+  h1 { margin: 1mm 0 0; font-size: 23pt; letter-spacing: -.03em; line-height: 1.05; }
+  h1 .dot { color: #E84C2B; }
+  .lead { margin: 1.5mm 0 0; color: #6C6A64; font-size: 10.6pt; max-width: 118mm; }
+  h2 { margin: 0 0 2mm; font-size: 11.5pt; letter-spacing: -.01em; }
+  .top { display: flex; justify-content: space-between; gap: 8mm; align-items: flex-start; }
+  .qr { background: #fff; border-radius: 4mm; padding: 3mm; text-align: center; box-shadow: 0 2mm 6mm rgba(25,26,24,.07); width: 42mm; flex: none; }
+  .qr img { width: 34mm; height: 34mm; display: block; margin: 0 auto; }
+  .qr p { margin: 1.5mm 0 0; font-size: 7.6pt; color: #6C6A64; }
+  .card { background: #fff; border-radius: 4mm; padding: 3.2mm 4.5mm; border: .3mm solid rgba(25,26,24,.08); }
+  .link { font-family: Consolas, "Cascadia Mono", monospace; font-size: 10pt; font-weight: 600; color: #191A18; word-break: break-all; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .pill { display: inline-block; padding: .6mm 2.6mm; border-radius: 99mm; font-size: 8pt; font-weight: 600; background: #FFF1ED; color: #C23A1D; }
+  .pill.green { background: #DCFCE7; color: #15803D; }
+  ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.6mm; counter-reset: s; }
+  ol.steps li { counter-increment: s; display: grid; grid-template-columns: 7mm 1fr; gap: 3mm; align-items: start; }
+  ol.steps li::before { content: counter(s); width: 6.5mm; height: 6.5mm; border-radius: 50%; background: #191A18; color: #fff; font-weight: 700; font-size: 9pt; display: flex; align-items: center; justify-content: center; }
+  ol.steps li.fin::before { background: #15803D; }
+  ol.steps div > b:first-child { display: block; font-size: 9.8pt; }
+  ol.steps span { color: #4a4945; }
+  ul { margin: 0; padding-left: 4.5mm; }
+  ul li { margin: .6mm 0; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+  .stat { background: #fff; border-radius: 3.5mm; padding: 2.4mm 3mm; border: .3mm solid rgba(25,26,24,.08); }
+  .stat b { display: block; font-size: 14pt; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .stat b.g { color: #15803D; } .stat b.t { color: #E84C2B; }
+  .stat span { font-size: 8pt; color: #6C6A64; }
+  .note { background: #F3ECE2; border-radius: 3.5mm; padding: 3mm 4.5mm; font-size: 9pt; }
+  .foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 7.8pt; color: #6C6A64; border-top: .3mm solid rgba(25,26,24,.1); padding-top: 2.5mm; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: #F3ECE2; padding: 0 1mm; border-radius: 1mm; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <div class="eyebrow">MoMo Contest 2026 · Imagine the Future Workspace</div>
+      <h1>Savory<span class="dot">.</span> Hướng dẫn dùng thử</h1>
+      <p class="lead">Trợ lý AI biến ngân sách ăn uống mỗi tuần thành thực đơn 7 ngày hợp khẩu vị, giỏ hàng theo giá siêu thị thật, thanh toán VietQR và khoản tiết kiệm thật.</p>
+      <div class="card" style="margin-top:2.5mm">
+        <div class="eyebrow" style="color:#6C6A64">Mở app</div>
+        <div class="link">https://savory-thaitrongdangs-projects.vercel.app</div>
+        <div style="margin-top:1.5mm;font-size:8.8pt;color:#6C6A64">Điện thoại: toàn màn hình. Máy tính: app hiện trong khung điện thoại.</div>
+      </div>
+    </div>
+    <div class="qr">
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&color=191a18&bgcolor=ffffff&data=https%3A%2F%2Fsavory-thaitrongdangs-projects.vercel.app" alt="QR mở Savory" />
+      <p><b>Quét để mở trên điện thoại</b></p>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Vào app <span class="pill">không cần cài đặt</span></h2>
+      <ul>
+        <li><b>Nhanh nhất:</b> bấm <b>"Dùng thử nhanh (tài khoản demo)"</b> — có sẵn thực đơn tuần này và 4 tuần lịch sử tiết kiệm. Không cần mật khẩu.</li>
+        <li><b>Tài khoản riêng:</b> tab <b>Đăng ký</b> → họ tên + Gmail + mật khẩu, hoặc <b>Tiếp tục với Google</b>. Dữ liệu mỗi người tách riêng; tích "Ghi nhớ đăng nhập" để lần sau vào thẳng.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Thanh toán thử <span class="pill green">không mất tiền</span></h2>
+      <ul>
+        <li>Ở màn VietQR bấm <b>"Giả lập thanh toán thành công"</b>: đi qua đúng hàm xác nhận mà webhook SePay dùng, màn hình tự chuyển sang "Thanh toán thành công".</li>
+        <li>Mã QR & nội dung chuyển khoản (<code>SV</code> + 6 ký tự) riêng cho từng đơn, hết hạn sau 15 phút.</li>
+        <li>Savory <b>không giữ tiền</b>: sổ tiết kiệm chỉ ghi chép.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>5 bước trải nghiệm (khoảng 3 phút)</h2>
+    <ol class="steps">
+      <li><div><b>Khai báo 60 giây</b><span>Số người ăn, bữa nấu trong tuần, khẩu vị & dị ứng (bị chặn tuyệt đối), đồ có sẵn, thiết bị bếp, ngân sách tuần. Tài khoản demo đã khai báo sẵn.</span></div></li>
+      <li><div><b>Thực đơn 7 ngày do AI lên</b><span>Mỗi bữa có chi phí, kcal và lý do chọn món. Bấm <b>Đổi món</b> để AI thay món khác mà vẫn vừa ngân sách; mở công thức để đổi khẩu phần và <b>chấm sao</b> — AI học khẩu vị cho tuần sau.</span></div></li>
+      <li><div><b>Giỏ hàng giá thật</b><span>Nguyên liệu cả tuần được gộp, quy ra gói bán thật, so giá <b>Co.op Online & GO!</b>; bỏ tick món đã có ở nhà để giảm tiền.</span></div></li>
+      <li><div><b>Thanh toán VietQR</b><span>Bấm <b>Thanh toán VietQR</b> → mã QR theo đúng số tiền → <b>Giả lập thanh toán</b> → theo dõi trạng thái giao hàng.</span></div></li>
+      <li class="fin"><div><b>Ví & Sổ tiết kiệm</b><span>Xem ngân sách – đã chi – còn dư theo sổ cái, rồi <b>chuyển phần dư vào Sổ tiết kiệm</b>. Có thể bấm <b>Demo 8 bước</b> để xem toàn bộ hành trình tự chạy.</span></div></li>
+    </ol>
+  </div>
+
+  <div>
+    <div class="eyebrow" style="margin-bottom:2mm">Tuần của tài khoản demo — số liệu thật</div>
+    <div class="stats">
+      <div class="stat"><b>600.000đ</b><span>Ngân sách tuần · 2 người · 14 bữa</span></div>
+      <div class="stat"><b class="t">486.500đ</b><span>Giỏ GO! (Co.op: 606.700đ)</span></div>
+      <div class="stat"><b class="g">+113.500đ</b><span>Dư cuối tuần</span></div>
+      <div class="stat"><b class="g">420k → 533,5k</b><span>Sổ tiết kiệm sau khi chuyển</span></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Đằng sau:</b> RAG trên kho <b>364 món</b> (pgvector + OpenAI) · <b>3.621 giá</b> Co.op Online & GO! lấy từ dữ liệu công khai · tổng giỏ ở siêu thị rẻ hơn luôn ≤ ngân sách (ngân sách quá thấp thì app báo mức tối thiểu) · Supabase Auth + Row-Level Security · sổ cái kép, xác nhận thanh toán idempotent qua webhook SePay. Hướng dẫn chạy mã nguồn: <code>README.md</code>.
+  </div>
+
+  <div class="foot">
+    <span>Savory · AI Meal &amp; Money Workspace · Đội Khoa · Đăng · Dũng</span>
+    <span>MoMo Contest 2026</span>
+  </div>
+</body>
+</html>
