@@ -28,9 +28,9 @@ interface Props {
 }
 
 const MACROS = [
-  { key: 'proteinG', label: 'Đạm', labelEn: 'Protein', color: '#1D4ED8', kcalPerG: 4 },
-  { key: 'carbsG', label: 'Tinh bột', labelEn: 'Carbs', color: '#F5B100', kcalPerG: 4 },
-  { key: 'fatG', label: 'Béo', labelEn: 'Fat', color: '#E84C2B', kcalPerG: 9 },
+  { key: 'proteinG', label: 'Đạm', labelEn: 'Protein', color: '#9FCBB9', kcalPerG: 4 },
+  { key: 'carbsG', label: 'Tinh bột', labelEn: 'Carbs', color: '#C7DC86', kcalPerG: 4 },
+  { key: 'fatG', label: 'Béo', labelEn: 'Fat', color: '#E9CF9C', kcalPerG: 9 },
 ] as const
 
 function ShareButton({ recipeId, title }: { recipeId: string; title: string }) {
@@ -163,45 +163,61 @@ export function RecipeScreen({ recipe, servings, onServings, rating, onRate, sav
 
   return (
     <div className="space-y-5 px-5 pt-2 pb-8">
-      <div className="relative aspect-[16/12.5] overflow-hidden rounded-[28px] shadow-[0_18px_40px_-20px_rgba(25,26,24,0.45)]">
-        <img src={recipe.image} alt={displayTitle} className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/5 to-black/25" />
-        <div className="absolute inset-x-0 top-0 flex items-center justify-between p-3.5">
-          <button type="button" onClick={onBack} aria-label={t('Quay lại', 'Back')} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/85 backdrop-blur">
-            <ChevronLeft size={19} strokeWidth={1.8} />
+      <div className="relative -mx-2 min-h-[380px] overflow-hidden rounded-[34px] bg-sand px-5 pt-4 pb-6">
+        <img
+          src={recipe.image}
+          alt={displayTitle}
+          className="absolute top-[108px] -right-[74px] h-[260px] w-[260px] rounded-full object-cover shadow-[0_24px_40px_-18px_rgba(60,40,10,0.55)] ring-[10px] ring-white/70"
+        />
+        <div className="relative flex items-center justify-between">
+          <button type="button" onClick={onBack} aria-label={t('Quay lại', 'Back')} className="flex h-12 w-12 items-center justify-center rounded-full bg-white">
+            <ChevronLeft size={20} strokeWidth={1.8} />
           </button>
           {recipe.source === 'web' && (
             <a
               href={recipe.sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium text-info shadow-[0_4px_12px_rgba(0,0,0,0.18)] transition-colors hover:bg-info-wash"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium text-info"
             >
               <Globe size={13} strokeWidth={2} /> {t('AI tìm trên web', 'AI web recipe')} <ExternalLink size={12} strokeWidth={2} />
             </a>
           )}
         </div>
-        <div className="absolute inset-x-0 bottom-0 p-5 text-white">
-          <div className="flex flex-wrap gap-1.5">
-            {recipe.tags.map((tag) => (
-              <span key={tag} className="rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-medium ring-1 ring-white/25 backdrop-blur-md">
-                {tag}
+        <h1 className="relative mt-5 max-w-[62%] text-[29px] leading-[1.12] font-medium tracking-[-0.03em]">{displayTitle}</h1>
+        <div className="relative mt-5 space-y-3.5">
+          {[
+            { v: recipe.kcalPerServing, u: '', l: 'kcal', bar: 'bg-lime-deep' },
+            { v: recipe.proteinG, u: 'g', l: t('Đạm', 'Protein'), bar: 'bg-mint-deep' },
+            { v: recipe.carbsG, u: 'g', l: t('Tinh bột', 'Carbs'), bar: 'bg-ink/25' },
+            { v: recipe.cookMinutes, u: '', l: t('phút', 'min'), bar: 'bg-sand-deep' },
+          ].map((x) => (
+            <div key={x.l} className="flex items-center gap-3">
+              <span className={cn('h-9 w-1.5 rounded-full', x.bar)} />
+              <p className="tabular text-[26px] leading-none font-medium tracking-[-0.02em]">
+                {x.v}
+                {x.u && <span className="text-[16px] font-normal">{x.u}</span>}
+                <span className="ml-1.5 text-[14px] font-normal text-ink/55">{x.l}</span>
+              </p>
+            </div>
+          ))}
+        </div>
+        <div className="relative mt-5 flex items-center gap-2 text-[13px] text-ink/65">
+          {recipe.ratingCount > 0 ? (
+            <>
+              <Stars value={recipe.avgRating} size={13} />
+              <span className="tabular">
+                {lang === 'en' ? recipe.avgRating.toString() : recipe.avgRating.toString().replace('.', ',')} · {recipe.ratingCount.toLocaleString('vi-VN')} {t('lượt chấm', recipe.ratingCount === 1 ? 'rating' : 'ratings')}
               </span>
-            ))}
-          </div>
-          <h1 className="mt-2.5 text-[27px] leading-[1.14] font-semibold tracking-[-0.03em]">{displayTitle}</h1>
-          <div className="mt-1.5 flex items-center gap-2 text-[13px] text-white/85">
-            {recipe.ratingCount > 0 ? (
-              <>
-                <Stars value={recipe.avgRating} size={13} />
-                <span className="tabular">
-                  {lang === 'en' ? recipe.avgRating.toString() : recipe.avgRating.toString().replace('.', ',')} · {recipe.ratingCount.toLocaleString('vi-VN')} {t('lượt chấm', recipe.ratingCount === 1 ? 'rating' : 'ratings')}
-                </span>
-              </>
-            ) : (
-              <span>{t('Chưa có lượt chấm', 'No ratings yet')}</span>
-            )}
-          </div>
+            </>
+          ) : (
+            <span>{t('Chưa có lượt chấm', 'No ratings yet')}</span>
+          )}
+          {recipe.tags.slice(0, 2).map((tag) => (
+            <span key={tag} className="rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-medium text-ink/75">
+              {tag}
+            </span>
+          ))}
         </div>
       </div>
 
@@ -212,7 +228,7 @@ export function RecipeScreen({ recipe, servings, onServings, rating, onRate, sav
           aria-pressed={saved}
           className={cn(
             'inline-flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-medium transition-all active:scale-[0.97]',
-            saved ? 'bg-ink text-white' : 'bg-white text-ink shadow-card',
+            saved ? 'bg-[#141414] text-white' : 'bg-white text-ink',
           )}
         >
           <Bookmark size={17} strokeWidth={1.8} className={cn(saved && 'animate-pop fill-white')} />
@@ -284,7 +300,7 @@ export function RecipeScreen({ recipe, servings, onServings, rating, onRate, sav
       </Card>
 
       <div>
-        <div className="flex rounded-full bg-[#F2ECE2] p-1" role="tablist" aria-label={t('Nội dung công thức', 'Recipe tabs')}>
+        <div className="flex rounded-full bg-cream-deep p-1" role="tablist" aria-label={t('Nội dung công thức', 'Recipe tabs')}>
           {(
             [
               ['ingredients', t(`Nguyên liệu (${recipe.ingredients.length})`, `Ingredients (${recipe.ingredients.length})`)],
@@ -299,7 +315,7 @@ export function RecipeScreen({ recipe, servings, onServings, rating, onRate, sav
               onClick={() => setTab(id)}
               className={cn(
                 'h-10 flex-1 rounded-full text-[14px] font-medium transition-all duration-300',
-                tab === id ? 'bg-white text-ink shadow-[0_1px_4px_rgba(25,26,24,0.12)]' : 'text-muted hover:text-ink',
+                tab === id ? 'bg-[#141414] text-white' : 'text-muted hover:text-ink',
               )}
             >
               {label}
@@ -313,7 +329,7 @@ export function RecipeScreen({ recipe, servings, onServings, rating, onRate, sav
               <span className="text-muted">
                 {scaled ? (
                   <>
-                    {t('Định lượng cho', 'Scaled for')} <span className="font-medium text-terra">{servings} {t('người', 'servings')}</span> · ×{formatAmount(factor)}
+                    {t('Định lượng cho', 'Scaled for')} <span className="font-medium text-ink">{servings} {t('người', 'servings')}</span> · ×{formatAmount(factor)}
                   </>
                 ) : (
                   `${t('Định lượng cho', 'Quantities for')} ${servings} ${t('người', 'servings')}`
@@ -341,14 +357,14 @@ export function RecipeScreen({ recipe, servings, onServings, rating, onRate, sav
                           onClick={() => setChecked(on ? checked.filter((x) => x !== ing.name) : [...checked, ing.name])}
                           className="flex w-full items-center gap-3 px-4 py-3.5 text-left"
                         >
-                          <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-all', on ? 'border-herb bg-herb text-white' : 'border-ink/15')}>
+                          <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-all', on ? 'border-lime-deep bg-lime-deep text-ink' : 'border-ink/15')}>
                             {on && <Check size={13} strokeWidth={2.8} className="animate-pop" />}
                           </span>
                           <span
                             key={`${ing.name}-${servings}`}
-                            className={cn('tabular w-[88px] shrink-0 text-[15px] font-semibold text-terra transition-opacity', scaled && 'animate-fade-in', on && 'line-through opacity-45')}
+                            className={cn('tabular w-[88px] shrink-0 text-[15px] font-semibold text-ink transition-opacity', scaled && 'animate-fade-in', on && 'line-through opacity-45')}
                           >
-                            {formatAmount(ing.amount * factor)} <span className="font-normal text-terra/70">{unitDisplay}</span>
+                            {formatAmount(ing.amount * factor)} <span className="font-normal text-muted">{unitDisplay}</span>
                           </span>
                           <span className={cn('flex-1 text-[15px] font-medium text-ink transition-opacity', on && 'line-through opacity-45')}>
                             {ingDisplay}

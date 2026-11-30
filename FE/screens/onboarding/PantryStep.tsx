@@ -75,7 +75,7 @@ export function PantryStep({ draft, update, focus }: StepProps) {
                 type="button"
                 aria-pressed={on}
                 onClick={() => update({ pantry: toggle(draft.pantry, it) })}
-                className={cn('flex items-center gap-2.5 bg-white px-3 py-3 text-left transition-colors', on && 'bg-herb-wash/50', focusCls(focus, `p-${it}`))}
+                className={cn('flex items-center gap-2.5 bg-white px-3 py-3 text-left transition-colors', on && 'bg-lime', focusCls(focus, `p-${it}`))}
               >
                 <IngredientIcon name={it} size={32} />
                 <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{tr(it)}</span>

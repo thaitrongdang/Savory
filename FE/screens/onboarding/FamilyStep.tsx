@@ -48,7 +48,7 @@ function PersonRow({
           onChange={onChange}
           aria-label={`Số ${label.toLowerCase()}`}
           placeholder="0"
-          className="h-10 w-[52px] rounded-[14px] border border-ink/10 text-center text-[18px] font-semibold transition-all focus:border-terra focus:bg-white focus:shadow-[0_0_0_4px_rgba(232,76,43,0.14)]"
+          className="h-10 w-[52px] rounded-[14px] border border-ink/10 text-center text-[18px] font-semibold transition-all focus:border-ink/30 focus:bg-white focus:shadow-[0_0_0_4px_rgba(23,32,26,0.06)]"
         />
         <button
           type="button"
@@ -107,11 +107,11 @@ function NutritionPanel({ goal, value, onChange, onSkip }: { goal: Goal; value: 
           return (
             <label
               key={f.key}
-              className="block cursor-text rounded-[16px] border border-ink/10 bg-cream/60 px-3 py-2.5 transition-all focus-within:border-terra focus-within:bg-white focus-within:shadow-[0_0_0_4px_rgba(232,76,43,0.14)]"
+              className="block cursor-text rounded-[16px] border border-ink/10 bg-cream/60 px-3 py-2.5 transition-all focus-within:border-ink/30 focus-within:bg-white focus-within:shadow-[0_0_0_4px_rgba(23,32,26,0.06)]"
             >
               <span className="flex items-center justify-between text-[12px] text-muted">
                 {t(f.label, f.labelEn)}
-                {modified && <span className="animate-fade-in text-[11px] font-medium text-terra">{t('Đã chỉnh', 'Edited')}</span>}
+                {modified && <span className="animate-fade-in text-[11px] font-medium text-ink">{t('Đã chỉnh', 'Edited')}</span>}
               </span>
               <span className="mt-0.5 flex items-baseline gap-1">
                 <NumberInput
@@ -160,10 +160,10 @@ export function FamilyStep({ draft, update, focus, onSkip }: StepProps & { onSki
           <PersonRow icon={User} label={t('Người lớn', 'Adults')} hint={t('Tính 1 suất / bữa', '1 serving / meal')} value={draft.adults} onChange={(v) => update({ adults: v })} focus={focus} focusKey="adults-plus" />
           <PersonRow icon={Baby} label={t('Trẻ em', 'Children')} hint={t('Tính 0,5 suất / bữa', '0.5 serving / meal')} value={draft.children} onChange={(v) => update({ children: v })} focus={focus} focusKey="children-plus" />
         </Card>
-        <div className="flex items-center gap-3 rounded-[18px] bg-terra-wash px-4 py-3">
-          <Users size={18} strokeWidth={1.6} className="text-terra" />
+        <div className="flex items-center gap-3 rounded-[18px] bg-lime px-4 py-3">
+          <Users size={18} strokeWidth={1.6} className="text-ink" />
           <p className="flex-1 text-[14px]">{t('Mỗi bữa nấu', 'Cook per meal')}</p>
-          <p key={portions} className="tabular animate-pop text-[18px] font-semibold text-terra">
+          <p key={portions} className="tabular animate-pop text-[18px] font-semibold text-ink">
             {formatAmount(portions)} {t('suất', 'servings')}
           </p>
         </div>
@@ -178,7 +178,7 @@ export function FamilyStep({ draft, update, focus, onSkip }: StepProps & { onSki
             update({ goal: null, nutrition: null })
             onSkip()
           }}
-          className="mb-3 flex w-full items-center gap-3 rounded-[20px] bg-herb-wash px-4 py-3.5 text-left text-herb transition-transform active:scale-[0.99]"
+          className="mb-3 flex w-full items-center gap-3 rounded-[20px] bg-lime px-4 py-3.5 text-left text-ink transition-transform active:scale-[0.99]"
         >
           <Leaf size={19} strokeWidth={1.7} />
           <span className="flex-1">
@@ -203,17 +203,17 @@ export function FamilyStep({ draft, update, focus, onSkip }: StepProps & { onSki
                   aria-pressed={selected}
                   aria-expanded={selected}
                   onClick={() => !selected && update({ goal: g.id, nutrition: nutritionDefaults(g.id) })}
-                  className={cn('flex w-full items-center gap-3 p-3.5 text-left transition-colors duration-300', selected ? 'bg-ink text-white' : 'bg-white', focusCls(focus, `goal-${g.id}`))}
+                  className={cn('flex w-full items-center gap-3 p-3.5 text-left transition-colors duration-300', selected ? 'bg-lime text-ink' : 'bg-white', focusCls(focus, `goal-${g.id}`))}
                 >
-                  <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', selected ? 'bg-white/12 text-white' : 'bg-terra-wash text-terra')}>
+                  <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', selected ? 'bg-white text-ink' : 'bg-cream text-ink')}>
                     <g.icon size={18} strokeWidth={1.6} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-semibold">{t(g.title, g.titleEn)}</span>
-                    <span className={cn('block text-[12px]', selected ? 'text-white/65' : 'text-muted')}>{t(g.desc, g.descEn)}</span>
+                    <span className={cn('block text-[12px]', selected ? 'text-ink/60' : 'text-muted')}>{t(g.desc, g.descEn)}</span>
                   </span>
                   {selected ? (
-                    <span className="animate-pop inline-flex shrink-0 items-center gap-1 rounded-full bg-herb px-2.5 py-1 text-[12px] font-medium text-white">
+                    <span className="animate-pop inline-flex shrink-0 items-center gap-1 rounded-full bg-[#141414] px-2.5 py-1 text-[12px] font-medium text-white">
                       <Check size={12} strokeWidth={2.6} /> {t('Đã chọn', 'Selected')}
                     </span>
                   ) : (

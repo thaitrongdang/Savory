@@ -22,10 +22,10 @@ const EQUIP: Record<string, [LucideIcon, Tone]> = {
   xung_hap: [Waves, 'herb'],
 }
 const toneCls: Record<string, string> = {
-  terra: 'bg-terra-wash text-terra',
-  amber: 'bg-amber-wash text-amber',
-  info: 'bg-info-wash text-info',
-  herb: 'bg-herb-wash text-herb',
+  terra: 'bg-sand text-ink',
+  amber: 'bg-sand text-ink',
+  info: 'bg-mint text-ink',
+  herb: 'bg-lime text-ink',
   alert: 'bg-alert-wash text-alert',
 }
 const TIMES: CookTime[] = [15, 30, 60]
@@ -122,7 +122,7 @@ export function KitchenBudgetStep({ draft, update, focus }: StepProps) {
           <label
             className={cn(
               'flex h-14 min-w-0 flex-1 items-baseline justify-center gap-0.5 rounded-[18px] border px-3 pt-3 transition-all focus-within:bg-white',
-              error ? 'border-alert/60 bg-alert-wash/40 focus-within:shadow-[0_0_0_4px_rgba(220,38,38,0.12)]' : 'border-ink/10 bg-cream/60 focus-within:border-terra focus-within:shadow-[0_0_0_4px_rgba(232,76,43,0.14)]',
+              error ? 'border-alert/60 bg-alert-wash/40 focus-within:shadow-[0_0_0_4px_rgba(220,38,38,0.12)]' : 'border-ink/10 bg-cream/60 focus-within:border-ink/30 focus-within:shadow-[0_0_0_4px_rgba(23,32,26,0.06)]',
             )}
           >
             <NumberInput
@@ -132,9 +132,9 @@ export function KitchenBudgetStep({ draft, update, focus }: StepProps) {
               placeholder="Nhập số tiền"
               aria-label="Ngân sách tuần"
               aria-invalid={!!error}
-              className="w-full min-w-0 text-center text-[26px] leading-none font-semibold tracking-[-0.02em] text-terra placeholder:text-[16px] placeholder:font-normal"
+              className="w-full min-w-0 text-center text-[26px] leading-none font-semibold tracking-[-0.02em] text-ink placeholder:text-[16px] placeholder:font-normal"
             />
-            <span className="text-[18px] font-semibold text-terra">đ</span>
+            <span className="text-[18px] font-semibold text-ink">đ</span>
           </label>
           <button
             type="button"
