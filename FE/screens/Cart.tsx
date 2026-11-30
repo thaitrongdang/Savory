@@ -143,7 +143,7 @@ export function CartScreen({
         )}
 
         {/* 1. Hero Live Cart Summary Card (Dark Editorial Fintech Style) */}
-        <div className="relative overflow-hidden rounded-[28px] bg-[#141414] p-5 text-white shadow-[0_18px_40px_-20px_rgba(22,26,29,0.55)] ring-1 ring-white/10">
+        <div className="relative overflow-hidden rounded-[28px] bg-brand p-5 text-white shadow-[0_18px_40px_-18px_rgba(26,145,73,0.6)]">
           <div className="pointer-events-none absolute -top-20 -right-12 h-48 w-48 rounded-full bg-herb/25 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-20 -left-12 h-40 w-40 rounded-full bg-terra/20 blur-3xl" />
           <div className="relative">
@@ -197,13 +197,13 @@ export function CartScreen({
                   {t('Ngân sách tuần', 'Weekly budget')}{' '}
                   <MoneyText value={budget} className="font-semibold text-white" />
                 </span>
-                <span className={cn('tabular font-semibold', over ? 'text-[#fbbf24]' : 'text-lime-deep')}>
+                <span className={cn('tabular font-semibold', over ? 'text-[#fbbf24]' : 'text-white')}>
                   {usedPct}% {t('đã dùng', 'used')}
                 </span>
               </div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
                 <div
-                  className={cn('h-full rounded-full transition-all duration-700', over ? 'bg-[#fbbf24]' : 'bg-lime-deep')}
+                  className={cn('h-full rounded-full transition-all duration-700', over ? 'bg-[#fbbf24]' : 'bg-white')}
                   style={{ width: `${Math.min(100, usedPct)}%` }}
                 />
               </div>

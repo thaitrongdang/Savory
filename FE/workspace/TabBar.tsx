@@ -35,7 +35,7 @@ export function TabBar() {
           <Link
             key={t.to}
             href={t.to}
-            className={cn('relative flex flex-1 flex-col items-center gap-1 py-0.5 transition-colors', isActive ? 'text-ink' : 'text-muted hover:text-ink')}
+            className={cn('relative flex flex-1 flex-col items-center gap-1 py-0.5 transition-colors', isActive ? 'text-brand-dark' : 'text-muted hover:text-ink')}
           >
             <span className={cn('relative flex h-8 w-14 items-center justify-center rounded-full transition-colors', isActive && 'bg-lime')}>
               <t.icon size={21} strokeWidth={isActive ? 1.9 : 1.6} />

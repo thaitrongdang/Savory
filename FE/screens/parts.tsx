@@ -49,7 +49,7 @@ export function AppHeader({
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           {eyebrow && <p className="text-[13px] text-muted">{eyebrow}</p>}
-          <h1 className="mt-1 text-[30px] leading-[1.12] font-medium tracking-[-0.03em]">{title}</h1>
+          <h1 className="mt-1 text-[28px] leading-[1.14] font-bold tracking-[-0.03em]">{title}</h1>
         </div>
         {right}
       </div>
@@ -60,7 +60,7 @@ export function AppHeader({
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between">
-      <h2 className="text-[19px] font-medium tracking-[-0.02em]">{children}</h2>
+      <h2 className="text-[18px] font-bold tracking-[-0.02em]">{children}</h2>
       {aside}
     </div>
   )
