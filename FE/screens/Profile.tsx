@@ -265,8 +265,8 @@ export function ProfileScreen({
               <p className="text-[12.5px] leading-relaxed text-muted">
                 <strong className="font-medium text-ink">{t('Sổ tiết kiệm phi lưu ký.', 'Non-custodial savings.')}</strong>{' '}
                 {t(
-                  'Savory không giữ tiền của bạn; mọi giao dịch đi chợ chuyển trực tiếp tới siêu thị qua VietQR.',
-                  'Savory never holds your funds; grocery payments go directly to supermarkets via VietQR.',
+                  'Sổ chỉ ghi chép, tiền tiết kiệm vẫn nằm trong tài khoản ngân hàng của bạn. Bản thử nghiệm thanh toán đi chợ vào tài khoản nhận của Savory qua VietQR để xác nhận tự động.',
+                  'The ledger only records entries; your savings stay in your own bank account. In this pilot, grocery payments go to Savory’s receiving account via VietQR for automatic confirmation.',
                 )}
               </p>
             </div>

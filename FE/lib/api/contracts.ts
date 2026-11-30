@@ -89,6 +89,9 @@ export type ApiRecipe = {
   source: 'seed' | 'web'
   source_name?: string
   source_url?: string
+  /** Điểm trung bình thật từ bảng ratings (mọi người dùng); null khi chưa ai chấm. */
+  rating_avg?: number | null
+  rating_count?: number
 }
 
 /** Chỉ 2 siêu thị có giá thật: Co.op Online và GO!. */
