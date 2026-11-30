@@ -27,6 +27,12 @@ let sessionAuthInFlight: Promise<void> | null = null
  * Tài khoản thật (đăng ký / Google) mất phiên thì KHÔNG được rơi về demo, kẻo dữ liệu bị lẫn.
  */
 let demoFallback = true
+/**
+ * Tăng mỗi lần người dùng tự đăng nhập / đăng ký / đăng xuất. Lệnh kiểm tra phiên lúc tải trang
+ * (`/api/auth/me`) có thể về muộn vài giây khi server vừa khởi động; nếu trong lúc đó người dùng đã
+ * đăng nhập thì kết quả cũ phải bị bỏ qua, kẻo đá người dùng ra màn đăng nhập.
+ */
+let authEpoch = 0
 function ensureBackendSession(): Promise<void> {
   if (!USE_API) return Promise.resolve()
   if (sessionAuthInFlight) return sessionAuthInFlight
@@ -388,6 +394,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, [plan, planMealSig, realCartData?.planKey])
 
   const enterSession = (acc: Account) => {
+    authEpoch++
     demoFallback = acc.email === DEMO_EMAIL
     syncedSessionRef.current = null
     setStore((s) => ({ accounts: { ...s.accounts, [acc.email]: acc }, sessionEmail: acc.email }))
@@ -417,10 +424,12 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated || !USE_API) return
     let alive = true
+    const epoch = authEpoch
     void savoryApi
       .me()
       .then(async ({ user }) => {
-        if (!alive) return
+        // Người dùng đã tự đăng nhập/đăng xuất trong lúc chờ: kết quả này đã cũ.
+        if (!alive || epoch !== authEpoch) return
         const local = storeRef.current.sessionEmail
         if (user && !user.is_demo) {
           if (local !== user.email.toLowerCase()) await enterRealUser(user)
@@ -448,6 +457,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     enterSession(store.accounts[DEMO_EMAIL] ? normalize(store.accounts[DEMO_EMAIL]) : demoAccount())
   }
   const logout = () => {
+    authEpoch++
     demoFallback = false
     if (USE_API) void savoryApi.logout().catch(() => {})
     syncedSessionRef.current = null
@@ -552,6 +562,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     logout,
     deleteAccount: () => {
       // Xoá dữ liệu lưu trên máy này và đăng xuất (tài khoản Supabase vẫn giữ để đăng nhập lại).
+      authEpoch++
       demoFallback = false
       if (USE_API) void savoryApi.logout().catch(() => {})
       syncedSessionRef.current = null
