@@ -565,45 +565,46 @@ export const stores: Store[] = [
 /** Live product search link at a store — lets users verify the real shelf price. */
 export const productUrl = (store: Store, item: Pick<CartItem, 'name'>) => store.searchUrl.replace('{q}', encodeURIComponent(item.name.toLowerCase()))
 
-// [id, name, qty, category, Co.op Online price (k), GO! price delta (k), recipes] — tuần mẫu: Co.op 486.000đ, GO! 547.000đ
+// [id, name, qty, category, GO! price (k), Co.op Online price delta (k), recipes] — tuần mẫu khớp tài khoản demo thật: GO! 486.500đ, Co.op 606.700đ
 const rawItems: Array<[string, string, string, string, number, number, string[]]> = [
-  ['i1', 'Đùi gà góc tư', '1 kg', 'Thịt & cá', 89, 12, ['ga-chien-sa']],
-  ['i2', 'Thịt ba chỉ', '500 g', 'Thịt & cá', 72, 9, ['thit-kho-trung']],
-  ['i3', 'Thịt bò thăn', '300 g', 'Thịt & cá', 78, 11, ['pho-bo']],
-  ['i4', 'Cá basa & cá lóc', '800 g', 'Thịt & cá', 54, 6, ['ca-kho-to', 'canh-chua-ca']],
-  ['i5', 'Trứng gà ta', '10 quả', 'Trứng & đậu', 32, 5, ['thit-kho-trung', 'trung-chien-rau']],
-  ['i6', 'Đậu phụ', '6 bìa', 'Trứng & đậu', 24, 3, ['dau-sot-ca']],
-  ['i7', 'Cà chua Đà Lạt', '1 kg', 'Rau củ', 28, 4, ['dau-sot-ca', 'canh-chua-ca']],
-  ['i8', 'Rau muống & rau thơm', '4 bó', 'Rau củ', 35, 3, ['trung-chien-rau']],
-  ['i9', 'Gạo ST25', '2 kg', 'Khô & gia vị', 54, 6, []],
-  ['i10', 'Sả, hành, tỏi', '1 túi', 'Khô & gia vị', 20, 2, ['ga-chien-sa']],
+  ['i1', 'Đùi gà góc tư', '1 kg', 'Thịt & cá', 89, 24, ['ga-chien-sa']],
+  ['i2', 'Thịt ba chỉ', '500 g', 'Thịt & cá', 72, 18, ['thit-kho-trung']],
+  ['i3', 'Thịt bò thăn', '300 g', 'Thịt & cá', 78, 22, ['pho-bo']],
+  ['i4', 'Cá basa & cá lóc', '800 g', 'Thịt & cá', 54, 12, ['ca-kho-to', 'canh-chua-ca']],
+  ['i5', 'Trứng gà ta', '10 quả', 'Trứng & đậu', 32, 6, ['thit-kho-trung', 'trung-chien-rau']],
+  ['i6', 'Đậu phụ', '6 bìa', 'Trứng & đậu', 24, 5, ['dau-sot-ca']],
+  ['i7', 'Cà chua Đà Lạt', '1 kg', 'Rau củ', 28, 7, ['dau-sot-ca', 'canh-chua-ca']],
+  ['i8', 'Rau muống & rau thơm', '4 bó', 'Rau củ', 35, 8, ['trung-chien-rau']],
+  ['i9', 'Gạo ST25', '2 kg', 'Khô & gia vị', 54, 12, []],
+  ['i10', 'Sả, hành, tỏi', '1 túi', 'Khô & gia vị', 20.5, 6.2, ['ga-chien-sa']],
 ]
 
-export const cartItems: CartItem[] = rawItems.map(([id, name, qty, category, base, goDelta, recipeIds]) => ({
+export const cartItems: CartItem[] = rawItems.map(([id, name, qty, category, base, coopDelta, recipeIds]) => ({
   id,
   name,
   quantityLabel: qty,
   category,
   recipeIds,
-  prices: { coop: base * 1000, go: (base + goDelta) * 1000 },
+  prices: { go: base * 1000, coop: Math.round((base + coopDelta) * 1000) },
 }))
 
-export const defaultCart: Cart = { items: cartItems, stores, selectedStore: 'coop' }
+export const defaultCart: Cart = { items: cartItems, stores, selectedStore: 'go' }
 
 export function storeTotal(items: CartItem[], store: StoreId, excluded: string[] = []) {
   return items.reduce((sum, it) => (excluded.includes(it.id) ? sum : sum + it.prices[store]), 0)
 }
 
 export const defaultWallet: Wallet = {
-  savingsBalance: 1250000,
+  savingsBalance: 420000,
   goalName: 'Quỹ du lịch Đà Lạt',
   goalAmount: 2000000,
-  streakWeeks: 6,
+  streakWeeks: 4,
   transactions: [
-    { id: 't1', label: 'Dư ngân sách tuần 11', date: '11/05', amount: 96000, kind: 'tiet_kiem' },
-    { id: 't2', label: 'Đi chợ Co.op Online', date: '05/05', amount: -504000, kind: 'di_cho' },
-    { id: 't3', label: 'Dư ngân sách tuần 10', date: '04/05', amount: 132000, kind: 'tiet_kiem' },
-    { id: 't4', label: 'Dư ngân sách tuần 9', date: '27/04', amount: 88000, kind: 'tiet_kiem' },
+    { id: 't1', label: 'Dư ngân sách tuần 23/11', date: '29/11', amount: 88000, kind: 'tiet_kiem' },
+    { id: 't2', label: 'Đi chợ GO!', date: '24/11', amount: -512000, kind: 'di_cho' },
+    { id: 't3', label: 'Dư ngân sách tuần 16/11', date: '22/11', amount: 132000, kind: 'tiet_kiem' },
+    { id: 't4', label: 'Dư ngân sách tuần 09/11', date: '15/11', amount: 96000, kind: 'tiet_kiem' },
+    { id: 't5', label: 'Dư ngân sách tuần 02/11', date: '08/11', amount: 104000, kind: 'tiet_kiem' },
   ],
 }
 

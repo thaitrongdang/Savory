@@ -36,5 +36,5 @@ export function MoneyText({ value, sign, animate, duration = 900, className }: P
     return () => cancelAnimationFrame(raf)
   }, [value, animate, duration])
 
-  return <span className={cn('tabular whitespace-nowrap', className)}>{formatMoney(animate ? Math.round(shown / 1000) * 1000 : value, { sign })}</span>
+  return <span className={cn('tabular whitespace-nowrap', className)}>{formatMoney(animate && shown !== value ? Math.round(shown / 1000) * 1000 : value, { sign })}</span>
 }
