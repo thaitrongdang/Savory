@@ -231,10 +231,9 @@ export function fromApiRecipe(api: ApiRecipe, opts: { costPerServing?: number; f
     ...(r.cook_time_min <= 30 ? ['Dưới 30 phút'] : ['Đậm đà cơm nhà']),
     ...(r.cuisine_subregion ? [r.cuisine_subregion] : []),
   ]
-  // Điểm đánh giá cộng đồng ổn định theo UUID để giao diện luôn chân thực
-  const hashSeed = r.id.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0)
-  const avgRating = Number((4.6 + (hashSeed % 4) * 0.1).toFixed(1))
-  const ratingCount = 80 + (hashSeed % 190)
+  // Điểm đánh giá thật từ bảng ratings (API tổng hợp); chưa ai chấm thì 0 và giao diện ghi "Chưa có lượt chấm".
+  const ratingCount = r.rating_count ?? 0
+  const avgRating = ratingCount > 0 ? Number((r.rating_avg ?? 0).toFixed(1)) : 0
 
   return {
     id: r.id,

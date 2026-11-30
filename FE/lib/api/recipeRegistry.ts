@@ -5,7 +5,8 @@ import type { Recipe } from '@/lib/types'
  * hiển thị được món thật trong DB (id UUID) bên cạnh 12 món mẫu của `data/mock.ts`.
  * Lưu vào localStorage để tải lại trang vẫn còn.
  */
-const STORAGE_KEY = 'savory.apiRecipes.v1'
+// v2: bỏ điểm đánh giá giả lưu ở bản cũ, lấy lại số lượt chấm thật từ API
+const STORAGE_KEY = 'savory.apiRecipes.v2'
 const MAX_KEEP = 200
 
 const registry = new Map<string, Recipe>()

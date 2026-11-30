@@ -721,7 +721,7 @@ export function DemoPlayer() {
         {/* 1. Slim Top Floating Capsule Bar */}
         <header className="animate-fade-up relative z-20 mx-auto flex h-[56px] w-full max-w-[1320px] shrink-0 items-center justify-between gap-4 rounded-full bg-white/90 px-5 shadow-card backdrop-blur-md">
           <div className="flex items-center gap-3">
-            <Link href="/" className="transition-opacity hover:opacity-80">
+            <Link href="/workspace" className="transition-opacity hover:opacity-80">
               <Logo />
             </Link>
             <span className="h-4 w-px bg-ink/10" />
@@ -827,10 +827,10 @@ export function DemoPlayer() {
         <footer className="animate-fade-up relative z-20 mx-auto flex w-full max-w-[1320px] shrink-0 items-center justify-between gap-5 rounded-full bg-white/95 px-3.5 py-2 shadow-card backdrop-blur-md [animation-delay:180ms]">
           <div className="flex items-center gap-1.5">
             <Link
-              href="/"
+              href="/workspace"
               className="inline-flex h-9 items-center gap-1.5 rounded-full bg-cream px-3.5 text-[12px] font-medium text-ink transition-colors hover:bg-cream-deep"
             >
-              <ArrowLeft size={13} /> {t('Trang chủ', 'Home')}
+              <ArrowLeft size={13} /> {t('Về app', 'Back to app')}
             </Link>
             <button
               type="button"
