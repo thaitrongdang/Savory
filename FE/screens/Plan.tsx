@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Ban, ChevronRight, Clock, Flame, Leaf, LogOut, Moon, PencilLine, RefreshCw, ShoppingBasket, Sparkles, Sun, Sunrise, ThumbsDown, ThumbsUp, TriangleAlert, Wallet, type LucideIcon } from 'lucide-react'
+import { Ban, CalendarDays, ChevronRight, Clock, Flame, Leaf, LogOut, Moon, PencilLine, RefreshCw, ShoppingBasket, Sparkles, Sun, Sunrise, ThumbsDown, ThumbsUp, TriangleAlert, Wallet, type LucideIcon } from 'lucide-react'
 import type { MealSlot, PlanMeal, Profile, TasteProfile, WeeklyPlan } from '@/lib/types'
 import { recipeById } from '@/data/mock'
 import { tasteInsight } from '@/lib/planner'
@@ -26,6 +26,8 @@ interface Props {
   onRate: (recipeId: string, stars: number) => void
   onSwap: (mealId: string) => boolean | Promise<boolean>
   onCreateCart: () => void
+  /** Mở lịch tháng (các tuần đã lên thực đơn) */
+  onOpenCalendar?: () => void
   onChangePlan?: () => void
   headerRight?: ReactNode
   /** 0..1 — lets the demo animate the budget ring in. */
@@ -223,7 +225,7 @@ function TasteCard({
   )
 }
 
-export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenRecipe, ratings, traits = [], tasteProfile, onRate, onSwap, onCreateCart, onChangePlan, headerRight, ringProgress = 1, focus }: Props) {
+export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenRecipe, ratings, traits = [], tasteProfile, onRate, onSwap, onCreateCart, onOpenCalendar, onChangePlan, headerRight, ringProgress = 1, focus }: Props) {
   const { lang, t } = useLang()
   const used = plan.budget > 0 ? plan.totalCost / plan.budget : 0
   const over = plan.savings < 0
@@ -289,6 +291,20 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
           )}
         </section>
 
+        {onOpenCalendar && (
+          <div className="-mb-1 flex items-center justify-between">
+            <p className="text-[13px] font-semibold">{shownWeekLabel}</p>
+            <button
+              type="button"
+              onClick={onOpenCalendar}
+              data-guide="plan-calendar"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-brand-wash px-3 text-[13px] font-semibold text-brand-dark"
+            >
+              <CalendarDays size={14} strokeWidth={2.2} />
+              {lang === 'en' ? t('Month', 'Month') : `Tháng ${new Date(Date.now() + 7 * 3600_000).getUTCMonth() + 1}`}
+            </button>
+          </div>
+        )}
         <div data-guide="plan-days" className="no-scrollbar -mx-5 flex justify-between gap-1 overflow-x-auto rounded-none px-5 py-1" role="tablist" aria-label={t('Chọn ngày', 'Select day')}>
           {DAY_SHORT.map((d, i) => {
             const active = i === selectedDay

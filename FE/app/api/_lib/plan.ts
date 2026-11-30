@@ -36,3 +36,26 @@ export async function requirePlan(supabase: SupabaseClient, userId: string, plan
   if (!data) throw errors.notFound('thực đơn');
   return toPlan(data as PlanRow);
 }
+
+/** Tối đa 8 tuần gần nhất (đang dùng + đã xong) cho lịch tháng; không gồm bản nháp. */
+export async function listRecentPlans(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<Array<WeeklyPlan & { status: 'active' | 'done' }>> {
+  const { data, error } = await supabase
+    .from('meal_plans')
+    .select('id, plan_json, budget_vnd, est_cost_vnd, week_start, status')
+    .eq('user_id', userId)
+    .in('status', ['active', 'done'])
+    .order('week_start', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(8);
+  if (error) throw error;
+  // Một tuần có thể bị lên lại nhiều lần: chỉ giữ bản mới nhất (ưu tiên bản đang dùng).
+  const byWeek = new Map<string, PlanRow & { status: 'active' | 'done' }>();
+  for (const row of (data ?? []) as Array<PlanRow & { status: 'active' | 'done' }>) {
+    const prev = byWeek.get(row.week_start);
+    if (!prev || (row.status === 'active' && prev.status !== 'active')) byWeek.set(row.week_start, row);
+  }
+  return [...byWeek.values()].map((row) => ({ ...toPlan(row), status: row.status }));
+}

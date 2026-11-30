@@ -63,6 +63,12 @@ export const GUIDE_TOPICS: Record<string, GuideTopic> = {
     body: 'Bấm vào một ngày để xem các bữa của ngày đó. Chấm nhỏ bên dưới là ngày có nấu.',
     bodyEn: 'Tap a day to see its meals. A small dot marks days with cooking.',
   },
+  'plan-calendar': {
+    title: 'Lịch tháng',
+    titleEn: 'Month calendar',
+    body: 'Xem cả tháng: chấm màu là các bữa đã lên thực đơn. Bấm một ngày để xem món, tổng dinh dưỡng và đổi thực đơn ngày đó.',
+    bodyEn: 'See the whole month: coloured dots are planned meals. Tap a day to see its dishes, nutrition totals and swap that day.',
+  },
   swap: {
     title: 'Đổi món',
     titleEn: 'Swap a meal',
@@ -127,6 +133,7 @@ export const MAIN_TOUR: TourStep[] = [
   { topic: 'create-cart', path: '/workspace/plan' },
   { topic: 'change-plan', path: '/workspace/plan' },
   { topic: 'plan-days', path: '/workspace/plan' },
+  { topic: 'plan-calendar', path: '/workspace/plan' },
   { topic: 'swap', path: '/workspace/plan' },
   { topic: 'tabbar', path: '/workspace/plan' },
   { topic: 'recipes-search', path: '/workspace/recipes' },
