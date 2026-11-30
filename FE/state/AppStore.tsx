@@ -6,7 +6,7 @@ import { isValidUuid } from '@/lib/ai/uuid'
 import { FEEDBACK_REASONS, cartItems, defaultProfile, defaultTaste, defaultWallet, findRecipe, recipeById, storeTotal, stores } from '@/data/mock'
 import { buildDemoPlan, generatePlan, portionsOf, swapMeal } from '@/lib/planner'
 import { defaultDraft, draftFromProfile, profileFromDraft, type OnboardingDraft } from '@/lib/draft'
-import { currentVnIsoWeekKey, isPlanCycleFinished, todayDayIndex } from '@/lib/calendar'
+import { currentMondayIso, currentVnIsoWeekKey, isPlanCycleFinished, todayDayIndex } from '@/lib/calendar'
 import { savoryApi } from '@/lib/api/client'
 import { fromApiCarts, fromApiOrder, fromApiProfile, fromApiRecipe, fromApiWallet, fromApiWeeklyPlan, toApiProfile } from '@/lib/api/mappers'
 import { registerApiRecipes } from '@/lib/api/recipeRegistry'
@@ -47,6 +47,16 @@ const freshGen = (): GenProgress => ({
   finishedAt: null,
   steps: Object.fromEntries(GEN_STEPS.map((k) => [k, { status: 'idle' }])) as Record<PlanStepId, GenStep>,
 })
+/** Một tuần đã lên thực đơn, để hiện trên lịch tháng. */
+export interface HistoryWeek {
+  id: string
+  /** Thứ Hai của tuần, YYYY-MM-DD */
+  weekStart: string
+  active: boolean
+  plan: WeeklyPlan
+  api?: ApiWeeklyPlan
+}
+
 /** Giữ màn "đã xong" một nhịp để người dùng thấy bước cuối tối đi trước khi vào thực đơn. */
 const GEN_DONE_HOLD_MS = 900
 /**
@@ -150,6 +160,13 @@ interface AppState {
   /** Bắt đầu gọi AI ngay khi màn chờ hiện (không còn chạy hoạt ảnh giả trước). */
   startGeneration: () => void
   genProgress: GenProgress | null
+  /** Các tuần đã lên thực đơn (mới nhất trước); null = chưa tải */
+  planHistory: HistoryWeek[] | null
+  loadPlanHistory: () => Promise<void>
+  /** Tải chi tiết món (ảnh, đạm, tinh bột) của một tuần cũ trước khi xem ngày */
+  loadWeekRecipes: (weekId: string) => Promise<void>
+  /** Đổi lần lượt mọi bữa của một ngày trong tuần đang dùng; trả số bữa đã đổi */
+  swapDay: (day: number) => Promise<number>
   swap: (mealId: string) => boolean | Promise<boolean>
   selectedDay: number
   setSelectedDay: (d: number) => void
@@ -292,6 +309,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [genProgress, setGenProgress] = useState<GenProgress | null>(null)
   const genRunRef = useRef(0)
   const genActiveRef = useRef(false)
+  const [planHistory, setPlanHistory] = useState<HistoryWeek[] | null>(null)
   const [selectedDay, setSelectedDay] = useState(() => firstCookDay(profile))
   const [servings, setServingsMap] = useState<Record<string, number>>({})
   const [selectedStore, setSelectedStore] = useState<StoreId>('coop')
@@ -741,6 +759,41 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       }
     },
     genProgress,
+    planHistory,
+    loadPlanHistory: async () => {
+      const local = (): HistoryWeek[] => (plan ? [{ id: plan.id, weekStart: currentMondayIso(), active: true, plan }] : [])
+      if (!USE_API) return setPlanHistory(local())
+      try {
+        await ensureBackendSession()
+        const rows = await savoryApi.getPlanHistory()
+        const weeks = rows.map((r) => ({
+          id: r.plan_id,
+          weekStart: r.week_start,
+          active: r.status === 'active',
+          plan: fromApiWeeklyPlan(r, profile ? portionsOf(profile) : 2),
+          api: r as ApiWeeklyPlan,
+        }))
+        setPlanHistory(weeks.length ? weeks : local())
+      } catch {
+        setPlanHistory(local())
+      }
+    },
+    loadWeekRecipes: async (weekId) => {
+      const w = planHistory?.find((x) => x.id === weekId)
+      if (!w?.api) return
+      await loadPlanRecipes(w.api)
+      // Báo các màn vẽ lại sau khi kho món có thêm chi tiết.
+      setPlanHistory((h) => (h ? [...h] : h))
+    },
+    swapDay: async (day) => {
+      if (!plan) return 0
+      let n = 0
+      for (const m of plan.meals.filter((x) => x.day === day)) {
+        // eslint-disable-next-line no-await-in-loop
+        if (await value.swap(m.id)) n++
+      }
+      return n
+    },
     swap: async (mealId) => {
       if (!plan || !profile) return false
       const target = plan.meals.find((m) => m.id === mealId)

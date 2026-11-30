@@ -20,6 +20,8 @@ import { MAIN_TOUR, ONBOARDING_TOUR, useGuide } from '@/components/guide/Guide'
 import { goalKey, onbTourKey, readFlag, tourKey, writeFlag } from '@/lib/guideFlags'
 import { PlanScreen, ProfileMenu } from '@/screens/Plan'
 import { RecipeScreen } from '@/screens/Recipe'
+import { MonthCalendarScreen } from '@/screens/MonthCalendar'
+import { vnNow } from '@/lib/calendar'
 import { RecipesListScreen, type RecipeFilter } from '@/screens/RecipesList'
 import { CartScreen } from '@/screens/Cart'
 import { WalletScreen } from '@/screens/Wallet'
@@ -334,6 +336,7 @@ export function PlanPage() {
           onRate={app.rate}
           onSwap={app.swap}
           onCreateCart={() => router.push('/workspace/cart')}
+          onOpenCalendar={() => router.push('/workspace/calendar')}
           onChangePlan={() => {
             app.startEditProfile()
             router.push('/workspace/onboarding')
@@ -341,6 +344,42 @@ export function PlanPage() {
           headerRight={menu}
         />
       )}
+    </AppViewport>
+  )
+}
+
+/** Lịch tháng: các tuần đã lên thực đơn, bấm một ngày để xem các bữa, tổng ngày và đổi thực đơn ngày đó. */
+export function CalendarPage() {
+  useDemoFallback()
+  const router = useRouter()
+  const app = useApp()
+  const { plan, planHistory, loadPlanHistory, loadWeekRecipes, swapDay, setSelectedDay } = app
+  const [loading, setLoading] = useState(planHistory === null)
+  useEffect(() => {
+    let alive = true
+    void loadPlanHistory().finally(() => alive && setLoading(false))
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  // Tuần đang dùng: lấy bản mới nhất trong app (đã gồm các món vừa đổi).
+  const weeks = (planHistory ?? []).map((w) => (w.active && plan ? { ...w, plan } : w))
+  return (
+    <AppViewport bottom={<TabBar />}>
+      <MonthCalendarScreen
+        weeks={weeks}
+        todayIso={vnNow().toISOString().slice(0, 10)}
+        loading={loading}
+        onBack={() => router.push('/workspace/plan')}
+        onOpenRecipe={(id) => router.push(`/workspace/recipe/${id}`)}
+        onOpenDay={(id) => void loadWeekRecipes(id)}
+        onSwapDay={async (day) => {
+          const n = await swapDay(day)
+          setSelectedDay(day)
+          return n
+        }}
+      />
     </AppViewport>
   )
 }
