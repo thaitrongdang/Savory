@@ -7,6 +7,7 @@ import { Badge, Button, Card, Empty, MoneyText, ProgressRing, Stars } from '@/co
 import { useLang } from '@/state/LanguageContext'
 import { trDayLong, trDayShort, trRecipeTitle, trSlot } from '@/lib/i18n/en'
 import { DAY_SHORT, cn, formatAmount } from '@/lib/format'
+import { todayDayIndex } from '@/lib/calendar'
 import { AppHeader, SectionTitle, focusCls } from './parts'
 
 const SLOT_ICON: Record<MealSlot, LucideIcon> = { sang: Sunrise, trua: Sun, toi: Moon }
@@ -238,11 +239,13 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
   const over = plan.savings < 0
   const dayMeals = plan.meals.filter((m) => m.day === selectedDay)
   const cookDays = new Set(plan.meals.map((m) => m.day))
+  const todayIdx = todayDayIndex()
+  const shownWeekLabel = lang === 'en' ? plan.weekLabel.replace(/^Tuần\s+/i, 'Week ') : plan.weekLabel
 
   return (
     <div className="pb-6">
       <AppHeader
-        eyebrow={`${lang === 'en' ? 'Week 30/11 – 06/12' : plan.weekLabel} · ${formatAmount(plan.portionsPerMeal)} ${t('suất/bữa', 'servings/meal')}`}
+        eyebrow={`${shownWeekLabel} · ${formatAmount(plan.portionsPerMeal)} ${t('suất/bữa', 'servings/meal')}`}
         title={t('Thực đơn tuần này', 'This Week’s Plan')}
         right={headerRight}
       />
@@ -298,6 +301,7 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
           {DAY_SHORT.map((d, i) => {
             const active = i === selectedDay
             const cooking = cookDays.has(i)
+            const isToday = i === todayIdx
             return (
               <button
                 key={d}
@@ -308,6 +312,7 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
                 className={cn(
                   'relative flex h-[64px] w-[46px] shrink-0 flex-col items-center justify-center rounded-full transition-all duration-300',
                   active ? 'bg-ink text-white' : 'bg-white text-ink shadow-card',
+                  isToday && !active && 'ring-1.5 ring-terra/55',
                   !cooking && !active && 'opacity-50',
                   focusCls(focus, `day-${i}`),
                 )}
