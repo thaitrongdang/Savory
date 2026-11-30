@@ -71,10 +71,16 @@ export function filterUpcomingDays(days: number[], now = new Date()): number[] {
  *    (e.g. user only planned Mon–Wed [0,1,2] and today is Thu [3] -> auto-reset!).
  */
 export function isPlanCycleFinished(
-  plan: { meals: Array<{ day: number }> } | null | undefined,
+  plan: { meals: Array<{ day: number }>; dates?: string[] } | null | undefined,
   savedWeekKey: string | undefined,
   now = new Date(),
 ): boolean {
+  // Ngày nấu tự chọn (có thể vắt sang tuần sau): chỉ hết chu kỳ khi đã qua ngày nấu cuối cùng.
+  if (plan?.dates?.length && plan.meals.length) {
+    const lastDay = Math.max(...plan.meals.map((m) => m.day))
+    const lastDate = plan.dates[Math.min(lastDay, plan.dates.length - 1)]
+    return vnNow(now).toISOString().slice(0, 10) > lastDate
+  }
   const thisWeek = currentVnIsoWeekKey(now)
   if (savedWeekKey && savedWeekKey !== thisWeek) return true
   if (!plan || plan.meals.length === 0) return false

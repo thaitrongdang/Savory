@@ -2,6 +2,7 @@ import type { MealSlot, PlanMeal, Profile, Recipe, WeeklyPlan } from './types'
 import { CUISINES, DIETS, defaultProfile, defaultTaste, recipes, recipeById } from '@/data/mock'
 import { GOAL_LABEL, formatAmount, formatMoney } from './format'
 import { currentWeekMeta } from './calendar'
+import { cycleLabel, dayNumberOf } from './cookDates'
 
 const initialWeek = currentWeekMeta()
 export const WEEK_LABEL = initialWeek.weekLabel
@@ -88,10 +89,12 @@ function finalize(p: Profile, meals: PlanMeal[], blocked: number, id: string): W
   const totalCost = meals.reduce((s, m) => s + m.cost, 0)
   const savings = p.weeklyBudget - totalCost
   const week = currentWeekMeta()
+  const dates = p.cookDates?.length ? p.cookDates : undefined
   return {
     id,
-    weekLabel: week.weekLabel,
-    dayNumbers: week.dayNumbers,
+    ...(dates ? { dates } : {}),
+    weekLabel: dates ? cycleLabel(dates, 'vi') : week.weekLabel,
+    dayNumbers: dates ? dates.map(dayNumberOf) : week.dayNumbers,
     budget: p.weeklyBudget,
     totalCost,
     savings,

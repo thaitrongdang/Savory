@@ -1,6 +1,6 @@
 import type { CookTime, CuisineId, DietId, Goal, MealSlot, Profile } from './types'
 import { NUTRITION_DEFAULTS, SPICES } from '@/data/mock'
-import { filterUpcomingDays } from './calendar'
+import { datesFromWeekdays, normalizeCookDates, thisWeekFromToday } from './cookDates'
 
 export interface NutritionDraft {
   kcal: string
@@ -16,7 +16,8 @@ export interface OnboardingDraft {
   goal: Goal | null
   nutrition: NutritionDraft | null
   mealSlots: MealSlot[]
-  cookDays: number[]
+  /** Ngày nấu thật (YYYY-MM-DD), tối đa 7, chọn tự do trong 2 tuần tới */
+  cookDates: string[]
   diet: DietId
   cuisines: Partial<Record<CuisineId, string[]>>
   allergies: string[]
@@ -38,7 +39,7 @@ export const defaultDraft = (): OnboardingDraft => ({
   goal: null,
   nutrition: null,
   mealSlots: ['trua', 'toi'],
-  cookDays: filterUpcomingDays([0, 1, 2, 3, 4, 5, 6]),
+  cookDates: thisWeekFromToday(),
   diet: 'binh_thuong',
   cuisines: { viet: [] },
   allergies: [],
@@ -56,7 +57,7 @@ export const draftCounts = (d: OnboardingDraft) => {
   const adults = num(d.adults)
   const children = num(d.children)
   const portions = adults + children * 0.5
-  const meals = d.mealSlots.length * d.cookDays.length
+  const meals = d.mealSlots.length * normalizeCookDates(d.cookDates).length
   return { adults, children, portions, meals, total: adults + children }
 }
 
@@ -69,7 +70,10 @@ export function draftFromProfile(p: Profile): OnboardingDraft {
       ? { kcal: String(p.nutrition.kcal ?? ''), protein: String(p.nutrition.protein ?? ''), carbs: String(p.nutrition.carbs ?? ''), fat: String(p.nutrition.fat ?? '') }
       : null,
     mealSlots: p.mealSlots,
-    cookDays: filterUpcomingDays(p.cookDays),
+    cookDates: (() => {
+      const kept = p.cookDates ? normalizeCookDates(p.cookDates) : datesFromWeekdays(p.cookDays)
+      return kept.length ? kept : thisWeekFromToday()
+    })(),
     diet: p.diet,
     cuisines: p.cuisines,
     allergies: p.allergies,
@@ -90,7 +94,10 @@ export function profileFromDraft(d: OnboardingDraft, base: { id: string; display
     goal: d.goal,
     nutrition: d.goal && d.nutrition ? { kcal: numOrNull(d.nutrition.kcal), protein: numOrNull(d.nutrition.protein), carbs: numOrNull(d.nutrition.carbs), fat: numOrNull(d.nutrition.fat) } : null,
     mealSlots: d.mealSlots,
-    cookDays: d.cookDays,
+    ...(() => {
+      const cookDates = normalizeCookDates(d.cookDates)
+      return { cookDates, cookDays: cookDates.map((_, i) => i) }
+    })(),
     diet: d.diet,
     cuisines: d.cuisines,
     allergies: d.allergies,

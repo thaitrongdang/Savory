@@ -6,6 +6,7 @@ import { isValidUuid } from '@/lib/ai/uuid'
 import { FEEDBACK_REASONS, cartItems, defaultProfile, defaultTaste, defaultWallet, findRecipe, recipeById, storeTotal, stores } from '@/data/mock'
 import { buildDemoPlan, generatePlan, portionsOf, swapMeal } from '@/lib/planner'
 import { defaultDraft, draftFromProfile, profileFromDraft, type OnboardingDraft } from '@/lib/draft'
+import { todayIso } from '@/lib/cookDates'
 import { currentMondayIso, currentVnIsoWeekKey, isPlanCycleFinished, todayDayIndex } from '@/lib/calendar'
 import { savoryApi } from '@/lib/api/client'
 import { fromApiCarts, fromApiOrder, fromApiProfile, fromApiRecipe, fromApiWallet, fromApiWeeklyPlan, toApiProfile } from '@/lib/api/mappers'
@@ -274,6 +275,12 @@ const demoAccount = (): Account =>
   })
 
 const firstCookDay = (p: Profile | null) => {
+  // Ngày nấu tự chọn: mở sẵn ngày nấu gần nhất từ hôm nay (chỉ số theo thứ tự ngày nấu).
+  if (p?.cookDates?.length) {
+    const t = todayIso()
+    const i = p.cookDates.findIndex((d) => d >= t)
+    return i >= 0 ? i : 0
+  }
   if (!p || !p.cookDays.length) return todayDayIndex()
   const today = todayDayIndex()
   const upcoming = p.cookDays.filter((d) => d >= today).sort((a, b) => a - b)
@@ -737,7 +744,12 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         const apiProfile = toApiProfile(profile)
         void ensureBackendSession()
           .then(() => savoryApi.saveProfile(apiProfile))
-          .then(() => savoryApi.generatePlanStream({ budget_vnd: profile.weeklyBudget, profile: apiProfile, locale: lang }, onStep))
+          .then(() =>
+            savoryApi.generatePlanStream(
+              { budget_vnd: profile.weeklyBudget, profile: apiProfile, locale: lang, ...(profile.cookDates?.length ? { cook_dates: profile.cookDates } : {}) },
+              onStep,
+            ),
+          )
           .then(async (apiPlan) => {
             // Món thật trong DB (id UUID) chưa có trong 12 món mẫu: lấy chi tiết để các màn hiển thị đúng.
             await loadPlanRecipes(apiPlan)

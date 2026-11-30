@@ -10,6 +10,7 @@ import { DAY_SHORT, cn, formatAmount } from '@/lib/format'
 import { todayDayIndex } from '@/lib/calendar'
 import { AppHeader, SectionTitle, focusCls } from './parts'
 import { InfoDot } from '@/components/guide/Guide'
+import { dayLongOf, dayNumberOf, dayShortOf, todayIso } from '@/lib/cookDates'
 
 const SLOT_ICON: Record<MealSlot, LucideIcon> = { sang: Sunrise, trua: Sun, toi: Moon }
 
@@ -306,10 +307,12 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
           </div>
         )}
         <div data-guide="plan-days" className="no-scrollbar -mx-5 flex justify-between gap-1 overflow-x-auto rounded-none px-5 py-1" role="tablist" aria-label={t('Chọn ngày', 'Select day')}>
-          {DAY_SHORT.map((d, i) => {
+          {(plan.dates
+            ? plan.dates.map((iso, i) => ({ key: iso, i, short: dayShortOf(iso, lang), num: dayNumberOf(iso), isToday: iso === todayIso() }))
+            : DAY_SHORT.map((d, i) => ({ key: d, i, short: trDayShort(i, lang), num: plan.dayNumbers[i], isToday: i === todayIdx }))
+          ).map(({ key: d, i, short, num, isToday }) => {
             const active = i === selectedDay
             const cooking = cookDays.has(i)
-            const isToday = i === todayIdx
             return (
               <button
                 key={d}
@@ -323,14 +326,14 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
                   focusCls(focus, `day-${i}`),
                 )}
               >
-                <span className={cn('text-[11px] font-medium', active ? 'text-brand' : 'text-muted')}>{trDayShort(i, lang)}</span>
+                <span className={cn('text-[11px] font-medium', active ? 'text-brand' : 'text-muted')}>{short}</span>
                 <span
                   className={cn(
                     'tabular flex h-10 w-10 items-center justify-center rounded-full text-[16px] font-semibold transition-colors',
                     active ? 'bg-brand text-white shadow-[0_6px_14px_-6px_rgba(232,76,43,0.8)]' : isToday ? 'text-brand ring-1.5 ring-brand/50' : 'text-ink',
                   )}
                 >
-                  {plan.dayNumbers[i]}
+                  {num}
                 </span>
                 {cooking && <span className={cn('absolute bottom-0 h-1 w-1 rounded-full', active ? 'bg-brand' : 'bg-ink/25')} />}
               </button>
@@ -349,7 +352,7 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
             }
           >
             <span className="inline-flex items-center gap-1.5">
-              {trDayLong(selectedDay, lang)}
+              {plan.dates?.[selectedDay] ? dayLongOf(plan.dates[selectedDay], lang) : trDayLong(selectedDay, lang)}
               <InfoDot topic="plan-days" />
             </span>
           </SectionTitle>

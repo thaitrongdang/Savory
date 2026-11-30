@@ -9,6 +9,7 @@ import { MoneyText } from '@/components/ui'
 import { useLang } from '@/state/LanguageContext'
 import { trSlot } from '@/lib/i18n/en'
 import { cn } from '@/lib/format'
+import { dayLongOf } from '@/lib/cookDates'
 
 const SLOT_ORDER: MealSlot[] = ['sang', 'trua', 'toi']
 /** Màu theo bữa: chấm trên lịch + nhãn trong bảng ngày */
@@ -19,8 +20,6 @@ const SLOT_COLOR: Record<MealSlot, { dot: string; pill: string }> = {
 }
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
 const WEEKDAYS_EN = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
-const DAY_LONG = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật']
-const DAY_LONG_EN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 const addDays = (isoDate: string, n: number) => {
@@ -41,7 +40,9 @@ function indexByDate(weeks: HistoryWeek[]): Map<string, DayEntry> {
   for (const w of weeks) {
     for (let d = 0; d < 7; d++) {
       const meals = w.plan.meals.filter((m) => m.day === d).sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot))
-      if (meals.length) map.set(addDays(w.weekStart, d), { week: w, dayIdx: d, meals })
+      // Ngày nấu tự chọn: ngày thật nằm trong plan.dates; plan cũ: Thứ 2 + d.
+      const date = w.plan.dates?.[d] ?? addDays(w.weekStart, d)
+      if (meals.length) map.set(date, { week: w, dayIdx: d, meals })
     }
   }
   return map
@@ -198,8 +199,7 @@ function DayView({
   const protein = rows.reduce((s, r) => s + (r.recipe?.proteinG ?? 0), 0)
   const carbs = rows.reduce((s, r) => s + (r.recipe?.carbsG ?? 0), 0)
   const cost = rows.reduce((s, r) => s + r.meal.cost, 0)
-  const [, mm, dd] = date.split('-')
-  const title = `${(lang === 'en' ? DAY_LONG_EN : DAY_LONG)[entry.dayIdx]}, ${Number(dd)}/${Number(mm)}`
+  const title = dayLongOf(date, lang)
 
   return (
     <div className="flex min-h-full flex-col px-5 pt-3 pb-6">
