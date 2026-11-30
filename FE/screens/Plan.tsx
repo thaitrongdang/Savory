@@ -77,94 +77,65 @@ function MealCard({
   }
 
   return (
-    <article className={cn('rounded-[30px] bg-white p-2 shadow-card', focusCls(focus, `meal-${meal.id}`))}>
-      <div className="relative">
-        <button type="button" onClick={onOpen} className="group relative block aspect-[4/3.4] w-full overflow-hidden rounded-[24px] text-left" aria-label={title}>
-          <img key={r.id} src={r.image} alt={title} className="animate-fade-in absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/0" />
-          <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12px] font-medium text-ink">
-            <SlotIcon size={13} strokeWidth={1.9} /> {trSlot(meal.slot, lang)}
-          </span>
-          <div className="absolute inset-x-0 bottom-0 py-4 pr-20 pl-4 text-white">
-            <p key={r.id} className="animate-fade-in text-[21px] leading-[1.15] font-medium tracking-[-0.02em]">
-              {title}
-            </p>
-            <p className="mt-1 text-[13px] text-white/80">{t('Bấm để xem công thức', 'Tap to see the recipe')}</p>
-          </div>
+    <article className={cn('rounded-[22px] bg-white p-3 shadow-card', focusCls(focus, `meal-${meal.id}`))}>
+      <div className="flex gap-3.5">
+        <button type="button" onClick={onOpen} className="group relative h-[92px] w-[92px] shrink-0 overflow-hidden rounded-[18px]" aria-label={title}>
+          <img key={r.id} src={r.image} alt={title} className="animate-fade-in absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]" />
         </button>
-        <button
-          type="button"
-          onClick={() => void swap()}
-          disabled={swapping}
-          data-guide={guide ? 'swap' : undefined}
-          aria-label={t('Đổi món khác', 'Swap meal')}
-          title={t('Đổi món khác', 'Swap meal')}
-          className="absolute right-3 bottom-3 flex h-13 w-13 items-center justify-center rounded-full bg-white text-ink shadow-[0_6px_16px_rgba(0,0,0,0.18)] transition-transform active:scale-95 disabled:opacity-70"
-        >
-          <RefreshCw size={19} strokeWidth={1.9} className={cn(swapping && 'animate-spin')} />
-        </button>
-      </div>
-
-      <div className="grid grid-cols-3 gap-3 px-3 pt-4 pb-1">
-        <Stat value={<MoneyText value={meal.cost} />} label={t('Chi phí', 'Cost')} bar="bg-sand-deep" />
-        <Stat value={meal.kcal} unit="kcal" label={t('Mỗi suất', 'Per serving')} bar="bg-lime-deep" />
-        <Stat value={r.cookMinutes} unit={t('phút', 'min')} label={t('Thời gian nấu', 'Cook time')} bar="bg-mint-deep" />
-      </div>
-
-      <div className="px-3 pt-3 pb-2">
-        <p key={reasonText} className="animate-fade-in text-[13px] leading-relaxed text-muted">
-          {reasonText}
-        </p>
-        {notice && (
-          <p className={cn('animate-fade-in mt-3 rounded-[14px] px-3 py-2 text-[12px] font-medium', notice === 'ok' ? 'bg-lime text-ink' : 'bg-amber-wash text-amber')}>
-            {notice === 'ok'
-              ? t('Đã đổi món — tổng tuần vẫn trong ngân sách.', 'Meal swapped — weekly total stays within budget.')
-              : t('Chưa có món thay thế phù hợp mà vẫn vừa ngân sách.', 'No other replacement fits your current budget cap.')}
+        <div className="min-w-0 flex-1 py-0.5">
+          <p className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-[0.06em] text-brand uppercase">
+            <SlotIcon size={12} strokeWidth={2.2} /> {trSlot(meal.slot, lang)}
           </p>
-        )}
-        <div className="mt-3 flex items-center justify-between gap-2 border-t border-ink/[0.06] pt-3">
-          <Stars value={rating} onChange={onRate} size={15} className="-ml-1 shrink-0 gap-0" />
+          <button type="button" onClick={onOpen} className="mt-0.5 block text-left">
+            <span key={r.id} className="animate-fade-in line-clamp-2 text-[16px] leading-[1.25] font-semibold tracking-[-0.01em]">
+              {title}
+            </span>
+          </button>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
+            <span className="inline-flex items-center gap-1">
+              <Clock size={12} strokeWidth={2} /> {r.cookMinutes} {t('phút', 'min')}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Flame size={12} strokeWidth={2} /> {meal.kcal} kcal
+            </span>
+            <MoneyText value={meal.cost} className="font-semibold text-ink" />
+          </div>
+        </div>
+      </div>
+
+      <p key={reasonText} className="animate-fade-in mt-3 line-clamp-2 text-[12.5px] leading-relaxed text-muted">
+        {reasonText}
+      </p>
+      {notice && (
+        <p className={cn('animate-fade-in mt-2.5 rounded-[12px] px-3 py-2 text-[12px] font-medium', notice === 'ok' ? 'bg-brand-wash text-brand-dark' : 'bg-amber-wash text-amber')}>
+          {notice === 'ok'
+            ? t('Đã đổi món — tổng tuần vẫn trong ngân sách.', 'Meal swapped — weekly total stays within budget.')
+            : t('Chưa có món thay thế phù hợp mà vẫn vừa ngân sách.', 'No other replacement fits your current budget cap.')}
+        </p>
+      )}
+      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-ink/[0.06] pt-2.5">
+        <Stars value={rating} onChange={onRate} size={15} className="-ml-1 shrink-0 gap-0" />
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => void swap()}
+            disabled={swapping}
+            data-guide={guide ? 'swap' : undefined}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium whitespace-nowrap text-ink/70 transition-colors hover:bg-cream disabled:opacity-60"
+          >
+            <RefreshCw size={13} strokeWidth={2} className={cn(swapping && 'animate-spin')} /> {swapping ? t('Đang đổi...', 'Swapping...') : t('Đổi món', 'Swap')}
+          </button>
           <button
             type="button"
             onClick={onOpen}
             data-guide={guide ? 'open-recipe' : undefined}
-            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-cream px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors hover:bg-cream-deep"
+            className="inline-flex h-8 items-center gap-0.5 rounded-full bg-brand-wash px-3 text-[13px] font-semibold whitespace-nowrap text-brand-dark"
           >
-            {t('Công thức', 'Recipe')} <ChevronRight size={14} strokeWidth={1.9} className="shrink-0" />
+            {t('Công thức', 'Recipe')} <ChevronRight size={14} strokeWidth={2} />
           </button>
         </div>
       </div>
     </article>
-  )
-}
-
-/** Số to + đơn vị nhỏ màu xám + nhãn + vạch màu bên dưới. */
-function Stat({ value, unit, label, bar }: { value: ReactNode; unit?: string; label: string; bar: string }) {
-  return (
-    <div className="min-w-0">
-      <p className="tabular truncate text-[19px] leading-none font-medium tracking-[-0.02em]">
-        {value}
-        {unit && <span className="ml-0.5 text-[12px] font-normal text-muted">{unit}</span>}
-      </p>
-      <p className="mt-1.5 truncate text-[12px] text-muted">{label}</p>
-      <span className={cn('mt-2 block h-1.5 w-full max-w-[72px] rounded-full', bar)} />
-    </div>
-  )
-}
-
-/** Ô số liệu tông pastel, cuộn ngang. */
-function Tile({ tone, title, icon, caption, children, className }: { tone: string; title: string; icon: ReactNode; caption: string; children: ReactNode; className?: string }) {
-  return (
-    <div className={cn('flex h-[150px] w-[148px] shrink-0 flex-col justify-between rounded-[26px] p-4', tone, className)}>
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-[15px] font-medium tracking-[-0.01em]">{title}</p>
-        <span className="text-ink/70">{icon}</span>
-      </div>
-      <div>
-        <p className="text-[11px] text-ink/55">{caption}</p>
-        <p className="tabular mt-1 text-[20px] leading-none font-medium tracking-[-0.02em]">{children}</p>
-      </div>
-    </div>
   )
 }
 
@@ -273,42 +244,52 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
         right={headerRight}
       />
       <div className="space-y-5 px-5">
-        <div className={cn('no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5', focusCls(focus, 'budget'))}>
-          <Tile tone="bg-white" title={t('Chi phí', 'Cost')} icon={<ShoppingBasket size={18} strokeWidth={1.7} />} caption={t('Dự kiến cả tuần', 'Est. this week')}>
-            <MoneyText value={plan.totalCost * ringProgress} animate />
-          </Tile>
-          <Tile
-            tone={over ? 'bg-amber-wash' : 'bg-lime'}
-            title={over ? t('Vượt', 'Over') : t('Dư ra', 'Surplus')}
-            icon={over ? <TriangleAlert size={18} strokeWidth={1.7} /> : <Leaf size={18} strokeWidth={1.7} />}
-            caption={over ? t('So với ngân sách', 'Above budget') : t('Để dành tiết kiệm', 'To your savings')}
-            className={cn('transition-all duration-700', ringProgress < 1 ? 'translate-y-1 opacity-0' : 'opacity-100', focusCls(focus, 'savings'))}
-          >
-            <MoneyText value={Math.abs(plan.savings)} />
-          </Tile>
-          <Tile tone="bg-sand" title={t('Ngân sách', 'Budget')} icon={<Wallet size={18} strokeWidth={1.7} />} caption={`${Math.round(used * ringProgress * 100)}% ${t('đã dùng', 'used')}`}>
-            <MoneyText value={plan.budget} />
-          </Tile>
-        </div>
-
-        <p className="text-[14px] leading-relaxed text-ink/75">
-          {lang === 'en'
-            ? plan.summaryEn ||
-              `Savory selected ${plan.meals.length} balanced meals under your budget with 0% allergens, leaving ${Math.max(0, plan.savings).toLocaleString('en-US')}đ for savings.`
-            : plan.summary}
-        </p>
-        <div className="flex gap-2">
-          <Button block size="lg" variant="primary" onClick={onCreateCart} data-guide="create-cart" icon={<ShoppingBasket size={17} strokeWidth={1.8} />}>
+        <section className={cn('rounded-[24px] bg-white p-5 shadow-card', focusCls(focus, 'budget'))}>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[13px] text-muted">{t('Chi phí đi chợ dự kiến', 'Estimated grocery cost')}</p>
+              <p className="mt-1 leading-none">
+                <MoneyText value={plan.totalCost * ringProgress} animate className="tabular text-[30px] font-bold tracking-[-0.03em]" />
+              </p>
+              <p className="mt-1.5 text-[13px] text-muted">
+                {t('Ngân sách tuần', 'Weekly budget')} <MoneyText value={plan.budget} className="font-medium text-ink" />
+              </p>
+            </div>
+            {onChangePlan && (
+              <button type="button" onClick={onChangePlan} className="shrink-0 pt-0.5 text-[13px] font-semibold text-brand">
+                {t('Sửa kế hoạch', 'Edit plan')}
+              </button>
+            )}
+          </div>
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-cream-deep">
+            <div className={cn('h-full rounded-full transition-all duration-700', over ? 'bg-amber' : 'bg-brand')} style={{ width: `${Math.min(1, used) * ringProgress * 100}%` }} />
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+            <div className={cn('rounded-[16px] py-2.5 transition-all duration-700', over ? 'bg-amber-wash' : 'bg-brand-wash', ringProgress < 1 ? 'opacity-0' : 'opacity-100', focusCls(focus, 'savings'))}>
+              <MoneyText value={Math.abs(plan.savings)} className={cn('tabular block text-[15px] font-bold', over ? 'text-amber' : 'text-brand-dark')} />
+              <span className="text-[11px] text-muted">{over ? t('Vượt ngân sách', 'Over budget') : t('Dư để tiết kiệm', 'To savings')}</span>
+            </div>
+            <div className="rounded-[16px] bg-cream py-2.5">
+              <span className="tabular block text-[15px] font-bold">{plan.meals.length}</span>
+              <span className="text-[11px] text-muted">{t('Bữa nấu', 'Meals')}</span>
+            </div>
+            <div className="rounded-[16px] bg-cream py-2.5">
+              <span className="tabular block text-[15px] font-bold">{Math.round(used * ringProgress * 100)}%</span>
+              <span className="text-[11px] text-muted">{t('Ngân sách', 'Budget')}</span>
+            </div>
+          </div>
+          <p className="mt-4 text-[13px] leading-relaxed text-muted">
+            {lang === 'en'
+              ? plan.summaryEn ||
+                `Savory selected ${plan.meals.length} balanced meals under your budget with 0% allergens, leaving ${Math.max(0, plan.savings).toLocaleString('en-US')}đ for savings.`
+              : plan.summary}
+          </p>
+          <Button block size="lg" variant="primary" onClick={onCreateCart} data-guide="create-cart" className="mt-4" icon={<ShoppingBasket size={17} strokeWidth={1.9} />}>
             {t('Tạo giỏ hàng siêu thị', 'Build supermarket cart')}
           </Button>
-          {onChangePlan && (
-            <Button size="lg" variant="secondary" onClick={onChangePlan} aria-label={t('Thay đổi kế hoạch tuần', 'Change your plan')} title={t('Thay đổi kế hoạch tuần', 'Change your plan')} className="w-14 shrink-0 px-0">
-              <PencilLine size={17} strokeWidth={1.8} />
-            </Button>
-          )}
-        </div>
+        </section>
 
-        <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-1" role="tablist" aria-label={t('Chọn ngày', 'Select day')}>
+        <div className="no-scrollbar -mx-5 flex justify-between gap-1 overflow-x-auto rounded-none px-5 py-1" role="tablist" aria-label={t('Chọn ngày', 'Select day')}>
           {DAY_SHORT.map((d, i) => {
             const active = i === selectedDay
             const cooking = cookDays.has(i)
@@ -321,16 +302,21 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
                 aria-selected={active}
                 onClick={() => onSelectDay(i)}
                 className={cn(
-                  'relative flex h-[68px] w-[50px] shrink-0 flex-col items-center justify-center rounded-[20px] transition-all duration-300',
-                  active ? 'bg-[#141414] text-white' : 'bg-white text-ink',
-                  isToday && !active && 'ring-1.5 ring-terra/55',
-                  !cooking && !active && 'opacity-50',
+                  'relative flex w-[44px] shrink-0 flex-col items-center gap-1.5 pb-2 transition-all duration-300',
+                  !cooking && !active && 'opacity-45',
                   focusCls(focus, `day-${i}`),
                 )}
               >
-                <span className={cn('text-[11px]', active ? 'text-white/70' : 'text-muted')}>{trDayShort(i, lang)}</span>
-                <span className="tabular text-[18px] font-medium">{String(plan.dayNumbers[i]).padStart(2, '0')}</span>
-                {cooking && <span className={cn('absolute bottom-2 h-1 w-1 rounded-full', active ? 'bg-lime-deep' : 'bg-ink/30')} />}
+                <span className={cn('text-[11px] font-medium', active ? 'text-brand' : 'text-muted')}>{trDayShort(i, lang)}</span>
+                <span
+                  className={cn(
+                    'tabular flex h-10 w-10 items-center justify-center rounded-full text-[16px] font-semibold transition-colors',
+                    active ? 'bg-brand text-white shadow-[0_6px_14px_-6px_rgba(34,179,94,0.8)]' : isToday ? 'text-brand ring-1.5 ring-brand/50' : 'text-ink',
+                  )}
+                >
+                  {plan.dayNumbers[i]}
+                </span>
+                {cooking && <span className={cn('absolute bottom-0 h-1 w-1 rounded-full', active ? 'bg-brand' : 'bg-ink/25')} />}
               </button>
             )
           })}
@@ -348,7 +334,7 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
           >
             {trDayLong(selectedDay, lang)}
           </SectionTitle>
-          <div key={selectedDay} className="animate-fade-up space-y-4">
+          <div key={selectedDay} className="animate-fade-up space-y-3">
             {dayMeals.length === 0 ? (
               <Card padding="none">
                 <Empty

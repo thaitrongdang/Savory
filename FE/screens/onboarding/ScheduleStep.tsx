@@ -106,7 +106,7 @@ export function ScheduleStep({ draft, update, focus }: StepProps) {
                   past
                     ? 'cursor-not-allowed bg-ink/[0.04] text-muted/45 line-through'
                     : on
-                      ? 'bg-[#141414] text-white'
+                      ? 'bg-brand text-white'
                       : 'bg-white text-ink shadow-card hover:bg-cream-deep',
                   isToday && !on && 'ring-1.5 ring-ink/30',
                 )}

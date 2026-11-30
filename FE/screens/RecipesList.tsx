@@ -69,60 +69,84 @@ const FILTERS: Array<{ id: RecipeFilter; label: string; labelEn: string }> = [
   { id: 'saved', label: 'Đã lưu', labelEn: 'Saved' },
 ]
 
+/** Thẻ dọc lớn trong băng trượt ngang: ảnh tràn, tên món chữ đậm ở chân thẻ. */
 export function RecipeCard({ recipe, saved, pantry = [], onClick }: { recipe: Recipe; saved?: boolean; pantry?: string[]; onClick: () => void }) {
   const { lang, t } = useLang()
-  const have = pantryHits(recipe, pantry).length
   const title = lang === 'en' ? recipe.titleEn || trRecipeTitle(recipe.id, recipe.title, lang) : recipe.title
+  const have = pantryHits(recipe, pantry).length
   return (
-    <button type="button" onClick={onClick} className="group block w-full rounded-[30px] bg-white p-2 text-left shadow-card">
-      <div className="relative aspect-[16/10.5] overflow-hidden rounded-[24px]">
-        <img src={recipe.image} alt={title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/0 to-black/0" />
-        <div className="absolute inset-x-3 top-3 flex flex-wrap gap-1.5">
-          {recipe.source === 'web' && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-info">
-              <Globe size={12} strokeWidth={2} /> {t('AI tìm trên web', 'AI web recipe')}
-            </span>
+    <button
+      type="button"
+      onClick={onClick}
+      className="group relative block aspect-[3/4.15] w-[74%] max-w-[300px] shrink-0 snap-start overflow-hidden rounded-[26px] text-left shadow-[0_16px_32px_-18px_rgba(0,0,0,0.55)]"
+    >
+      <img src={recipe.image} alt={title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/0 to-black/75" />
+      <div className="absolute inset-x-4 top-4 flex items-center justify-between text-[13px] font-semibold text-white">
+        <span className="inline-flex items-center gap-1.5">
+          {recipe.ratingCount > 0 ? (
+            <>
+              <Star size={16} strokeWidth={2} /> {lang === 'en' ? recipe.avgRating.toString() : recipe.avgRating.toString().replace('.', ',')}
+            </>
+          ) : saved ? (
+            <Bookmark size={16} strokeWidth={2} className="fill-white" />
+          ) : recipe.source === 'web' ? (
+            <>
+              <Globe size={15} strokeWidth={2} /> {t('Từ web', 'Web')}
+            </>
+          ) : (
+            <>
+              <Clock size={15} strokeWidth={2} /> {recipe.cookMinutes}′
+            </>
           )}
-          {have > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-lime px-2.5 py-1 text-[11px] font-semibold text-ink">
-              <Refrigerator size={12} strokeWidth={2} /> {t(`Có sẵn ${have} nguyên liệu`, `${have} in your pantry`)}
-            </span>
-          )}
-        </div>
-        <p className="absolute inset-x-0 bottom-0 py-4 pr-16 pl-4 text-[20px] leading-[1.15] font-medium tracking-[-0.02em] text-white">{title}</p>
-        {saved && (
-          <span className="absolute right-3 bottom-3 flex h-11 w-11 items-center justify-center rounded-full bg-white text-ink">
-            <Bookmark size={17} strokeWidth={2} className="fill-ink" />
+        </span>
+        {have > 0 && (
+          <span className="inline-flex items-center gap-1" title={t('Nguyên liệu nhà đang có', 'Ingredients you have')}>
+            <Refrigerator size={16} strokeWidth={2} /> {have}/{recipe.ingredients.length}
           </span>
         )}
       </div>
-      <div className="flex items-end gap-5 px-3 pt-3.5 pb-2">
-        <Metric value={recipe.cookMinutes} unit={t('phút', 'min')} bar="bg-mint-deep" icon={<Clock size={12} strokeWidth={2} />} />
-        <Metric value={recipe.kcalPerServing} unit="kcal" bar="bg-lime-deep" icon={<Flame size={12} strokeWidth={2} />} />
-        {recipe.ratingCount > 0 && (
-          <Metric
-            value={lang === 'en' ? recipe.avgRating.toString() : recipe.avgRating.toString().replace('.', ',')}
-            unit="★"
-            bar="bg-sand-deep"
-            icon={<Star size={12} strokeWidth={2} />}
-          />
-        )}
+      <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+        <p className="line-clamp-3 text-[24px] leading-[1.12] font-bold tracking-[-0.02em]">{title}</p>
+        <p className="mt-2 flex items-center gap-3 text-[12.5px] text-white/80">
+          <span className="inline-flex items-center gap-1">
+            <Clock size={12} strokeWidth={2} /> {recipe.cookMinutes} {t('phút', 'min')}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Flame size={12} strokeWidth={2} /> {recipe.kcalPerServing} kcal
+          </span>
+        </p>
       </div>
     </button>
   )
 }
 
-function Metric({ value, unit, bar, icon }: { value: string | number; unit: string; bar: string; icon: ReactNode }) {
+/** Dòng gọn: ảnh vuông nhỏ + tên + thời gian/kcal. */
+function RecipeRow({ recipe, saved, pantry, onClick }: { recipe: Recipe; saved: boolean; pantry: string[]; onClick: () => void }) {
+  const { lang, t } = useLang()
+  const title = lang === 'en' ? recipe.titleEn || trRecipeTitle(recipe.id, recipe.title, lang) : recipe.title
+  const have = pantryHits(recipe, pantry).length
   return (
-    <span className="block">
-      <span className="tabular flex items-baseline gap-0.5 text-[18px] leading-none font-medium tracking-[-0.02em]">
-        {value}
-        <span className="text-[12px] font-normal text-muted">{unit}</span>
-        <span className="sr-only">{icon}</span>
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-[20px] bg-white p-2.5 pr-4 text-left shadow-card">
+      <img src={recipe.image} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-[14px] object-cover" />
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-1 text-[15px] font-semibold">{title}</span>
+        <span className="mt-1 flex items-center gap-3 text-[12px] text-muted">
+          <span className="inline-flex items-center gap-1">
+            <Clock size={12} strokeWidth={2} /> {recipe.cookMinutes} {t('phút', 'min')}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Flame size={12} strokeWidth={2} /> {recipe.kcalPerServing} kcal
+          </span>
+          {have > 0 && (
+            <span className="inline-flex items-center gap-1 font-medium text-brand-dark">
+              <Refrigerator size={12} strokeWidth={2} /> {have}
+            </span>
+          )}
+        </span>
       </span>
-      <span className={cn('mt-2 block h-1.5 w-14 rounded-full', bar)} />
-    </span>
+      {saved && <Bookmark size={16} strokeWidth={2} className="shrink-0 fill-brand text-brand" />}
+    </button>
   )
 }
 
@@ -143,8 +167,8 @@ export function RecipesListScreen({ recipes, pantry = [], query, onQuery, filter
         title={t('Công thức', 'Recipes')}
       />
       <div className="space-y-4 px-5">
-        <label className="flex h-13 items-center gap-2.5 rounded-full border border-transparent bg-white px-5 transition-all focus-within:border-ink/20">
-          <Search size={18} strokeWidth={1.7} className="text-muted" />
+        <label className="flex h-12 items-center gap-2.5 rounded-full border border-transparent bg-white px-5 shadow-card transition-all focus-within:border-brand/40">
+          <Search size={18} strokeWidth={2} className="text-brand" />
           <input
             type="search"
             value={query}
@@ -159,13 +183,13 @@ export function RecipesListScreen({ recipes, pantry = [], query, onQuery, filter
             </button>
           )}
         </label>
-        <div className="flex gap-2">
+        <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
           {FILTERS.map((f) => (
             <button
               key={f.id}
               type="button"
               onClick={() => onFilter(f.id)}
-              className={cn('h-10 flex-1 rounded-full px-2 text-[13.5px] font-medium whitespace-nowrap transition-colors', filter === f.id ? 'bg-[#141414] text-white' : 'bg-transparent text-ink ring-1 ring-ink/[0.1]')}
+              className={cn('h-9 shrink-0 rounded-full px-4 text-[13.5px] font-semibold whitespace-nowrap transition-colors', filter === f.id ? 'bg-brand text-white' : 'bg-white text-ink shadow-card')}
             >
               {lang === 'en' ? f.labelEn : f.label}
               {f.id === 'saved' && saved.length > 0 && <span className="tabular ml-1 opacity-70">{saved.length}</span>}
@@ -183,8 +207,8 @@ export function RecipesListScreen({ recipes, pantry = [], query, onQuery, filter
                 aria-pressed={on}
                 onClick={() => setPreset(on ? null : p.id)}
                 className={cn(
-                  'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-2xl border px-3.5 text-[13px] font-medium transition-all',
-                  on ? 'border-lime-deep bg-lime text-ink' : 'border-transparent bg-white text-ink/80',
+                  'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition-all',
+                  on ? 'border-brand bg-brand text-white' : 'border-brand/30 bg-white text-brand-dark',
                 )}
               >
                 <Icon size={15} strokeWidth={1.9} /> {lang === 'en' ? p.labelEn : p.label}
@@ -203,11 +227,23 @@ export function RecipesListScreen({ recipes, pantry = [], query, onQuery, filter
             }
           />
         ) : (
-          <div className="space-y-4">
-            {list.map((r) => (
-              <RecipeCard key={r.id} recipe={r} pantry={pantry} saved={saved.includes(r.id)} onClick={() => onOpenRecipe(r.id)} />
-            ))}
-          </div>
+          <>
+            <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3.5 overflow-x-auto scroll-px-5 px-5 pb-2">
+              {list.slice(0, 8).map((r) => (
+                <RecipeCard key={r.id} recipe={r} pantry={pantry} saved={saved.includes(r.id)} onClick={() => onOpenRecipe(r.id)} />
+              ))}
+            </div>
+            {list.length > 0 && (
+              <div className="space-y-2.5 pt-2">
+                <h2 className="text-[18px] font-bold tracking-[-0.02em]">
+                  {t('Tất cả món', 'All recipes')} <span className="text-[14px] font-medium text-muted">{list.length}</span>
+                </h2>
+                {list.map((r) => (
+                  <RecipeRow key={r.id} recipe={r} pantry={pantry} saved={saved.includes(r.id)} onClick={() => onOpenRecipe(r.id)} />
+                ))}
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

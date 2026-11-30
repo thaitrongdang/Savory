@@ -125,13 +125,13 @@ export function WalletScreen({
 
       <div className="space-y-5 px-5">
         {/* 1. Apple Wallet / Bevel Savings Vault Card with Custom Goal */}
-        <div className="relative overflow-hidden rounded-[28px] bg-[#141414] p-5 text-white shadow-[0_22px_48px_-22px_rgba(22,26,29,0.65)] ring-1 ring-white/10">
+        <div className="relative overflow-hidden rounded-[28px] bg-brand p-5 text-white shadow-[0_18px_40px_-18px_rgba(26,145,73,0.6)]">
           <div className="pointer-events-none absolute -top-24 -right-12 h-56 w-56 rounded-full bg-herb/30 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 -left-10 h-44 w-44 rounded-full bg-terra/22 blur-3xl" />
           <div className="relative">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.08em] text-white/65 uppercase">
-                <PiggyBank size={13} strokeWidth={2} className="text-lime-deep" />
+                <PiggyBank size={13} strokeWidth={2} className="text-white" />
                 {t('Sổ tiết kiệm Savory', 'Savory Savings Vault')}
               </span>
               <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-medium text-white/90 ring-1 ring-white/10">
@@ -150,7 +150,7 @@ export function WalletScreen({
                 <div className="animate-fade-in space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-white">
-                      <Target size={13} strokeWidth={2} className="text-lime-deep" />
+                      <Target size={13} strokeWidth={2} className="text-white" />
                       {t('Đặt mục tiêu tiết kiệm', 'Set your savings goal')}
                     </span>
                     <button type="button" onClick={() => setEditingGoal(false)} className="text-[11.5px] text-white/60 hover:text-white">
@@ -171,7 +171,7 @@ export function WalletScreen({
                           }}
                           className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/85 transition-colors hover:bg-white/20"
                         >
-                          <PIcon size={11} strokeWidth={2} className="text-lime-deep" />
+                          <PIcon size={11} strokeWidth={2} className="text-white" />
                           {label}
                         </button>
                       )
@@ -182,9 +182,9 @@ export function WalletScreen({
                       value={goalNameInput}
                       onChange={(e) => setGoalNameInput(e.target.value)}
                       placeholder={t('Tên mục tiêu, vd: Du lịch Phú Quốc', 'Goal name, e.g. Summer Trip')}
-                      className="h-9 w-full rounded-[12px] bg-white/10 px-3 text-[13px] text-white outline-none ring-1 ring-white/15 placeholder:text-white/40 focus:ring-lime-deep"
+                      className="h-9 w-full rounded-[12px] bg-white/10 px-3 text-[13px] text-white outline-none ring-1 ring-white/15 placeholder:text-white/40 focus:ring-white"
                     />
-                    <div className="flex h-9 items-center gap-1.5 rounded-[12px] bg-white/10 px-3 ring-1 ring-white/15 focus-within:ring-lime-deep">
+                    <div className="flex h-9 items-center gap-1.5 rounded-[12px] bg-white/10 px-3 ring-1 ring-white/15 focus-within:ring-white">
                       <NumberInput
                         value={goalAmountInput}
                         onChange={setGoalAmountInput}
@@ -200,7 +200,7 @@ export function WalletScreen({
                     type="button"
                     disabled={!goalNameInput.trim() || Number(goalAmountInput || '0') < 50000}
                     onClick={saveGoal}
-                    className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-lime-deep text-[13px] font-semibold text-slate-deep transition-opacity disabled:opacity-40"
+                    className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-white text-[13px] font-semibold text-brand-dark transition-opacity disabled:opacity-40"
                   >
                     <Check size={14} strokeWidth={2.6} /> {t('Lưu mục tiêu', 'Save goal')}
                   </button>
@@ -209,11 +209,11 @@ export function WalletScreen({
                 <>
                   <div className="flex items-center justify-between gap-2 text-[12px]">
                     <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-white/90">
-                      <Target size={13} strokeWidth={2} className="shrink-0 text-lime-deep" />
+                      <Target size={13} strokeWidth={2} className="shrink-0 text-white" />
                       <span className="truncate">{displayGoalName}</span>
                     </span>
                     <div className="flex shrink-0 items-center gap-2">
-                      <span className="tabular font-semibold text-lime-deep">{Math.round(goalPct * 100)}%</span>
+                      <span className="tabular font-semibold text-white">{Math.round(goalPct * 100)}%</span>
                       {onUpdateGoal && (
                         <button
                           type="button"
@@ -228,7 +228,7 @@ export function WalletScreen({
                   </div>
                   <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-white/10">
                     <div
-                      className="h-full rounded-full bg-lime-deep transition-all duration-[1200ms]"
+                      className="h-full rounded-full bg-white transition-all duration-[1200ms]"
                       style={{ width: `${goalPct * 100}%` }}
                     />
                   </div>
@@ -244,7 +244,7 @@ export function WalletScreen({
               ) : (
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-white/10 text-lime-deep">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-white/10 text-white">
                       <Target size={17} strokeWidth={1.9} />
                     </span>
                     <div className="min-w-0">
@@ -256,7 +256,7 @@ export function WalletScreen({
                     <button
                       type="button"
                       onClick={openGoalEditor}
-                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-lime-deep px-3 text-[12px] font-semibold text-slate-deep transition-transform active:scale-95"
+                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-white px-3 text-[12px] font-semibold text-brand-dark transition-transform active:scale-95"
                     >
                       <Plus size={13} strokeWidth={2.6} /> {t('Đặt ngay', 'Set goal')}
                     </button>
@@ -266,7 +266,7 @@ export function WalletScreen({
             </div>
 
             <p className="mt-4 flex items-start gap-1.5 text-[11px] leading-relaxed text-white/50">
-              <ShieldCheck size={13} strokeWidth={1.9} className="mt-px shrink-0 text-lime-deep" />
+              <ShieldCheck size={13} strokeWidth={1.9} className="mt-px shrink-0 text-white" />
               <span>
                 {t(
                   'Không lưu ký tiền — sổ chỉ ghi chép, tiền vẫn nằm trong tài khoản ngân hàng của bạn.',

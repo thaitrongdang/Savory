@@ -258,11 +258,11 @@ export function PaymentScreen({ order, store, remainingSec, deliveryStage, onBac
               onClick={onSimulatePaid}
               data-guide="simulate"
               className={cn(
-                'flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#141414] text-[15px] font-medium text-white transition-transform active:scale-[0.98]',
+                'flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand text-[15px] font-medium text-white transition-transform active:scale-[0.98]',
                 focusCls(focus, 'simulate'),
               )}
             >
-              <Zap size={16} strokeWidth={1.8} className="text-lime-deep" /> {t('Giả lập thanh toán thành công', 'Simulate Payment Success')}
+              <Zap size={16} strokeWidth={1.8} className="text-white" /> {t('Giả lập thanh toán thành công', 'Simulate Payment Success')}
             </button>
           </>
         )}
