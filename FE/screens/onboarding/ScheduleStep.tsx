@@ -1,9 +1,10 @@
-import { CalendarClock, Check, Moon, Sun, Sunrise, type LucideIcon } from 'lucide-react'
+import { useState } from 'react'
+import { CalendarCheck, CalendarPlus, Check, Moon, Sun, Sunrise, type LucideIcon } from 'lucide-react'
 import type { MealSlot } from '@/lib/types'
 import { draftCounts } from '@/lib/draft'
-import { DAY_SHORT, cn, formatAmount } from '@/lib/format'
-import { currentWeekMeta } from '@/lib/calendar'
-import { trDayLong, trDayShort } from '@/lib/i18n/en'
+import { cn, formatAmount } from '@/lib/format'
+import { MAX_COOK_DAYS, dayNumberOf, dayShortOf, isPickable, normalizeCookDates, thisWeekAll, todayIso } from '@/lib/cookDates'
+import { CookDatePicker } from './CookDatePicker'
 import { useLang } from '@/state/LanguageContext'
 import { IconBadge, type Tone } from '@/components/ui'
 import { focusCls } from '../parts'
@@ -24,9 +25,14 @@ const PRESETS: Array<{ label: string; labelEn: string; days: number[] }> = [
 
 export function ScheduleStep({ draft, update, focus }: StepProps) {
   const { lang, t } = useLang()
-  const { todayIdx, dayNumbers } = currentWeekMeta()
-  const validCookDays = draft.cookDays.filter((d) => d >= todayIdx)
-  const { meals, portions } = draftCounts({ ...draft, cookDays: validCookDays })
+  const [picking, setPicking] = useState(false)
+  const today = todayIso()
+  const week = thisWeekAll()
+  const cookDates = normalizeCookDates(draft.cookDates)
+  const later = cookDates.filter((d) => !week.includes(d))
+  const full = cookDates.length >= MAX_COOK_DAYS
+  const setDates = (dates: string[]) => update({ cookDates: normalizeCookDates(dates) })
+  const { meals, portions } = draftCounts({ ...draft, cookDates })
 
   return (
     <div className="space-y-7">
@@ -62,15 +68,17 @@ export function ScheduleStep({ draft, update, focus }: StepProps) {
           aside={
             <div className="flex gap-1">
               {PRESETS.map((p) => {
-                const avail = p.days.filter((d) => d >= todayIdx)
+                // Mẫu nhanh áp cho tuần này (từ hôm nay), giữ nguyên các ngày đã chọn ở tuần sau.
+                const avail = week.filter((d, i) => p.days.includes(i) && isPickable(d))
                 const disabled = avail.length === 0
-                const active = !disabled && avail.length === validCookDays.length && avail.every((d) => validCookDays.includes(d))
+                const thisWeekPicked = cookDates.filter((d) => week.includes(d))
+                const active = !disabled && avail.length === thisWeekPicked.length && avail.every((d) => thisWeekPicked.includes(d))
                 return (
                   <button
                     key={p.label}
                     type="button"
                     disabled={disabled}
-                    onClick={() => update({ cookDays: avail })}
+                    onClick={() => setDates([...avail, ...later].slice(0, MAX_COOK_DAYS))}
                     className={cn(
                       'rounded-full px-2.5 py-1 text-[11.5px] font-medium transition-opacity',
                       active ? 'bg-ink text-white' : 'bg-white text-muted shadow-card',
@@ -89,31 +97,34 @@ export function ScheduleStep({ draft, update, focus }: StepProps) {
         </SectionLabel>
 
         <div className="grid grid-cols-7 gap-1.5">
-          {DAY_SHORT.map((d, i) => {
-            const past = i < todayIdx
-            const isToday = i === todayIdx
-            const on = !past && validCookDays.includes(i)
+          {week.map((iso) => {
+            const past = !isPickable(iso)
+            const isToday = iso === today
+            const on = cookDates.includes(iso)
+            const blocked = !on && full
             return (
               <button
-                key={d}
+                key={iso}
                 type="button"
-                disabled={past}
+                disabled={past || blocked}
                 aria-pressed={on}
                 title={past ? t('Ngày đã qua', 'Past day') : isToday ? t('Hôm nay', 'Today') : undefined}
-                onClick={() => !past && update({ cookDays: toggle(validCookDays, i).sort((a, b) => a - b) })}
+                onClick={() => setDates(on ? cookDates.filter((d) => d !== iso) : [...cookDates, iso])}
                 className={cn(
                   'relative flex aspect-square flex-col items-center justify-center rounded-full transition-all',
                   past
                     ? 'cursor-not-allowed bg-ink/[0.04] text-muted/45 line-through'
                     : on
                       ? 'bg-brand text-white'
-                      : 'bg-white text-ink shadow-card hover:bg-cream-deep',
+                      : blocked
+                        ? 'bg-white text-ink/30'
+                        : 'bg-white text-ink shadow-card hover:bg-cream-deep',
                   isToday && !on && 'ring-1.5 ring-ink/30',
                 )}
               >
-                <span className="text-[11px] leading-none font-semibold">{trDayShort(i, lang)}</span>
+                <span className="text-[11px] leading-none font-semibold">{dayShortOf(iso, lang)}</span>
                 <span className={cn('tabular mt-0.5 text-[10px] leading-none', on ? 'text-white/80' : 'text-muted/75')}>
-                  {String(dayNumbers[i]).padStart(2, '0')}
+                  {String(dayNumberOf(iso)).padStart(2, '0')}
                 </span>
                 {isToday && <span className={cn('absolute bottom-1 h-1 w-1 rounded-full', on ? 'bg-white' : 'bg-ink')} />}
               </button>
@@ -121,20 +132,51 @@ export function ScheduleStep({ draft, update, focus }: StepProps) {
           })}
         </div>
 
-        <p className="mt-2.5 flex items-center gap-1.5 px-1 text-[11.5px] text-muted">
-          <CalendarClock size={13} strokeWidth={1.8} className="shrink-0 text-ink" />
-          <span>
-            {todayIdx > 0
-              ? t(
-                  `Hôm nay là ${trDayLong(todayIdx, 'vi')} — các thứ đã qua tự động khoá. Hết ngày nấu cuối app sẽ tự làm mới chu kỳ.`,
-                  `Today is ${trDayLong(todayIdx, 'en')} — past days are locked. Your plan auto-resets after your last selected day.`,
-                )
-              : t(
-                  'Hôm nay là Thứ Hai — bạn có thể chọn lịch nấu linh hoạt 1–7 ngày. Hết ngày nấu cuối app tự làm mới.',
-                  'Today is Monday — pick 1–7 days freely. Your plan auto-resets after your last selected cooking day.',
-                )}
+        {/* Thay dòng ghi chú: mở lịch để chọn thêm ngày ở tuần sau (tự do, không cần liên tiếp, tối đa 7). */}
+        <div className="mt-3 flex items-center justify-between gap-3 px-1">
+          <button
+            type="button"
+            disabled={full}
+            onClick={() => setPicking(true)}
+            data-guide="onb-more-days"
+            className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-brand-dark disabled:text-ink/30"
+          >
+            {full ? <CalendarCheck size={17} strokeWidth={2} /> : <CalendarPlus size={17} strokeWidth={2} />}
+            {t('Chọn thêm ngày tuần sau', 'Add days next week')}
+          </button>
+          <span className="shrink-0 text-[12px] text-ink/70">
+            {full
+              ? t('đã đủ 7 ngày', '7 days picked')
+              : later.length
+                ? t(`+${later.length} ngày tuần sau`, `+${later.length} next week`)
+                : t(`còn thiếu ${MAX_COOK_DAYS - cookDates.length} ngày`, `${MAX_COOK_DAYS - cookDates.length} days left`)}
           </span>
-        </p>
+        </div>
+        {later.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5 px-1">
+            {later.map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setDates(cookDates.filter((x) => x !== d))}
+                aria-label={t(`Bỏ ngày ${dayNumberOf(d)}`, `Remove day ${dayNumberOf(d)}`)}
+                className="rounded-full bg-brand-wash px-2.5 py-1 text-[12px] font-semibold text-brand-dark"
+              >
+                {dayShortOf(d, lang)} {dayNumberOf(d)}/{Number(d.slice(5, 7))} ×
+              </button>
+            ))}
+          </div>
+        )}
+        {picking && (
+          <CookDatePicker
+            value={cookDates}
+            onClose={() => setPicking(false)}
+            onDone={(dates) => {
+              setDates(dates)
+              setPicking(false)
+            }}
+          />
+        )}
       </div>
 
       {meals === 0 ? (

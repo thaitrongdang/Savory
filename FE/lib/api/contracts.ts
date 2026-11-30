@@ -57,6 +57,8 @@ export type ApiPlanMeal = {
 export type ApiWeeklyPlan = {
   plan_id: string
   week_start: string
+  /** Ngày nấu thật (YYYY-MM-DD) của từng ngày trong plan: day i ↔ cook_dates[i-1]. Không có = Thứ 2..CN của week_start. */
+  cook_dates?: string[]
   budget_vnd: number
   est_cost_vnd: number
   meals: ApiPlanMeal[]

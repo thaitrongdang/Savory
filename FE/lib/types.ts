@@ -22,8 +22,13 @@ export interface Profile {
   /** null = let the AI decide */
   nutrition: NutritionTargets | null
   mealSlots: MealSlot[]
-  /** 0 = Thứ 2 ... 6 = Chủ nhật */
+  /**
+   * Chỉ số ngày nấu trong chu kỳ. Có `cookDates` thì đây là [0..n-1] (thứ tự ngày nấu);
+   * hồ sơ cũ không có `cookDates` thì 0 = Thứ 2 ... 6 = Chủ nhật của tuần này.
+   */
   cookDays: number[]
+  /** Ngày nấu thật (YYYY-MM-DD), chọn tự do trong 2 tuần tới, tối đa 7. */
+  cookDates?: string[]
   diet: DietId
   /** Selected cuisines mapped to the chosen sub-styles (empty array = any sub-style). */
   cuisines: Partial<Record<CuisineId, string[]>>
@@ -52,6 +57,8 @@ export interface PlanMeal {
 
 export interface WeeklyPlan {
   id: string
+  /** Ngày thật của từng chỉ số ngày trong plan (meal.day = i ↔ dates[i]). Không có = Thứ 2..CN tuần này. */
+  dates?: string[]
   weekLabel: string
   dayNumbers: number[]
   budget: number

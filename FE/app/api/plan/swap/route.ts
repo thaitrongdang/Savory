@@ -54,6 +54,8 @@ export const POST = handle(async (req: Request) => {
   // nếu không màn thực đơn hiện tổng mới ở vòng ngân sách nhưng câu tóm tắt vẫn là số cũ.
   const updated = {
     ...next,
+    // Giữ ngày nấu thật của plan (ngày tự chọn) sau khi đổi món.
+    ...(plan.cook_dates ? { cook_dates: plan.cook_dates } : {}),
     plan_id,
     est_cost_vnd: est,
     ...refreshSummaries(next, plan.est_cost_vnd, est, plan.budget_vnd),

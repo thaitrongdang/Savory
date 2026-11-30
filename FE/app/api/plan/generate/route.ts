@@ -21,10 +21,15 @@ export const maxDuration = 60;
  */
 export const POST = handle(async (req: Request) => {
   const { supabase, user } = await requireUser();
-  const { budget_vnd, locale } = GeneratePlanSchema.parse(await readJson(req));
+  const { budget_vnd, locale, cook_dates } = GeneratePlanSchema.parse(await readJson(req));
+  // Ngày nấu tự do: plan đánh số ngày 1..n theo thứ tự các ngày đã chọn.
+  const cookDates = cook_dates ? [...new Set(cook_dates)].sort() : undefined;
   await enforceRateLimit(user.id, 'ai_plan', { limit: isDemoUser(user.email) ? 60 : 10 });
 
-  const profile = await requireProfile(supabase, user.id);
+  const savedProfile = await requireProfile(supabase, user.id);
+  const profile = cookDates
+    ? { ...savedProfile, days: cookDates.map((_, i) => (i + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7) }
+    : savedProfile;
   const budget = budget_vnd ?? profile.weekly_budget_vnd;
 
   const run = async (onProgress: (e: PlanProgressEvent) => void) => {
@@ -45,11 +50,11 @@ export const POST = handle(async (req: Request) => {
       p_week_start: weekStart,
       p_budget: budget,
       p_est_cost: plan.est_cost_vnd,
-      p_plan: { ...plan, week_start: weekStart, budget_vnd: budget },
+      p_plan: { ...plan, week_start: weekStart, budget_vnd: budget, ...(cookDates ? { cook_dates: cookDates } : {}) },
     });
     if (error) throw error;
     onProgress({ step: 'save', status: 'done' });
-    return { ...plan, plan_id: planId as string, week_start: weekStart, budget_vnd: budget };
+    return { ...plan, plan_id: planId as string, week_start: weekStart, budget_vnd: budget, ...(cookDates ? { cook_dates: cookDates } : {}) };
   };
 
   if (!(req.headers.get('accept') ?? '').includes('application/x-ndjson')) {

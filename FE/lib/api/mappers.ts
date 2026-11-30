@@ -1,6 +1,8 @@
 import type { Cart, CartItem, CookTime, CuisineId, DietId, Goal, MealSlot, Order, PlanMeal, Profile, Recipe, Store, WalletTransaction, WeeklyPlan } from '@/lib/types'
 import { getCatalogIngredient } from '@/lib/ai/dietary-catalog'
 import { portionsOf } from '@/lib/planner'
+import { addDaysIso, cycleLabel, dayNumberOf } from '@/lib/cookDates'
+import { currentMondayIso } from '@/lib/calendar'
 import type { ApiCart, ApiOrder, ApiPlanMeal, ApiProfile, ApiRecipe, ApiWallet, ApiWeeklyPlan } from './contracts'
 
 const DIET_TO_API: Record<DietId, ApiProfile['diet']> = {
@@ -179,10 +181,15 @@ export function fromApiWeeklyPlan(api: ApiWeeklyPlan, fallbackPortions = 2): Wee
       tried: [m.recipe_id],
     }
   })
+  // Ngày thật của từng ngày trong plan: ngày tự chọn (cook_dates) hoặc Thứ 2..CN của tuần đó.
+  const monday = api.week_start || currentMondayIso()
+  const dates = api.cook_dates?.length ? api.cook_dates : Array.from({ length: 7 }, (_, i) => addDaysIso(monday, i))
+  const span = api.cook_dates?.length ? dates : [dates[0], dates[6]]
   return {
     id: api.plan_id,
-    weekLabel: 'Tuần 30/11 – 06/12',
-    dayNumbers: [30, 1, 2, 3, 4, 5, 6],
+    dates,
+    weekLabel: cycleLabel(span, 'vi'),
+    dayNumbers: dates.map(dayNumberOf),
     budget: api.budget_vnd,
     totalCost: api.est_cost_vnd,
     savings: api.budget_vnd - api.est_cost_vnd,
