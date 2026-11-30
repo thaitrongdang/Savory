@@ -50,7 +50,7 @@ function categoryMeta(cat: string): { icon: LucideIcon; cls: string } {
   const c = cat.toLowerCase()
   if (c.includes('thịt') || c.includes('cá') || c.includes('chính')) return { icon: Beef, cls: 'bg-terra-wash text-terra' }
   if (c.includes('trứng') || c.includes('đậu')) return { icon: Egg, cls: 'bg-amber-wash text-amber' }
-  if (c.includes('rau') || c.includes('củ')) return { icon: Salad, cls: 'bg-herb-wash text-herb' }
+  if (c.includes('rau') || c.includes('củ')) return { icon: Salad, cls: 'bg-lime text-ink' }
   if (c.includes('trái') || c.includes('sữa')) return { icon: Milk, cls: 'bg-info-wash text-info' }
   if (c.includes('khô') || c.includes('gia vị')) return { icon: Wheat, cls: 'bg-amber-wash text-amber' }
   return { icon: Package, cls: 'bg-cream-deep text-ink/70' }
@@ -64,9 +64,9 @@ function itemIconMeta(name: string): { icon: LucideIcon; cls: string } {
   if (n.includes('trứng')) return { icon: Egg, cls: 'bg-amber-wash text-amber' }
   if (n.includes('đậu')) return { icon: Utensils, cls: 'bg-amber-wash text-amber' }
   if (n.includes('cà chua') || n.includes('cà rốt') || n.includes('khoai')) return { icon: Carrot, cls: 'bg-terra-wash text-terra' }
-  if (n.includes('rau') || n.includes('cải') || n.includes('hành') || n.includes('sả')) return { icon: Leaf, cls: 'bg-herb-wash text-herb' }
+  if (n.includes('rau') || n.includes('cải') || n.includes('hành') || n.includes('sả')) return { icon: Leaf, cls: 'bg-lime text-ink' }
   if (n.includes('sữa')) return { icon: Milk, cls: 'bg-info-wash text-info' }
-  if (n.includes('táo') || n.includes('chuối') || n.includes('cam') || n.includes('trái')) return { icon: Apple, cls: 'bg-herb-wash text-herb' }
+  if (n.includes('táo') || n.includes('chuối') || n.includes('cam') || n.includes('trái')) return { icon: Apple, cls: 'bg-lime text-ink' }
   if (n.includes('gạo') || n.includes('bún') || n.includes('mì') || n.includes('yến mạch')) return { icon: Wheat, cls: 'bg-amber-wash text-amber' }
   return { icon: ShoppingBasket, cls: 'bg-cream text-ink/65' }
 }
@@ -143,7 +143,7 @@ export function CartScreen({
         )}
 
         {/* 1. Hero Live Cart Summary Card (Dark Editorial Fintech Style) */}
-        <div className="relative overflow-hidden rounded-[26px] bg-slate-deep p-5 text-white shadow-[0_18px_40px_-20px_rgba(22,26,29,0.55)] ring-1 ring-white/10">
+        <div className="relative overflow-hidden rounded-[28px] bg-[#141414] p-5 text-white shadow-[0_18px_40px_-20px_rgba(22,26,29,0.55)] ring-1 ring-white/10">
           <div className="pointer-events-none absolute -top-20 -right-12 h-48 w-48 rounded-full bg-herb/25 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-20 -left-12 h-40 w-40 rounded-full bg-terra/20 blur-3xl" />
           <div className="relative">
@@ -160,7 +160,7 @@ export function CartScreen({
                 </div>
               </div>
               {revealPrices && isSelectedCheapest && (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-herb/25 px-2.5 py-1 text-[11px] font-semibold text-[#4ade80] ring-1 ring-[#4ade80]/30">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-lime px-2.5 py-1 text-[11px] font-semibold text-ink">
                   <Trophy size={11} strokeWidth={2.2} /> {t('Giá tốt nhất', 'Best price')}
                 </span>
               )}
@@ -181,7 +181,7 @@ export function CartScreen({
                 <div
                   className={cn(
                     'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold',
-                    over ? 'bg-amber/20 text-[#fbbf24] ring-1 ring-[#fbbf24]/30' : 'bg-herb/25 text-[#4ade80] ring-1 ring-[#4ade80]/30',
+                    over ? 'bg-amber/20 text-[#fbbf24] ring-1 ring-[#fbbf24]/30' : 'bg-lime text-ink',
                   )}
                 >
                   {over ? <TriangleAlert size={12} strokeWidth={2} /> : <Leaf size={12} strokeWidth={2} />}
@@ -197,13 +197,13 @@ export function CartScreen({
                   {t('Ngân sách tuần', 'Weekly budget')}{' '}
                   <MoneyText value={budget} className="font-semibold text-white" />
                 </span>
-                <span className={cn('tabular font-semibold', over ? 'text-[#fbbf24]' : 'text-[#4ade80]')}>
+                <span className={cn('tabular font-semibold', over ? 'text-[#fbbf24]' : 'text-lime-deep')}>
                   {usedPct}% {t('đã dùng', 'used')}
                 </span>
               </div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
                 <div
-                  className={cn('h-full rounded-full transition-all duration-700', over ? 'bg-[#fbbf24]' : 'bg-gradient-to-r from-herb to-[#4ade80]')}
+                  className={cn('h-full rounded-full transition-all duration-700', over ? 'bg-[#fbbf24]' : 'bg-lime-deep')}
                   style={{ width: `${Math.min(100, usedPct)}%` }}
                 />
               </div>
@@ -410,7 +410,7 @@ export function CartScreen({
             </div>
           </div>
 
-          <div className={cn('flex items-center justify-between rounded-[14px] px-3.5 py-2.5 text-[13px]', over ? 'bg-amber-wash text-amber' : 'bg-herb-wash text-herb')}>
+          <div className={cn('flex items-center justify-between rounded-[14px] px-3.5 py-2.5 text-[13px]', over ? 'bg-amber-wash text-amber' : 'bg-lime text-ink')}>
             <span className="inline-flex items-center gap-1.5 font-medium">
               {over ? <TriangleAlert size={14} strokeWidth={1.9} /> : <Leaf size={14} strokeWidth={1.9} />}
               {over ? t('Vượt ngân sách tuần', 'Over weekly budget') : t('Còn dư vào sổ tiết kiệm', 'Surplus for savings')}

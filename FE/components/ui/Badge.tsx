@@ -5,9 +5,9 @@ import { cn } from '@/lib/format'
 export type Tone = 'terra' | 'herb' | 'info' | 'alert' | 'amber' | 'ink' | 'white' | 'neutral'
 
 const tones: Record<Tone, string> = {
-  terra: 'bg-terra-wash text-terra-dark',
-  herb: 'bg-herb-wash text-herb',
-  info: 'bg-info-wash text-info',
+  terra: 'bg-sand text-ink',
+  herb: 'bg-lime text-ink',
+  info: 'bg-mint text-ink',
   alert: 'bg-alert-wash text-alert',
   amber: 'bg-amber-wash text-amber',
   ink: 'bg-ink text-white',
@@ -25,9 +25,9 @@ export function Badge({ tone = 'neutral', className, children, icon }: { tone?: 
 }
 
 const iconTones: Record<Tone, string> = {
-  terra: 'bg-terra-wash text-terra',
-  herb: 'bg-herb-wash text-herb',
-  info: 'bg-info-wash text-info',
+  terra: 'bg-sand text-ink',
+  herb: 'bg-lime text-ink',
+  info: 'bg-mint text-ink',
   alert: 'bg-alert-wash text-alert',
   amber: 'bg-amber-wash text-amber',
   ink: 'bg-ink text-white',

@@ -12,7 +12,7 @@ import { AddCustom, IconChip } from './chips'
 import { toggle, type StepProps } from './types'
 
 const CUISINE_ICON: Record<CuisineId, LucideIcon> = { viet: Soup, a_dong: Soup, au_my: Pizza }
-const CUISINE_TINT: Record<CuisineId, string> = { viet: 'bg-terra-wash text-terra', a_dong: 'bg-alert-wash text-alert', au_my: 'bg-amber-wash text-amber' }
+const CUISINE_TINT: Record<CuisineId, string> = { viet: 'bg-sand text-ink', a_dong: 'bg-alert-wash text-alert', au_my: 'bg-amber-wash text-amber' }
 
 const DIET_EN: Record<string, string> = {
   binh_thuong: 'Regular',
@@ -106,7 +106,7 @@ export function TasteStep({ draft, update, focus }: StepProps) {
               <div key={c.id}>
                 <div className="flex items-center gap-2 p-2 pl-3">
                   <button type="button" aria-pressed={on} onClick={() => toggleCuisine(c.id)} className="flex min-w-0 flex-1 items-center gap-3 rounded-[16px] py-1.5 text-left">
-                    <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] border-2 transition-all', on ? 'border-terra bg-terra text-white' : 'border-ink/20')}>
+                    <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] border-2 transition-all', on ? 'border-[#141414] bg-[#141414] text-white' : 'border-ink/20')}>
                       {on && <Check size={14} strokeWidth={2.6} className="animate-pop" />}
                     </span>
                     <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full', CUISINE_TINT[c.id])}>
@@ -139,7 +139,7 @@ export function TasteStep({ draft, update, focus }: StepProps) {
                           onClick={() => toggleSub(c.id, s)}
                           className={cn(
                             'inline-flex h-8 items-center gap-1 rounded-full px-3 text-[13px] font-medium transition-all',
-                            subOn ? 'bg-terra text-white' : 'bg-cream text-ink hover:bg-cream-deep',
+                            subOn ? 'bg-lime text-ink' : 'bg-cream text-ink hover:bg-cream-deep',
                           )}
                         >
                           {subOn && <Check size={12} strokeWidth={2.6} />}
