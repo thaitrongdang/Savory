@@ -8,7 +8,7 @@
   --color-cream-deep: #f1ebe3;
   --color-ink: #1c1a18;
   --color-slate-deep: #161a1d;
-  --color-muted: #847e76;
+  --color-muted: #66615a;
   --color-hairline: rgba(28, 26, 24, 0.08);
 
   --color-brand: #e84c2b;
@@ -214,4 +214,22 @@ html.landing-smooth-snap {
 }
 .tab-loader-pulse {
   animation: tab-loader-pulse 0.9s ease-in-out infinite;
+}
+
+/* Bước đang chạy ở màn chờ AI: viền cam phát sáng, thở nhẹ. */
+@keyframes gen-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px var(--color-brand),
+      0 0 18px 2px rgba(232, 76, 43, 0.32);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px var(--color-brand),
+      0 0 30px 6px rgba(232, 76, 43, 0.5);
+  }
+}
+.gen-glow {
+  animation: gen-glow 1.6s ease-in-out infinite;
 }

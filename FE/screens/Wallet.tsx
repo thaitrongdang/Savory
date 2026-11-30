@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { InfoDot } from '@/components/guide/Guide'
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -125,7 +126,7 @@ export function WalletScreen({
 
       <div className="space-y-5 px-5">
         {/* 1. Apple Wallet / Bevel Savings Vault Card with Custom Goal */}
-        <div className="relative overflow-hidden rounded-[28px] bg-brand p-5 text-white shadow-[0_18px_40px_-18px_rgba(201,61,31,0.6)]">
+        <div data-guide="wallet-savings" className="relative overflow-hidden rounded-[28px] bg-brand p-5 text-white shadow-[0_18px_40px_-18px_rgba(201,61,31,0.6)]">
           <div className="pointer-events-none absolute -top-24 -right-12 h-56 w-56 rounded-full bg-herb/30 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 -left-10 h-44 w-44 rounded-full bg-terra/22 blur-3xl" />
           <div className="relative">
@@ -133,6 +134,7 @@ export function WalletScreen({
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.08em] text-white/65 uppercase">
                 <PiggyBank size={13} strokeWidth={2} className="text-white" />
                 {t('Sổ tiết kiệm Savory', 'Savory Savings Vault')}
+                <InfoDot topic="wallet-savings" className="ml-0.5 bg-white/20 text-white" />
               </span>
               <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-medium text-white/90 ring-1 ring-white/10">
                 <Flame size={12} strokeWidth={2} className="text-terra" /> {wallet.streakWeeks} {t('tuần liên tiếp', 'week streak')}

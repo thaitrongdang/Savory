@@ -6,25 +6,24 @@ import { BookOpen, ShoppingBasket, User, UtensilsCrossed, Wallet } from 'lucide-
 import { useApp } from '@/state/AppStore'
 import { useLang } from '@/state/LanguageContext'
 import { cn } from '@/lib/format'
-import { useMediaQuery } from './useMedia'
 
 const ALL_TABS = [
   { to: '/workspace/plan', label: 'Thực đơn', labelEn: 'Plan', icon: UtensilsCrossed },
   { to: '/workspace/recipes', label: 'Công thức', labelEn: 'Recipes', icon: BookOpen },
   { to: '/workspace/cart', label: 'Giỏ hàng', labelEn: 'Cart', icon: ShoppingBasket, badge: true },
   { to: '/workspace/wallet', label: 'Ví', labelEn: 'Wallet', icon: Wallet },
-  { to: '/workspace/profile', label: 'Tài khoản', labelEn: 'Account', icon: User, mobileOnly: true },
+  { to: '/workspace/profile', label: 'Tài khoản', labelEn: 'Account', icon: User },
 ]
 
 export function TabBar() {
   const { cart, excluded } = useApp()
   const { lang } = useLang()
-  const desktop = useMediaQuery('(min-width: 768px)')
   const pathname = usePathname()
   const count = cart.items.length - excluded.length
-  const tabs = desktop ? ALL_TABS.filter((t) => !t.mobileOnly) : ALL_TABS
+  // Máy tính và điện thoại dùng chung đúng 5 tab.
+  const tabs = ALL_TABS
   return (
-    <nav className="relative z-20 flex shrink-0 border-t border-ink/[0.06] bg-white/85 px-2 pt-2 pb-[max(env(safe-area-inset-bottom),22px)] backdrop-blur-xl" aria-label="Điều hướng chính">
+    <nav data-guide="tabbar" className="relative z-20 flex shrink-0 border-t border-ink/[0.06] bg-white/85 px-2 pt-2 pb-[max(env(safe-area-inset-bottom),22px)] backdrop-blur-xl" aria-label="Điều hướng chính">
       {tabs.map((t) => {
         const isActive =
           pathname === t.to ||
