@@ -6,6 +6,7 @@ import { isValidUuid } from '@/lib/ai/uuid'
 import { FEEDBACK_REASONS, cartItems, defaultProfile, defaultTaste, defaultWallet, findRecipe, recipeById, storeTotal, stores } from '@/data/mock'
 import { buildDemoPlan, generatePlan, portionsOf, swapMeal } from '@/lib/planner'
 import { defaultDraft, draftFromProfile, profileFromDraft, type OnboardingDraft } from '@/lib/draft'
+import { currentVnIsoWeekKey, isPlanCycleFinished, todayDayIndex } from '@/lib/calendar'
 import { savoryApi } from '@/lib/api/client'
 import { fromApiCarts, fromApiOrder, fromApiProfile, fromApiRecipe, fromApiWallet, fromApiWeeklyPlan, toApiProfile } from '@/lib/api/mappers'
 import { registerApiRecipes } from '@/lib/api/recipeRegistry'
@@ -166,12 +167,7 @@ const emptyTaste: TasteProfile = { ratings: {}, tagAffinity: {}, traits: [], fee
 const emptyWallet: Wallet = { savingsBalance: 0, goalName: '', goalAmount: 0, streakWeeks: 0, transactions: [] }
 
 function currentIsoWeekKey(now = new Date()): string {
-  const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
-  const dayNum = d.getUTCDay() || 7
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum)
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
-  const weekNo = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7)
-  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`
+  return currentVnIsoWeekKey(now)
 }
 
 interface Persisted {
@@ -193,20 +189,21 @@ function load(): Persisted {
 /** Fill fields added in later versions & auto-rollover weekly state when a new calendar week starts. */
 const normalize = (a: Partial<Account> & Pick<Account, 'email'>): Account => {
   const thisWeek = currentIsoWeekKey()
-  const rolledOver = Boolean(a.weekKey && a.weekKey !== thisWeek)
+  const isDemo = a.email === DEMO_EMAIL
+  // Auto-reset when Monday arrives OR when today has passed the user's last selected cooking day (real accounts)
+  const cycleEnded = !isDemo && isPlanCycleFinished(a.plan, a.weekKey)
   return {
     password: '',
     name: a.email.split('@')[0],
     profile: null,
     plan: null,
     saved: [],
-    wallet: a.email === DEMO_EMAIL ? defaultWallet : { ...emptyWallet },
+    wallet: isDemo ? defaultWallet : { ...emptyWallet },
     weekTransferred: false,
     order: null,
     ...a,
     weekKey: thisWeek,
-    // If real calendar week rolled over to a new Monday, reset weekly cycle while keeping savings & taste!
-    ...(rolledOver ? { plan: null, order: null, weekTransferred: false } : {}),
+    ...(cycleEnded ? { plan: null, order: null, weekTransferred: false } : {}),
     taste: { ...emptyTaste, ...a.taste },
   }
 }
@@ -224,7 +221,12 @@ const demoAccount = (): Account =>
     taste: defaultTaste,
   })
 
-const firstCookDay = (p: Profile | null) => (p && p.cookDays.length ? Math.min(...p.cookDays) : 0)
+const firstCookDay = (p: Profile | null) => {
+  if (!p || !p.cookDays.length) return todayDayIndex()
+  const today = todayDayIndex()
+  const upcoming = p.cookDays.filter((d) => d >= today).sort((a, b) => a - b)
+  return upcoming.length > 0 ? upcoming[0] : Math.min(...p.cookDays)
+}
 const randomCode = () => 'SV' + Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('')
 
 const Ctx = createContext<AppState | null>(null)
