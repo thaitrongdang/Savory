@@ -84,9 +84,14 @@ async function startGoogleLogin(remember: boolean): Promise<string | null> {
 export function AuthPage() {
   const router = useRouter()
   const { session, profile, login, register, loginDemo, authReady } = useApp()
-  const go = (hasProfile: boolean) => router.push(hasProfile ? '/workspace/plan' : '/workspace/onboarding')
+  const leftRef = useRef(false)
+  // Đang gửi form: chờ hồ sơ tải xong rồi go() tự chuyển trang, để không lỡ vào nhầm Onboarding.
+  const submittingRef = useRef(false)
+  const go = (hasProfile: boolean) => {
+    leftRef.current = true
+    router.replace(hasProfile ? '/workspace/plan' : '/workspace/onboarding')
+  }
   const [oauthError, setOauthError] = useState('')
-  const [fromOauth, setFromOauth] = useState(false)
   const [googleReady, setGoogleReady] = useState(false)
   useEffect(() => {
     void googleAuthEnabled().then(setGoogleReady)
@@ -96,12 +101,15 @@ export function AuthPage() {
   useEffect(() => {
     const r = takeOauthReturn()
     if (r.error) setOauthError('Đăng nhập Google chưa thành công. Vui lòng thử lại hoặc dùng email.')
-    if (r.ok) setFromOauth(true)
   }, [])
+  // Đã có phiên (vừa quay về từ Google, hoặc đã "Ghi nhớ đăng nhập" từ lần trước): vào thẳng app,
+  // không bắt người dùng nhìn lại màn đăng nhập.
   useEffect(() => {
-    if (fromOauth && authReady && session) go(!!profile)
+    if (!authReady || !session || leftRef.current || submittingRef.current) return
+    leftRef.current = true
+    router.replace(profile ? '/workspace/plan' : '/workspace/onboarding')
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fromOauth, authReady, session])
+  }, [authReady, session])
 
   return (
     <AppViewport>
@@ -110,13 +118,15 @@ export function AuthPage() {
         initialError={oauthError}
         onContinue={() => go(!!profile)}
         onLogin={async (email, pw, remember) => {
-          const r = await login(email, pw, remember)
+          submittingRef.current = true
+          const r = await login(email, pw, remember).finally(() => (submittingRef.current = false))
           if ('error' in r) return r.error
           go(r.hasProfile)
           return null
         }}
         onRegister={async (name, email, pw, remember) => {
-          const r = await register(name, email, pw, remember)
+          submittingRef.current = true
+          const r = await register(name, email, pw, remember).finally(() => (submittingRef.current = false))
           if ('error' in r) return r.error
           go(r.hasProfile)
           return null
@@ -311,7 +321,7 @@ export function PlanPage() {
 export function RecipesPage() {
   useDemoFallback()
   const router = useRouter()
-  const { saved, plan } = useApp()
+  const { saved, plan, profile } = useApp()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<RecipeFilter>('all')
   const planIds = [...new Set((plan?.meals ?? []).map((m) => m.recipeId))]
@@ -319,6 +329,7 @@ export function RecipesPage() {
     <AppViewport bottom={<TabBar />}>
       <RecipesListScreen
         recipes={[...listApiRecipes().filter((r) => planIds.includes(r.id) || saved.includes(r.id)), ...recipes]}
+        pantry={profile?.pantry ?? []}
         query={query}
         onQuery={setQuery}
         filter={filter}
