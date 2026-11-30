@@ -106,7 +106,7 @@ export function TasteStep({ draft, update, focus }: StepProps) {
               <div key={c.id}>
                 <div className="flex items-center gap-2 p-2 pl-3">
                   <button type="button" aria-pressed={on} onClick={() => toggleCuisine(c.id)} className="flex min-w-0 flex-1 items-center gap-3 rounded-[16px] py-1.5 text-left">
-                    <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] border-2 transition-all', on ? 'border-[#141414] bg-[#141414] text-white' : 'border-ink/20')}>
+                    <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] border-2 transition-all', on ? 'border-brand bg-brand text-white' : 'border-ink/20')}>
                       {on && <Check size={14} strokeWidth={2.6} className="animate-pop" />}
                     </span>
                     <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full', CUISINE_TINT[c.id])}>

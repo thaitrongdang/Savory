@@ -11,6 +11,7 @@ import { Logo } from '@/components/Logo'
 import { navigateWithPreload } from '@/components/effects/ReactBits'
 import { DEVICE_H, PhoneFrame } from './PhoneFrame'
 import { MobileHandoffCard } from './MobileHandoffCard'
+import { TabLoader } from './TabLoader'
 import { useMediaQuery, useViewport } from './useMedia'
 
 type Mode = 'demo' | 'interactive'
@@ -110,6 +111,7 @@ export function WorkspaceLayout({ children }: { children: ReactNode }) {
                   <div key={pathname} className="flex min-h-0 flex-1 flex-col animate-fade-up" style={{ animationDuration: '240ms' }}>
                     {children}
                   </div>
+                  <TabLoader />
                 </PhoneFrame>
               </div>
             </main>
@@ -120,6 +122,7 @@ export function WorkspaceLayout({ children }: { children: ReactNode }) {
             <div key={pathname} className="flex min-h-0 flex-1 flex-col animate-fade-up" style={{ animationDuration: '240ms' }}>
               {children}
             </div>
+            <TabLoader />
           </PhoneFrame>
         )}
       </WorkspaceCtx.Provider>
