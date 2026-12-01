@@ -6,7 +6,7 @@ import type { Recipe } from '@/lib/types'
 import { FEEDBACK_REASONS } from '@/data/mock'
 import { Badge, Button, Card, IconBadge, Stars } from '@/components/ui'
 import { useLang } from '@/state/LanguageContext'
-import { trCategory, trRecipeTitle } from '@/lib/i18n/en'
+import { trCategory, trRecipeTitle, trTag } from '@/lib/i18n/en'
 import { cn, formatAmount } from '@/lib/format'
 import { focusCls } from './parts'
 
@@ -222,7 +222,7 @@ export function RecipeScreen({ recipe, servings, onServings, rating, onRate, sav
         <div className="flex flex-wrap gap-1.5">
           {recipe.tags.map((tag) => (
             <span key={tag} className="rounded-[8px] bg-brand px-2.5 py-1 text-[12px] font-medium text-white">
-              {tag}
+              {trTag(tag, lang)}
             </span>
           ))}
         </div>

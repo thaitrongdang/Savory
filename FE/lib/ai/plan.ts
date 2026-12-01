@@ -102,6 +102,14 @@ function getFreshIngredientKeys(recipe: BilingualRecipe): string[] {
     .filter((k) => Boolean(k));
 }
 
+/** Vùng miền lưu bằng tiếng Việt trong kho món; câu lý do tiếng Anh cần tên tiếng Anh. */
+const SUBREGION_EN: Record<string, string> = {
+  'Miền Bắc': 'Northern Vietnamese',
+  'Miền Trung': 'Central Vietnamese',
+  'Miền Nam': 'Southern Vietnamese',
+  'Tây Nguyên': 'Central Highlands',
+};
+
 function buildAutoReasonBilingual(
   recipe: BilingualRecipe,
   sharedIngNamesVi: string[],
@@ -121,7 +129,7 @@ function buildAutoReasonBilingual(
   }
   return {
     vi: `Đa dạng khẩu vị ${recipe.cuisine_subregion ?? 'cơm nhà'} (${recipe.macros.kcal} kcal), hợp bếp sẵn có và vừa ngân sách tuần.`,
-    en: `Balanced ${recipe.macros.kcal} kcal ${recipe.cuisine_subregion ?? 'home-style'} dish tailored to your kitchen and budget.`,
+    en: `Balanced ${recipe.macros.kcal} kcal ${SUBREGION_EN[recipe.cuisine_subregion ?? ''] ?? recipe.cuisine_subregion ?? 'home-style'} dish tailored to your kitchen and budget.`,
   };
 }
 

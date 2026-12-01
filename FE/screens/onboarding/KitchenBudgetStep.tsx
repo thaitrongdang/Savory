@@ -165,11 +165,11 @@ export function KitchenBudgetStep({ draft, update, focus }: StepProps) {
         ) : (
           <div className="mt-3 grid grid-cols-2 gap-2 rounded-[16px] bg-cream p-3">
             <div>
-              <p className="text-[11px] text-muted">Mỗi bữa ({meals} bữa)</p>
+              <p className="text-[11px] text-muted">{t(`Mỗi bữa (${meals} bữa)`, `Per meal (${meals} meals)`)}</p>
               <MoneyText value={Math.round(perMeal / 100) * 100} className="text-[16px] font-semibold" />
             </div>
             <div>
-              <p className="text-[11px] text-muted">Mỗi suất</p>
+              <p className="text-[11px] text-muted">{t('Mỗi suất', 'Per serving')}</p>
               <MoneyText value={Math.round(perPortion / 100) * 100} className="text-[16px] font-semibold" />
             </div>
           </div>

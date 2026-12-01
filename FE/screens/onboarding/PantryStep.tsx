@@ -23,6 +23,14 @@ const PANTRY_EN: Record<string, string> = {
   'Bún khô': 'Dry noodles',
   'Đậu phụ': 'Tofu',
   'Cà rốt': 'Carrots',
+  'Hạt nêm': 'Seasoning powder',
+  'Thịt heo': 'Pork',
+  'Ức gà': 'Chicken breast',
+  'Hành tỏi': 'Shallots & garlic',
+  'Cải xanh': 'Mustard greens',
+  'Mì Ý': 'Pasta',
+  'Đậu hũ': 'Tofu',
+  'Sữa tươi': 'Fresh milk',
 }
 
 export function PantryStep({ draft, update, focus }: StepProps) {

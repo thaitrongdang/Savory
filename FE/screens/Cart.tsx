@@ -27,7 +27,7 @@ import { productUrl, storeTotal } from '@/data/mock'
 import { Button, Card, Empty, MoneyText } from '@/components/ui'
 import { StoreLogo } from '@/components/StoreLogo'
 import { useLang } from '@/state/LanguageContext'
-import { trCartItemName, trCartQty, trCategory } from '@/lib/i18n/en'
+import { trCartItemName, trCartQty, trCategory, trStoreName } from '@/lib/i18n/en'
 import { cn } from '@/lib/format'
 import { AppHeader, SectionTitle, focusCls } from './parts'
 
@@ -154,7 +154,7 @@ export function CartScreen({
                   <StoreLogo id={selected.store.id} size={28} />
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-[13px] font-semibold text-white">{selected.store.name}</p>
+                  <p className="truncate text-[13px] font-semibold text-white">{trStoreName(selected.store.name, lang)}</p>
                   <p className="text-[11px] text-white/55">
                     {toBuy} {t('món cần mua', 'items selected')}
                   </p>
@@ -248,7 +248,7 @@ export function CartScreen({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2">
                       <StoreLogo id={store.id} size={30} />
-                      <span className="min-w-0 truncate text-[13px] leading-tight font-semibold text-ink">{store.name}</span>
+                      <span className="min-w-0 truncate text-[13px] leading-tight font-semibold text-ink">{trStoreName(store.name, lang)}</span>
                     </div>
                     <span
                       className={cn(
