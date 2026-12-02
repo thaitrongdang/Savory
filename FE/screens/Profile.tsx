@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import type { Profile, TasteProfile, Wallet as WalletType } from '@/lib/types'
 import { LanguageToggle, useLang } from '@/state/LanguageContext'
+import { trAllergen } from '@/lib/i18n/en'
 import { Button, Card, MoneyText } from '@/components/ui'
 import { cn } from '@/lib/format'
 import { AppHeader, SectionTitle } from './parts'
@@ -195,7 +196,7 @@ export function ProfileScreen({
                     <span className="text-[12px] text-muted">{t('Chặn dị ứng:', 'Blocked allergens:')}</span>
                     {profile.allergies.map((a) => (
                       <span key={a} className="rounded-full bg-alert-wash px-2.5 py-0.5 text-[11.5px] font-medium text-alert">
-                        {a}
+                        {trAllergen(a, lang)}
                       </span>
                     ))}
                   </div>
@@ -319,14 +320,14 @@ export function ProfileScreen({
               <p className="text-[13px] font-medium text-ink">
                 {t('Xoá vĩnh viễn hồ sơ, thực đơn và lịch sử tiết kiệm của tài khoản này?', 'Permanently delete profile, meal plans, and savings history?')}
               </p>
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 grid grid-cols-2 gap-2">
                 <Button block size="sm" variant="secondary" onClick={() => setConfirmDelete(false)}>
                   {t('Huỷ', 'Cancel')}
                 </Button>
                 <button
                   type="button"
                   onClick={onDeleteAccount}
-                  className="h-9 flex-1 rounded-full bg-alert text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+                  className="inline-flex h-9 w-full items-center justify-center rounded-full bg-alert px-3 text-[13px] font-semibold whitespace-nowrap text-white transition-opacity hover:opacity-90"
                 >
                   {t('Xác nhận xoá', 'Confirm delete')}
                 </button>
