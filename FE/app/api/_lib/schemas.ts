@@ -83,10 +83,26 @@ export const RatingSchema = z.object({
   reasons: z.array(z.string().trim().max(200)).max(20).optional(), // lý do chọn nhanh trên FE
 });
 
-export const CartFromPlanSchema = z.object({
-  plan_id: z.string().uuid(),
-  store: z.enum(['coop', 'go']).optional(),
-});
+export const CartFromPlanSchema = z
+  .object({
+    plan_id: z.string().uuid().optional(),
+    store: z.enum(['coop', 'go']).optional(),
+    /**
+     * Tài khoản dùng thử (thực đơn ephemeral, không lưu DB): gửi kèm danh sách món để server tính giỏ
+     * từ giá siêu thị thật mà không đọc/ghi dữ liệu người dùng. Giới hạn kích thước để tránh lạm dụng.
+     */
+    plan: z
+      .object({
+        plan_id: z.string().uuid().optional(),
+        meals: z
+          .array(z.object({ recipe_id: z.string().uuid(), servings: z.number().positive().max(20) }))
+          .min(1)
+          .max(21),
+      })
+      .optional(),
+    pantry_items: z.array(z.string().trim().min(1).max(60)).max(100).optional(),
+  })
+  .refine((v) => !!v.plan_id || !!v.plan, { message: 'Cần plan_id hoặc plan.' });
 
 export const SavingsTransferSchema = z.object({
   amount_vnd: z.number().int('Số tiền phải là số nguyên').min(1000, 'Số tiền chuyển tối thiểu 1.000đ'),

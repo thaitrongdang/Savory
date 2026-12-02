@@ -129,7 +129,13 @@ export const savoryApi = {
   getTasteProfile: (locale?: 'vi' | 'en') =>
     request<ApiTasteProfile>(`/api/taste${locale ? `?locale=${locale}` : ''}`),
 
-  buildCartFromPlan: (payload: { plan_id: string; store?: ApiStoreId }) =>
+  /** Thực đơn đã lưu: `plan_id`. Tài khoản dùng thử (không lưu DB): gửi kèm `plan.meals` + `pantry_items`. */
+  buildCartFromPlan: (payload: {
+    plan_id?: string
+    store?: ApiStoreId
+    plan?: { plan_id?: string; meals: Array<{ recipe_id: string; servings: number }> }
+    pantry_items?: string[]
+  }) =>
     request<ApiCart>('/api/cart/from-plan', { method: 'POST', body: JSON.stringify(payload) }),
 
   /** Tạo đơn thật: tổng tiền tính lại ở server; `exclude_ingredient_ids` = món bỏ tick ở giỏ hàng. */

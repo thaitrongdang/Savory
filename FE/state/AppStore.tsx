@@ -439,18 +439,23 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   // Tự động dựng giỏ hàng Co.op Online & GO! thật từ `/api/cart/from-plan` bất cứ khi nào plan thật thay đổi (kể cả sau khi swap món!)
   const planMealSig = plan && isValidUuid(plan.id) ? `${plan.id}:${plan.meals.map((m) => m.recipeId).join(',')}` : ''
+  // Tài khoản dùng thử: thực đơn không lưu DB nên gửi kèm danh sách món để server tính giỏ từ giá thật
+  // (trước đây nhánh này rơi về giỏ mẫu cố định, giá không đổi theo thực đơn).
+  const inlineCart = USE_API && isDemoSession
   useEffect(() => {
-    if (!useApiForSession || !plan || !isValidUuid(plan.id) || !planMealSig) return
+    if (!(useApiForSession || inlineCart) || !plan || !isValidUuid(plan.id) || !planMealSig) return
     if (realCartData?.planKey === planMealSig) return
+    const servings = portionsOf(profile ?? defaultProfile)
+    const meals = plan.meals.filter((m) => isValidUuid(m.recipeId)).map((m) => ({ recipe_id: m.recipeId, servings }))
+    if (inlineCart && !meals.length) return
+    const req = (store: 'coop' | 'go') =>
+      inlineCart
+        ? savoryApi.buildCartFromPlan({ store, plan: { plan_id: plan.id, meals }, pantry_items: profile?.pantry ?? [] })
+        : savoryApi.buildCartFromPlan({ plan_id: plan.id, store })
 
     let alive = true
-    void ensureBackendSession()
-      .then(() =>
-        Promise.all([
-          savoryApi.buildCartFromPlan({ plan_id: plan.id, store: 'coop' }),
-          savoryApi.buildCartFromPlan({ plan_id: plan.id, store: 'go' }),
-        ]),
-      )
+    void (inlineCart ? Promise.resolve() : ensureBackendSession())
+      .then(() => Promise.all([req('coop'), req('go')]))
       .then(([coopCart, goCart]) => {
         if (!alive) return
         const mapped = fromApiCarts(coopCart, goCart)
@@ -462,7 +467,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     return () => {
       alive = false
     }
-  }, [plan, planMealSig, realCartData?.planKey])
+  }, [plan, planMealSig, realCartData?.planKey, inlineCart, profile])
 
   const enterSession = (acc: Account) => {
     authEpoch++
