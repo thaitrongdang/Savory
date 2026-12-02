@@ -140,7 +140,7 @@ export function AuthPage() {
         onGoogle={googleReady ? startGoogleLogin : undefined}
         onDemo={() => {
           loginDemo()
-          go(true)
+          go(false)
         }}
       />
     </AppViewport>

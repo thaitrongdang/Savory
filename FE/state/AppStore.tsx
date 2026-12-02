@@ -232,7 +232,13 @@ function load(): Persisted {
   if (typeof window === 'undefined') return { accounts: {}, sessionEmail: null }
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return JSON.parse(raw) as Persisted
+    if (raw) {
+      const parsed = JSON.parse(raw) as Persisted
+      const accounts = { ...(parsed.accounts ?? {}) }
+      delete accounts[DEMO_EMAIL]
+      const sessionEmail = parsed.sessionEmail === DEMO_EMAIL ? null : (parsed.sessionEmail ?? null)
+      return { accounts, sessionEmail }
+    }
   } catch {
     /* ignore corrupt storage */
   }
@@ -251,7 +257,7 @@ const normalize = (a: Partial<Account> & Pick<Account, 'email'>): Account => {
     profile: null,
     plan: null,
     saved: [],
-    wallet: isDemo ? defaultWallet : { ...emptyWallet },
+    wallet: { ...emptyWallet },
     weekTransferred: false,
     order: null,
     ...a,
@@ -299,12 +305,14 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   storeRef.current = store
   useEffect(() => {
     const loaded = load()
-    demoFallback = !loaded.sessionEmail || loaded.sessionEmail === DEMO_EMAIL
+    demoFallback = false
     setStore(loaded)
     setHydrated(true)
   }, [])
   const raw = store.sessionEmail ? store.accounts[store.sessionEmail] : undefined
   const account = raw ? normalize(raw) : null
+  const isDemoSession = store.sessionEmail === DEMO_EMAIL
+  const useApiForSession = USE_API && !isDemoSession
   const profile = account?.profile ?? null
   const plan = account?.plan ?? null
   const taste = account?.taste ?? emptyTaste
@@ -330,7 +338,13 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated) return
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(store))
+      const accounts = { ...store.accounts }
+      delete accounts[DEMO_EMAIL]
+      const toPersist: Persisted = {
+        accounts,
+        sessionEmail: store.sessionEmail === DEMO_EMAIL ? null : store.sessionEmail,
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(toPersist))
     } catch {
       /* storage full or disabled — keep working in memory */
     }
@@ -361,7 +375,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }
 
   const refreshTasteFromApi = useCallback(() => {
-    if (!USE_API) return
+    if (!USE_API || storeRef.current.sessionEmail === DEMO_EMAIL) return
     void ensureBackendSession()
       .then(() => savoryApi.getTasteProfile(lang))
       .then((tp) => {
@@ -387,7 +401,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   // Khi vào phiên làm việc với API thật: đồng bộ thực đơn đang active & hồ sơ khẩu vị trên Supabase
   // (bỏ qua đọc plan cũ nếu người dùng vừa bấm hoàn tất Onboarding / đang sinh thực đơn mới!)
   useEffect(() => {
-    if (!hydrated || !authReady || !USE_API || !store.sessionEmail || planStatus === 'loading') return
+    if (!hydrated || !authReady || !useApiForSession || !store.sessionEmail || planStatus === 'loading') return
     if (syncedSessionRef.current === store.sessionEmail) return
     syncedSessionRef.current = store.sessionEmail
 
@@ -426,7 +440,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   // Tự động dựng giỏ hàng Co.op Online & GO! thật từ `/api/cart/from-plan` bất cứ khi nào plan thật thay đổi (kể cả sau khi swap món!)
   const planMealSig = plan && isValidUuid(plan.id) ? `${plan.id}:${plan.meals.map((m) => m.recipeId).join(',')}` : ''
   useEffect(() => {
-    if (!USE_API || !plan || !isValidUuid(plan.id) || !planMealSig) return
+    if (!useApiForSession || !plan || !isValidUuid(plan.id) || !planMealSig) return
     if (realCartData?.planKey === planMealSig) return
 
     let alive = true
@@ -452,7 +466,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const enterSession = (acc: Account) => {
     authEpoch++
-    demoFallback = acc.email === DEMO_EMAIL
+    demoFallback = false
     syncedSessionRef.current = null
     setStore((s) => ({ accounts: { ...s.accounts, [acc.email]: acc }, sessionEmail: acc.email }))
     resetSessionUi(acc.profile)
@@ -509,9 +523,16 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, [hydrated])
 
   const loginDemo = () => {
-    // Mở phiên Supabase của tài khoản demo (cookie) để các lệnh gọi /api/* chạy trên dữ liệu thật.
-    startDemoBackendSession()
-    enterSession(store.accounts[DEMO_EMAIL] ? normalize(store.accounts[DEMO_EMAIL]) : demoAccount())
+    // Tài khoản dùng thử luôn bắt đầu trắng hoàn toàn từ Bước 1 (Onboarding),
+    // chỉ chạy trong bộ nhớ tạm của phiên hiện tại — không lưu localStorage và không đồng bộ server.
+    authEpoch++
+    demoFallback = false
+    if (USE_API) void savoryApi.logout().catch(() => {})
+    const fresh = newAccount(DEMO_EMAIL, '', 'Khách dùng thử')
+    syncedSessionRef.current = DEMO_EMAIL
+    setStore((s) => ({ accounts: { ...s.accounts, [DEMO_EMAIL]: fresh }, sessionEmail: DEMO_EMAIL }))
+    resetSessionUi(null)
+    setPlanHistory(null)
   }
   const logout = () => {
     authEpoch++
@@ -541,7 +562,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const remaining = serverWallet ? Math.max(0, serverWallet.remaining) : Math.max(0, weekBudget - localSpent)
 
   const refreshWallet = useCallback(async () => {
-    if (!USE_API) return
+    if (!USE_API || storeRef.current.sessionEmail === DEMO_EMAIL) return
     try {
       setServerWallet(fromApiWallet(await savoryApi.getWallet()))
       setWalletError('')
@@ -557,7 +578,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   /** Tạo đơn thật khi giỏ hàng là giỏ thật từ API; trả null nếu không dùng được API. */
   const createServerOrder = async (): Promise<string | null> => {
     const store = cart.selectedStore
-    if (!USE_API || !activeBaseCart || !plan || (store !== 'coop' && store !== 'go')) return null
+    if (!useApiForSession || !activeBaseCart || !plan || (store !== 'coop' && store !== 'go')) return null
     const api = await savoryApi.createOrder({ plan_id: plan.id, store, exclude_ingredient_ids: excludedIngredientIds() })
     const next = fromApiOrder(api)
     patchAccount({ order: next })
@@ -658,7 +679,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       setSelectedDay(firstCookDay(next))
       setPlanError('')
       setPlanStatus('loading')
-      if (USE_API) {
+      if (USE_API && base.email !== DEMO_EMAIL) {
         void ensureBackendSession()
           .then(() => savoryApi.saveProfile(toApiProfile(next)))
           .catch(() => {
@@ -740,7 +761,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         return fail('Không kết nối được tới Savory AI. Kiểm tra kết nối mạng rồi thử lại nhé.')
       }
-      if (USE_API) {
+      if (useApiForSession) {
         const apiProfile = toApiProfile(profile)
         void ensureBackendSession()
           .then(() => savoryApi.saveProfile(apiProfile))
@@ -774,7 +795,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     planHistory,
     loadPlanHistory: async () => {
       const local = (): HistoryWeek[] => (plan ? [{ id: plan.id, weekStart: currentMondayIso(), active: true, plan }] : [])
-      if (!USE_API) return setPlanHistory(local())
+      if (!useApiForSession) return setPlanHistory(local())
       try {
         await ensureBackendSession()
         const rows = await savoryApi.getPlanHistory()
@@ -809,7 +830,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     swap: async (mealId) => {
       if (!plan || !profile) return false
       const target = plan.meals.find((m) => m.id === mealId)
-      if (USE_API && target && isValidUuid(plan.id)) {
+      if (useApiForSession && target && isValidUuid(plan.id)) {
         try {
           await ensureBackendSession()
           const updatedApiPlan = await savoryApi.swapMeal({
@@ -846,7 +867,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         for (const tag of r.tags) tagAffinity[tag] = Math.max(-1, Math.min(1, (tagAffinity[tag] ?? 0.5) + (stars - 3) * 0.08))
         return { taste: { ...a.taste, ratings: { ...a.taste.ratings, [id]: stars }, tagAffinity } }
       })
-      if (USE_API && isValidUuid(id)) {
+      if (useApiForSession && isValidUuid(id)) {
         void ensureBackendSession()
           .then(() => savoryApi.submitRating({ recipe_id: id, stars }))
           .then(() => refreshTasteFromApi())
@@ -867,7 +888,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           },
         }
       })
-      if (USE_API && isValidUuid(id)) {
+      if (useApiForSession && isValidUuid(id)) {
         void ensureBackendSession()
           .then(() =>
             savoryApi.submitRating({
@@ -1002,11 +1023,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       }
     },
     reset: () => {
-      demoFallback = true
-      startDemoBackendSession()
-      setStore((s) => ({ accounts: { ...s.accounts, [DEMO_EMAIL]: demoAccount() }, sessionEmail: DEMO_EMAIL }))
-      resetSessionUi(defaultProfile)
-      setSelectedDay(0)
+      loginDemo()
     },
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
