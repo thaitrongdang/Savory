@@ -66,7 +66,7 @@ function CopyCode({ code }: { code: string }) {
 }
 
 const STAGES = [
-  { icon: CircleCheck, title: 'SePay đã xác nhận thanh toán', titleEn: 'SePay confirmed payment', sub: 'Đơn được xác nhận tự động, không cần gửi biên lai', subEn: 'Order confirmed automatically, no receipt needed' },
+  { icon: CircleCheck, title: 'Đã nhận thanh toán', titleEn: 'Payment received', sub: 'Đơn được xác nhận tự động, không cần gửi biên lai', subEn: 'Order confirmed automatically, no receipt needed' },
   { icon: PackageCheck, title: 'Siêu thị đang soạn hàng', titleEn: 'Supermarket packing order', sub: 'Kiểm tra hạn dùng từng món', subEn: 'Checking freshness of each item' },
   { icon: Truck, title: 'Đang giao hàng...', titleEn: 'Out for delivery...', sub: 'Dự kiến trong 45 phút', subEn: 'Estimated within 45 mins' },
   { icon: House, title: 'Đã giao tận nhà ✓', titleEn: 'Delivered to your door ✓', sub: 'Chúc cả nhà nấu ăn vui vẻ', subEn: 'Enjoy cooking with your family' },
@@ -166,12 +166,12 @@ export function PaymentScreen({ order, store, remainingSec, deliveryStage, onBac
             </div>
             <div className="flex justify-between">
               <span className="text-muted">{t('Xác nhận bởi', 'Verified by')}</span>
-              <span className="font-medium">SePay Webhook</span>
+              <span className="font-medium">{t('SePay · sandbox mô phỏng MoMo', 'SePay · MoMo sandbox')}</span>
             </div>
           </Card>
           <div className="space-y-2">
             <Button block size="lg" variant="primary" onClick={onWallet} data-guide="open-wallet" icon={<Wallet size={17} strokeWidth={1.8} />} className={focusCls(focus, 'wallet')}>
-              {t('Mở Ví & chuyển tiền dư →', 'Open Wallet & Log Savings →')}
+              {t('Mở Ví & chuyển tiền dư →', 'Open Wallet & move surplus →')}
             </Button>
             <Button block size="lg" variant="secondary" onClick={onPlan}>
               {t('← Quay lại Thực đơn tuần', '← Back to Weekly Plan')}
@@ -191,7 +191,7 @@ export function PaymentScreen({ order, store, remainingSec, deliveryStage, onBac
           <div className="flex items-end justify-between gap-3">
             <div>
               <p className="text-[15px] font-medium">{expired ? t('Mã QR đã hết hạn', 'QR code expired') : t('Thời gian còn lại', 'Time left')}</p>
-              <p className="mt-0.5 text-[12px] text-ink/55">{t('Quét mã bằng app ngân hàng bất kỳ', 'Scan with any banking app')}</p>
+              <p className="mt-0.5 text-[12px] text-ink/55">{t('Quét mã bằng MoMo hoặc app ngân hàng bất kỳ', 'Scan with MoMo or any banking app')}</p>
             </div>
             <span className={cn('tabular text-[30px] leading-none font-medium tracking-[-0.02em]', expired ? 'text-alert' : urgent ? 'text-amber' : 'text-ink')}>
               {pad(Math.floor(left / 60))}:{pad(left % 60)}
@@ -251,7 +251,7 @@ export function PaymentScreen({ order, store, remainingSec, deliveryStage, onBac
           <>
             <div className="flex items-center gap-3 rounded-[20px] bg-mint px-4 py-3 text-ink">
               <Loader2 size={17} strokeWidth={2} className="shrink-0 animate-spin" />
-              <p className="text-[13px] font-medium">{t('Đang kiểm tra giao dịch qua SePay Webhook...', 'Listening for SePay Webhook confirmation...')}</p>
+              <p className="text-[13px] font-medium">{t('Đang chờ xác nhận thanh toán (sandbox SePay)...', 'Waiting for payment confirmation (SePay sandbox)...')}</p>
             </div>
             <button
               type="button"
@@ -271,8 +271,8 @@ export function PaymentScreen({ order, store, remainingSec, deliveryStage, onBac
           <ShieldCheck size={13} strokeWidth={1.8} className="mt-px shrink-0" />
           <span>
             {t(
-              'Bản thử nghiệm: tiền chuyển vào tài khoản nhận của Savory để SePay xác nhận đơn tự động. Bản chính thức sẽ chuyển thẳng cho siêu thị đối tác. Savory không lưu thông tin thẻ.',
-              'Pilot version: payments go to Savory’s receiving account so SePay can confirm orders automatically. The production version will pay partner supermarkets directly. Savory never stores card details.',
+              'Bản thử nghiệm: MoMo chưa có sandbox thanh toán nên Savory dùng SePay để mô phỏng. Bản chính thức: bạn duyệt thanh toán trong MoMo, tiền trích từ ví MoMo của bạn; Savory không giữ tiền và không tự rút tiền của bạn.',
+              'Pilot: MoMo has no payment sandbox, so Savory simulates it with SePay. In production you approve the payment in MoMo and it is debited from your MoMo wallet; Savory never holds or withdraws your money on its own.',
             )}
           </span>
         </p>

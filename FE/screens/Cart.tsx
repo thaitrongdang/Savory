@@ -156,7 +156,7 @@ export function CartScreen({
                 <div className="min-w-0">
                   <p className="truncate text-[13px] font-semibold text-white">{trStoreName(selected.store.name, lang)}</p>
                   <p className="text-[11px] text-white/55">
-                    {toBuy} {t('món cần mua', 'items selected')}
+                    {toBuy} {t('món cần mua', 'items to buy')}
                   </p>
                 </div>
               </div>
@@ -268,7 +268,7 @@ export function CartScreen({
                       <div className="mt-1 flex items-center justify-between gap-1">
                         {isCheapest ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-herb-wash px-2 py-0.5 text-[10.5px] font-semibold text-herb">
-                            <Trophy size={10} strokeWidth={2.2} /> {t('Rẻ nhất', 'Best')}
+                            <Trophy size={10} strokeWidth={2.2} /> {t('Rẻ nhất', 'Cheapest')}
                           </span>
                         ) : (
                           <span className="tabular text-[11.5px] font-medium text-muted">
@@ -417,7 +417,7 @@ export function CartScreen({
           <div className={cn('flex items-center justify-between rounded-[14px] px-3.5 py-2.5 text-[13px]', over ? 'bg-amber-wash text-amber' : 'bg-lime text-ink')}>
             <span className="inline-flex items-center gap-1.5 font-medium">
               {over ? <TriangleAlert size={14} strokeWidth={1.9} /> : <Leaf size={14} strokeWidth={1.9} />}
-              {over ? t('Vượt ngân sách tuần', 'Over weekly budget') : t('Còn dư vào sổ tiết kiệm', 'Surplus for savings')}
+              {over ? t('Vượt ngân sách tuần', 'Over weekly budget') : t('Còn dư vào sổ tiết kiệm', 'Surplus to savings')}
             </span>
             <MoneyText value={Math.abs(remaining)} sign={!over} animate duration={500} className="text-[15px] font-semibold" />
           </div>

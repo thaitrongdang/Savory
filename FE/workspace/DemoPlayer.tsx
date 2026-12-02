@@ -267,20 +267,20 @@ const STEPS: DemoStep[] = [
   {
     code: '07',
     shortLabel: 'GIỎ & QR',
-    title: 'So giá Co.op · GO! & VietQR SePay',
+    title: 'So giá Co.op · GO! & thanh toán VietQR',
     role: 'FINTECH',
     watchTarget: 'XEM: THANH TOÁN',
     description:
-      'Gom nguyên liệu cả tuần vào giỏ hàng, chọn GO! (rẻ hơn Co.op 120.200đ, chỉ 486.500đ), quét mã VietQR và nhận xác nhận tự động qua Webhook SePay.',
+      'Gom nguyên liệu cả tuần vào giỏ hàng, chọn GO! (rẻ hơn Co.op 120.200đ, chỉ 486.500đ), quét mã VietQR và nhận xác nhận tự động (bản thử dùng sandbox SePay mô phỏng MoMo).',
     ticks: 10,
     scrollTopAt: [4],
     status: (t) =>
       t < 3
         ? 'So giá 2 siêu thị — GO! rẻ nhất 486.500đ'
         : t < 5
-          ? 'Tạo đơn & sinh mã VietQR SePay'
+          ? 'Tạo đơn & sinh mã VietQR'
           : t < 7
-            ? 'Đang chờ Webhook SePay xác nhận...'
+            ? 'Đang chờ xác nhận (sandbox SePay)...'
             : 'Thanh toán thành công! Đã cập nhật Ví',
     render: (t) =>
       t < 4 ? (
@@ -317,7 +317,7 @@ const STEPS: DemoStep[] = [
     role: 'SỔ TIẾT KIỆM',
     watchTarget: 'XEM: TÍCH LUỸ',
     description:
-      'Khoản dư +113.500đ từ ngân sách tuần được chuyển vào Sổ tiết kiệm cá nhân (tổng tăng từ 420.000đ lên 533.500đ).',
+      'Khoản dư +113.500đ từ ngân sách tuần được chuyển vào sổ tiết kiệm MoMo của bạn (tổng tăng từ 420.000đ lên 533.500đ).',
     ticks: 8,
     status: (t) =>
       t < 3 ? 'Dư 113.500đ sẵn sàng chuyển tiết kiệm' : t < 5 ? 'Xác nhận chuyển vào Sổ tiết kiệm' : 'Sổ tiết kiệm tăng lên 533.500đ!',
@@ -387,16 +387,16 @@ const DEMO_STEP_EN: Array<{
     status: 'Scaling servings & rating 5★',
   },
   {
-    title: '4-chain grocery cart & SePay VietQR',
-    role: 'FINTECH · SEPAY',
-    description: 'Compare real prices at Co.op Online & GO! (GO! cheapest at 486,500đ) and pay directly via VietQR.',
-    status: 'Cheapest at Bach Hoa Xanh · VietQR confirmed',
+    title: 'Co.op · GO! prices & VietQR payment',
+    role: 'FINTECH',
+    description: 'Gather the week’s ingredients, pick GO! (120,200đ cheaper than Co.op, just 486,500đ), scan the VietQR and get confirmed automatically (the pilot uses a SePay sandbox simulating MoMo).',
+    status: 'GO! is cheaper · payment confirmed',
   },
   {
-    title: 'Log +113,500đ surplus to Savings',
-    role: 'SAVINGS LEDGER',
-    description: 'Transfer the weekly +113,500đ surplus into your non-custodial savings ledger (balance grows 420k → 533.5k).',
-    status: 'Savings ledger updated to 533,500đ!',
+    title: 'Move the surplus to savings',
+    role: 'SAVINGS',
+    description: 'The weekly +113,500đ surplus moves into your MoMo savings (total grows from 420,000đ to 533,500đ).',
+    status: 'Savings grow to 533,500đ!',
   },
 ]
 

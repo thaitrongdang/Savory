@@ -160,7 +160,7 @@ export function ProfileScreen({
               <p className="tabular flex items-center justify-center gap-1 text-[17px] font-semibold text-ink">
                 <Flame size={14} className="text-ink" /> {wallet.streakWeeks}
               </p>
-              <p className="mt-0.5 text-[11px] text-muted">{t('Tuần tiết kiệm', 'Streak')}</p>
+              <p className="mt-0.5 text-[11px] text-muted">{t('Tuần tiết kiệm', 'Saving weeks')}</p>
             </div>
           </div>
         </Card>
@@ -264,10 +264,10 @@ export function ProfileScreen({
             <div className="flex items-start gap-2.5">
               <ShieldCheck size={18} strokeWidth={1.7} className="mt-0.5 shrink-0 text-ink/70" />
               <p className="text-[12.5px] leading-relaxed text-muted">
-                <strong className="font-medium text-ink">{t('Sổ tiết kiệm phi lưu ký.', 'Non-custodial savings.')}</strong>{' '}
+                <strong className="font-medium text-ink">{t('Savory không giữ tiền.', 'Savory never holds your money.')}</strong>{' '}
                 {t(
-                  'Sổ chỉ ghi chép, tiền tiết kiệm vẫn nằm trong tài khoản ngân hàng của bạn. Bản thử nghiệm thanh toán đi chợ vào tài khoản nhận của Savory qua VietQR để xác nhận tự động.',
-                  'The ledger only records entries; your savings stay in your own bank account. In this pilot, grocery payments go to Savory’s receiving account via VietQR for automatic confirmation.',
+                  'Bạn duyệt thanh toán trong MoMo, tiền được trích từ ví MoMo của bạn. Savory lo phần còn lại (đặt hàng, giao hàng) và chuyển phần dư về sổ tiết kiệm MoMo của bạn, không tự rút tiền. Bản thử nghiệm: MoMo chưa có sandbox thanh toán nên Savory dùng SePay để mô phỏng.',
+                  'You approve each payment in MoMo and it is debited from your MoMo wallet. Savory handles the rest (ordering, delivery) and moves the surplus back to your MoMo savings, never withdrawing on its own. Pilot: MoMo has no payment sandbox, so Savory simulates it with SePay.',
                 )}
               </p>
             </div>

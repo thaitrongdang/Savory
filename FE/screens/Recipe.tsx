@@ -373,7 +373,7 @@ export function RecipeScreen({ recipe, servings, onServings, rating, onRate, sav
                 rel="noopener noreferrer"
                 className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-medium text-white"
               >
-                {t('Xem gốc', 'Source')} <ExternalLink size={13} strokeWidth={2} />
+                {t('Xem gốc', 'View source')} <ExternalLink size={13} strokeWidth={2} />
               </a>
             </Card>
             <p className="px-1 text-[13px] text-muted">

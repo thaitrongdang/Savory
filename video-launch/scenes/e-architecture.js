@@ -30,7 +30,7 @@ scene('E2', beat(230), beat(275), `<div class="dark fill">${bgDark(960, 560)}
     ${node('wal', 1200, 500, 400, 160, 'lib/wallet', 'double-entry ledger<br>savings')}
     ${node('sb', 560, 740, 800, 250, 'Supabase', 'Postgres · <span data-pg>pgvector</span> · Auth · <span data-rls>Row-Level Security</span> · 14 tables', `<div style="margin-top:6px">${fn(0, 'activate_plan()')}${fn(1, 'confirm_order_payment()')}${fn(2, 'transfer_to_savings()')}</div>`)}
     ${node('openai', 80, 300, 380, 112, 'OpenAI', 'gpt-4o-mini · embedding-3-small')}
-    ${node('sepay', 1460, 300, 380, 112, 'SePay', 'VietQR · webhook (API key)')}
+    ${node('sepay', 1460, 300, 380, 112, 'SePay sandbox', 'stands in for MoMo · webhook')}
     <div class="card mono" data-ledger style="left:1420px;top:760px;width:420px;padding:22px 26px;font-size:20px;line-height:1.8;opacity:0">
       <div style="color:#B9ADA3">wallet_ledger · this week</div>
       <div>budget <span style="float:right;color:#3FBF8F">+600.000</span></div><div>spend <span style="float:right;color:#FF8A80">−489.900</span></div><div>to_savings <span style="float:right;color:#FF8A80">−110.100</span></div>
