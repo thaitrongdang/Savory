@@ -440,7 +440,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   // Tự động dựng giỏ hàng Co.op Online & GO! thật từ `/api/cart/from-plan` bất cứ khi nào plan thật thay đổi (kể cả sau khi swap món!)
   const planMealSig = plan && isValidUuid(plan.id) ? `${plan.id}:${plan.meals.map((m) => m.recipeId).join(',')}` : ''
   useEffect(() => {
-    if (!useApiForSession || !plan || !isValidUuid(plan.id) || !planMealSig) return
+    if (!USE_API || !plan || !isValidUuid(plan.id) || !planMealSig) return
     if (realCartData?.planKey === planMealSig) return
 
     let alive = true
@@ -524,10 +524,11 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const loginDemo = () => {
     // Tài khoản dùng thử luôn bắt đầu trắng hoàn toàn từ Bước 1 (Onboarding),
-    // chỉ chạy trong bộ nhớ tạm của phiên hiện tại — không lưu localStorage và không đồng bộ server.
+    // không lưu localStorage và không tải lại dữ liệu cũ từ server;
+    // vẫn mở phiên server nền để Savory AI & giỏ hàng giá thật chạy trực tiếp cho giám khảo trải nghiệm.
     authEpoch++
-    demoFallback = false
-    if (USE_API) void savoryApi.logout().catch(() => {})
+    demoFallback = true
+    startDemoBackendSession()
     const fresh = newAccount(DEMO_EMAIL, '', 'Khách dùng thử')
     syncedSessionRef.current = DEMO_EMAIL
     setStore((s) => ({ accounts: { ...s.accounts, [DEMO_EMAIL]: fresh }, sessionEmail: DEMO_EMAIL }))
@@ -761,7 +762,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         return fail('Không kết nối được tới Savory AI. Kiểm tra kết nối mạng rồi thử lại nhé.')
       }
-      if (useApiForSession) {
+      if (USE_API) {
         const apiProfile = toApiProfile(profile)
         void ensureBackendSession()
           .then(() => savoryApi.saveProfile(apiProfile))
@@ -830,7 +831,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     swap: async (mealId) => {
       if (!plan || !profile) return false
       const target = plan.meals.find((m) => m.id === mealId)
-      if (useApiForSession && target && isValidUuid(plan.id)) {
+      if (USE_API && target && isValidUuid(plan.id)) {
         try {
           await ensureBackendSession()
           const updatedApiPlan = await savoryApi.swapMeal({
