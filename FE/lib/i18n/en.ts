@@ -19,13 +19,98 @@ const RECIPE_TITLES_EN: Record<string, string> = {
 
 const ALLERGEN_EN: Record<string, string> = {
   Tôm: 'Shrimp',
+  Cua: 'Crab',
+  Cá: 'Fish',
   'Đậu phộng': 'Peanuts',
   'Hải sản': 'Seafood',
   Sữa: 'Dairy',
   Trứng: 'Eggs',
+  Gluten: 'Gluten',
   'Lúa mì': 'Wheat',
   'Đậu nành': 'Soy',
   'Hạt cây': 'Tree nuts',
+}
+
+export const PANTRY_EN: Record<string, string> = {
+  Muối: 'Salt',
+  Đường: 'Sugar',
+  'Nước mắm': 'Fish sauce',
+  'Dầu ăn': 'Cooking oil',
+  'Hạt nêm': 'Seasoning powder',
+  Tiêu: 'Black pepper',
+  Tỏi: 'Garlic',
+  Gạo: 'Rice',
+  'Trứng gà': 'Eggs',
+  'Thịt heo': 'Pork',
+  'Ức gà': 'Chicken breast',
+  'Hành tím': 'Shallots',
+  'Cà chua': 'Tomatoes',
+  'Hành tỏi': 'Onion & garlic',
+  'Hành lá': 'Scallions',
+  'Cải xanh': 'Leafy greens',
+  'Mì Ý': 'Pasta',
+  'Bún khô': 'Dry noodles',
+  'Đậu hũ': 'Tofu',
+  'Đậu phụ': 'Tofu',
+  'Sữa tươi': 'Fresh milk',
+  'Cà rốt': 'Carrots',
+}
+
+const TASTE_TAG_EN: Record<string, string> = {
+  'món việt nam': 'Vietnamese',
+  'việt nam': 'Vietnamese',
+  'món á đông': 'East Asian',
+  'á đông': 'East Asian',
+  'món âu – mỹ': 'Western',
+  'món âu - mỹ': 'Western',
+  'âu – mỹ': 'Western',
+  'món miền bắc': 'Northern VN',
+  'miền bắc': 'Northern VN',
+  'món miền trung': 'Central VN',
+  'miền trung': 'Central VN',
+  'món miền nam': 'Southern VN',
+  'miền nam': 'Southern VN',
+  'hàn quốc': 'Korean',
+  'nhật bản': 'Japanese',
+  'thái lan': 'Thai',
+  'trung hoa': 'Chinese',
+  'mì ý': 'Pasta',
+  'áp chảo': 'Pan-seared',
+  salad: 'Salad',
+  sandwich: 'Sandwich',
+  'bình thường': 'Regular',
+  'eat clean': 'Eat Clean',
+  'giàu đạm': 'High Protein',
+  'ăn chay': 'Vegetarian',
+  'thuần chay': 'Vegan',
+  keto: 'Keto',
+  'low-carb': 'Low-Carb',
+  'địa trung hải': 'Mediterranean',
+  'ít đường': 'Low Sugar',
+  'nồi chiên': 'Air Fryer',
+  'cơm nhà': 'Home-style',
+  'nhanh gọn': 'Quick & Easy',
+  'ít calo': 'Low Calorie',
+  'canh ngon': 'Soup',
+  'bữa sáng': 'Breakfast',
+  'dưới 30 phút': 'Under 30 min',
+  'hành tây': 'Onion',
+  'đồ cay': 'Spicy food',
+  'ớt cay': 'Spicy chili',
+  'khổ qua': 'Bitter melon',
+  'mướp đắng': 'Bitter melon',
+  'nội tạng': 'Offal',
+  nấm: 'Mushrooms',
+  'rau mùi': 'Cilantro',
+  'mắm tôm': 'Shrimp paste',
+  'cần tây': 'Celery',
+  gừng: 'Ginger',
+  'quá mặn': 'Too salty',
+  'quá ngọt': 'Too sweet',
+  'quá cay': 'Too spicy',
+  'quá dầu mỡ': 'Too oily',
+  'khó nấu': 'Too complex',
+  'tốn thời gian': 'Too time-consuming',
 }
 
 const CATEGORY_EN: Record<string, string> = {
@@ -61,7 +146,78 @@ export function trRecipeTitle(id: string, viTitle: string, lang: Lang) {
 }
 
 export function trAllergen(vi: string, lang: Lang) {
-  return lang === 'en' ? (ALLERGEN_EN[vi] ?? vi) : vi
+  if (lang !== 'en') return vi
+  const direct = ALLERGEN_EN[vi]
+  if (direct) return direct
+  const key = vi.trim().toLowerCase()
+  const hit = Object.entries(ALLERGEN_EN).find(([k]) => k.toLowerCase() === key)
+  return hit ? hit[1] : vi
+}
+
+export function trPantryItem(vi: string, lang: Lang) {
+  if (lang !== 'en') return vi
+  const direct = PANTRY_EN[vi]
+  if (direct) return direct
+  const key = vi.trim().toLowerCase()
+  const hit = Object.entries(PANTRY_EN).find(([k]) => k.toLowerCase() === key)
+  return hit ? hit[1] : vi
+}
+
+export function trTasteTag(vi: string, lang: Lang) {
+  if (lang !== 'en') return vi
+  const key = vi.trim().toLowerCase()
+  return TASTE_TAG_EN[key] ?? trAllergen(vi, lang)
+}
+
+function trReasonClause(clause: string): string {
+  const c = clause.trim()
+  if (!c) return c
+  const rated = c.match(/^Bạn từng chấm\s+(\d+)\s+sao$/i)
+  if (rated) return `You rated this ${rated[1]}★`
+
+  const taste = c.match(/^Hợp khẩu vị\s+(.+)$/i)
+  if (taste) {
+    const sub = trTasteTag(taste[1], 'en')
+    return `Matches your ${sub} taste`
+  }
+
+  const pantry = c.match(/^Tận dụng\s+(.+?)\s+có sẵn$/i)
+  if (pantry) {
+    const item = trPantryItem(pantry[1], 'en').toLowerCase()
+    return `Uses on-hand ${item}`
+  }
+
+  if (/^Ít calo,\s*hợp mục tiêu giảm cân$/i.test(c)) return 'Low-calorie, fits weight-loss goal'
+
+  const protein = c.match(/^(\d+)g đạm mỗi phần$/i)
+  if (protein) return `${protein[1]}g protein per serving`
+
+  if (/^Dùng nồi chiên không dầu của bạn$/i.test(c)) return 'Uses your air fryer'
+
+  const time = c.match(/^(\d+)\s*phút,\s*trong giới hạn\s*(\d+)\s*phút$/i)
+  if (time) return `${time[1]} min, within your ${time[2]}-min limit`
+
+  const allergy = c.match(/^Không chứa\s+(.+)$/i)
+  if (allergy) {
+    const items = allergy[1]
+      .split(',')
+      .map((s) => trAllergen(s.trim(), 'en').toLowerCase())
+      .join(', ')
+    return `Free of ${items}`
+  }
+
+  if (/^Cân bằng dinh dưỡng và vừa ngân sách$/i.test(c)) return 'Balanced nutrition & within budget'
+
+  return c
+}
+
+export function trMealReason(viReason: string, reasonEn: string | undefined, lang: Lang) {
+  if (lang !== 'en') return viReason
+  if (reasonEn) return reasonEn
+  return viReason
+    .split(' · ')
+    .map(trReasonClause)
+    .join(' · ')
 }
 
 export function trCategory(vi: string, lang: Lang) {

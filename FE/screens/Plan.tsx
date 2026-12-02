@@ -5,7 +5,7 @@ import { recipeById } from '@/data/mock'
 import { tasteInsight } from '@/lib/planner'
 import { Badge, Button, Card, Empty, MoneyText, ProgressRing, Stars } from '@/components/ui'
 import { useLang } from '@/state/LanguageContext'
-import { trDayLong, trDayShort, trRecipeTitle, trSlot } from '@/lib/i18n/en'
+import { trAllergen, trDayLong, trDayShort, trMealReason, trRecipeTitle, trSlot, trTasteTag } from '@/lib/i18n/en'
 import { DAY_SHORT, cn, formatAmount } from '@/lib/format'
 import { todayDayIndex } from '@/lib/calendar'
 import { AppHeader, SectionTitle, focusCls } from './parts'
@@ -60,7 +60,7 @@ function MealCard({
     lang === 'en'
       ? meal.recipeNameEn || r.titleEn || trRecipeTitle(r.id, r.title, lang)
       : meal.recipeName || r.title
-  const reasonText = lang === 'en' ? meal.reasonEn || meal.reason : meal.reason
+  const reasonText = trMealReason(meal.reason, meal.reasonEn, lang)
   const SlotIcon = SLOT_ICON[meal.slot]
   const [notice, setNotice] = useState<'ok' | 'fail' | null>(null)
   const [swapping, setSwapping] = useState(false)
@@ -197,7 +197,7 @@ function TasteCard({
           <div className="flex flex-wrap gap-1.5">
             {likedList.map((x) => (
               <Badge key={x} tone="herb">
-                {x}
+                {trTasteTag(x, lang)}
               </Badge>
             ))}
           </div>
@@ -211,12 +211,12 @@ function TasteCard({
           <div className="flex flex-wrap gap-1.5">
             {insight.allergies.map((x) => (
               <Badge key={x} tone="alert" icon={<Ban size={11} strokeWidth={2} />}>
-                {x}
+                {trAllergen(x, lang)}
               </Badge>
             ))}
             {dislikedList.map((x) => (
               <Badge key={x} tone="amber">
-                {x}
+                {trTasteTag(x, lang)}
               </Badge>
             ))}
           </div>

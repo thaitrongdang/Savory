@@ -2,28 +2,12 @@ import { Check } from 'lucide-react'
 import { PANTRY_ITEMS, SPICES } from '@/data/mock'
 import { Card } from '@/components/ui'
 import { cn } from '@/lib/format'
+import { trPantryItem } from '@/lib/i18n/en'
 import { useLang } from '@/state/LanguageContext'
 import { focusCls } from '../parts'
 import { SectionLabel } from './Shell'
 import { AddCustom, IngredientIcon } from './chips'
 import { toggle, type StepProps } from './types'
-
-const PANTRY_EN: Record<string, string> = {
-  Muối: 'Salt',
-  Đường: 'Sugar',
-  'Nước mắm': 'Fish sauce',
-  'Dầu ăn': 'Cooking oil',
-  Tiêu: 'Black pepper',
-  Tỏi: 'Garlic',
-  Gạo: 'Rice',
-  'Trứng gà': 'Eggs',
-  'Hành tím': 'Shallots',
-  'Cà chua': 'Tomatoes',
-  'Hành lá': 'Scallions',
-  'Bún khô': 'Dry noodles',
-  'Đậu phụ': 'Tofu',
-  'Cà rốt': 'Carrots',
-}
 
 export function PantryStep({ draft, update, focus }: StepProps) {
   const { lang, t } = useLang()
@@ -31,7 +15,7 @@ export function PantryStep({ draft, update, focus }: StepProps) {
   const items = [...PANTRY_ITEMS, ...customs]
   const spiceCount = SPICES.filter((s) => draft.pantry.includes(s)).length
   const itemCount = items.filter((s) => draft.pantry.includes(s)).length
-  const tr = (name: string) => (lang === 'en' ? (PANTRY_EN[name] ?? name) : name)
+  const tr = (name: string) => trPantryItem(name, lang)
   return (
     <div className="space-y-7">
       <div>
