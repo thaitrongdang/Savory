@@ -104,12 +104,12 @@ export function WalletScreen({
   }
 
   const displayGoalName =
-    wallet.goalName === 'Quỹ du lịch Đà Lạt' ? t('Quỹ du lịch Đà Lạt', 'Da Lat Family Trip Fund') : wallet.goalName
+    wallet.goalName === 'Quỹ du lịch Đà Lạt' ? t('Quỹ du lịch Đà Lạt', 'Da Lat Trip Fund') : wallet.goalName
 
   return (
     <div className="pb-8">
       <AppHeader
-        eyebrow={t('Sổ tiết kiệm cá nhân', 'Personal savings ledger')}
+        eyebrow={t('Sổ tiết kiệm cá nhân', 'Personal savings')}
         title={t('Ví', 'Wallet')}
         right={
           onEditProfile && (
@@ -133,7 +133,7 @@ export function WalletScreen({
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.08em] text-white/65 uppercase">
                 <PiggyBank size={13} strokeWidth={2} className="text-white" />
-                {t('Sổ tiết kiệm Savory', 'Savory Savings Vault')}
+                {t('Sổ tiết kiệm MoMo', 'MoMo Savings')}
                 <InfoDot topic="wallet-savings" className="ml-0.5 bg-white/20 text-white" />
               </span>
               <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-medium text-white/90 ring-1 ring-white/10">
@@ -271,8 +271,8 @@ export function WalletScreen({
               <ShieldCheck size={13} strokeWidth={1.9} className="mt-px shrink-0 text-white" />
               <span>
                 {t(
-                  'Không lưu ký tiền — sổ chỉ ghi chép, tiền vẫn nằm trong tài khoản ngân hàng của bạn.',
-                  'Non-custodial ledger — your money always stays in your own bank account.',
+                  'Savory không giữ tiền. Bạn duyệt thanh toán trong MoMo, phần dư được chuyển về sổ tiết kiệm MoMo của bạn.',
+                  'Savory never holds your money. You approve payments in MoMo, and the surplus goes back to your MoMo savings.',
                 )}
               </span>
             </p>
@@ -296,7 +296,7 @@ export function WalletScreen({
           <div className="flex items-center gap-4">
             <ProgressRing value={spentPct} size={82} stroke={8} color={remaining > 0 ? '#15803D' : '#B45309'}>
               <span className="tabular text-[17px] leading-none font-semibold tracking-[-0.02em]">{Math.round(spentPct * 100)}%</span>
-              <span className="mt-0.5 text-[10px] text-muted">{t('tuần này', 'used')}</span>
+              <span className="mt-0.5 text-[10px] text-muted">{t('đã dùng', 'used')}</span>
             </ProgressRing>
 
             <div className="min-w-0 flex-1 space-y-2">
@@ -327,7 +327,7 @@ export function WalletScreen({
           {transfer === 'done' ? (
             <div className="animate-fade-up space-y-3">
               <div className="flex items-center justify-center gap-2 rounded-[16px] bg-herb-wash py-3 text-[14px] font-semibold text-herb">
-                <Check size={16} strokeWidth={2.4} className="animate-pop" /> {t('Đã ghi phần dư vào sổ tiết kiệm', 'Surplus logged to savings')}
+                <Check size={16} strokeWidth={2.4} className="animate-pop" /> {t('Đã chuyển phần dư vào sổ tiết kiệm', 'Surplus moved to savings')}
               </div>
               {onStartNewWeek && (
                 <div className="rounded-[20px] bg-cream p-4 ring-1 ring-ink/[0.04]">
@@ -364,12 +364,12 @@ export function WalletScreen({
                 <IconBadge icon={PiggyBank} tone="herb" size={40} />
                 <div>
                   <p className="text-[14.5px] font-semibold">
-                    {t('Ghi', 'Log')} <MoneyText value={remaining} sign className="text-herb" /> {t('vào sổ tiết kiệm?', 'to savings ledger?')}
+                    {t('Chuyển', 'Move')} <MoneyText value={remaining} sign className="text-herb" /> {t('vào sổ tiết kiệm MoMo?', 'to your MoMo savings?')}
                   </p>
                   <p className="mt-1 text-[12px] leading-relaxed text-muted">
                     {t(
-                      'Hãy tự chuyển số tiền này sang tài khoản tiết kiệm của bạn. Savory chỉ ghi nhận vào sổ cái.',
-                      'Transfer this amount to your own bank savings. Savory records it in your personal ledger.',
+                      'Khi bạn xác nhận, số tiền này được chuyển vào sổ tiết kiệm trong MoMo của chính bạn. Savory không giữ tiền và không tự rút tiền từ tài khoản của bạn.',
+                      'When you confirm, this amount moves into the savings in your own MoMo account. Savory never holds your money or withdraws it on its own.',
                     )}
                   </p>
                 </div>
@@ -386,7 +386,7 @@ export function WalletScreen({
                   icon={transfer === 'moving' ? <Loader2 size={16} className="animate-spin" /> : undefined}
                   className={focusCls(focus, 'confirm-btn')}
                 >
-                  {transfer === 'moving' ? t('Đang ghi…', 'Saving…') : t('Xác nhận chuyển', 'Confirm')}
+                  {transfer === 'moving' ? t('Đang chuyển…', 'Moving…') : t('Xác nhận chuyển', 'Confirm transfer')}
                 </Button>
               </div>
             </div>
@@ -400,7 +400,7 @@ export function WalletScreen({
               data-guide="transfer"
               icon={<PiggyBank size={17} strokeWidth={1.8} />}
             >
-              {t('Chuyển phần dư vào tiết kiệm', 'Log Surplus to Savings')}
+              {t('Chuyển phần dư vào sổ tiết kiệm', 'Move Surplus to Savings')}
             </Button>
           ) : (
             <p className="rounded-[14px] bg-amber-wash px-4 py-3 text-center text-[13px] font-medium text-amber">
@@ -417,7 +417,7 @@ export function WalletScreen({
               wallet.transactions.length > 0 && (
                 <span className="tabular inline-flex items-center gap-1 rounded-full bg-ink/[0.06] px-2.5 py-0.5 text-[11px] font-semibold text-ink/70">
                   <Receipt size={11} strokeWidth={2} />
-                  {wallet.transactions.length} {t('giao dịch', 'entries')}
+                  {wallet.transactions.length} {t('giao dịch', 'transactions')}
                 </span>
               )
             }
@@ -432,7 +432,7 @@ export function WalletScreen({
                 </span>
                 <p className="mt-2.5 text-[13.5px] font-medium text-ink">{t('Chưa có giao dịch nào', 'No ledger entries yet')}</p>
                 <p className="mt-1 text-[12px] text-muted">
-                  {t('Khi bạn đi chợ hoặc ghi nhận tiền dư, lịch sử sẽ tự động hiện ở đây.', 'Your grocery orders and saved surplus will appear here.')}
+                  {t('Khi bạn đi chợ hoặc chuyển tiền dư, lịch sử sẽ tự động hiện ở đây.', 'Your grocery orders and saved surplus will appear here.')}
                 </p>
               </div>
             ) : (

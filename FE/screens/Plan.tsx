@@ -265,7 +265,7 @@ export function PlanScreen({ plan, profile, selectedDay, onSelectDay, onOpenReci
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
             <div className={cn('rounded-[16px] py-2.5 transition-all duration-700', over ? 'bg-amber-wash' : 'bg-brand-wash', ringProgress < 1 ? 'opacity-0' : 'opacity-100', focusCls(focus, 'savings'))}>
               <MoneyText value={Math.abs(plan.savings)} className={cn('tabular block text-[15px] font-bold', over ? 'text-amber' : 'text-brand-dark')} />
-              <span className="text-[11px] text-muted">{over ? t('Vượt ngân sách', 'Over budget') : t('Dư để tiết kiệm', 'To savings')}</span>
+              <span className="text-[11px] text-muted">{over ? t('Vượt ngân sách', 'Over budget') : t('Dư để tiết kiệm', 'Left to save')}</span>
             </div>
             <div className="rounded-[16px] bg-cream py-2.5">
               <span className="tabular block text-[15px] font-bold">{plan.meals.length}</span>

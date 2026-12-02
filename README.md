@@ -3,12 +3,12 @@
 > MoMo Contest 2026 · Đề bài *Imagine the Future Workspace (Human Centered. AI Powered)*
 > Đội: Khoa (Frontend) · Đăng (AI/RAG) · Dũng (Backend & Fintech)
 
-Savory biến **ngân sách ăn uống mỗi tuần** thành **thực đơn 7 ngày hợp khẩu vị**, **giỏ hàng theo giá siêu thị thật**, **thanh toán VietQR** và **khoản tiết kiệm thật**:
+Savory biến **ngân sách ăn uống mỗi tuần** thành **thực đơn 7 ngày hợp khẩu vị**, **giỏ hàng theo giá siêu thị thật**, **thanh toán qua MoMo** và **phần dư chuyển vào sổ tiết kiệm MoMo**:
 
 1. **Khai báo 60 giây:** số người ăn, bữa nấu trong tuần, khẩu vị, dị ứng, đồ có sẵn, thiết bị bếp, ngân sách.
 2. **AI lên thực đơn:** RAG trên kho **364 món** (pgvector) + OpenAI, chặn tuyệt đối món gây dị ứng, giải thích lý do chọn từng món, đổi món một chạm.
 3. **Giỏ hàng giá thật:** gộp nguyên liệu cả tuần, trừ đồ có sẵn, quy ra gói bán thật từ **3.621 sản phẩm Co.op Online & GO!**, chọn siêu thị rẻ hơn. Tổng giỏ ở siêu thị rẻ hơn **luôn ≤ ngân sách**; ngân sách thấp hơn mức tối thiểu thì app báo rõ.
-4. **Thanh toán VietQR (SePay):** mã chuyển khoản riêng cho từng đơn, webhook xác nhận tự động, không ghi trùng.
+4. **Thanh toán qua MoMo:** người dùng duyệt thanh toán trong MoMo, tiền trích từ ví MoMo; Savory lo phần còn lại (đặt hàng, giao hàng). MoMo chưa có sandbox nên bản thử dùng **SePay** (VietQR + webhook) để mô phỏng: mã chuyển khoản riêng cho từng đơn, xác nhận tự động, không ghi trùng.
 5. **Sổ tiết kiệm:** phần dư cuối tuần chuyển vào sổ tiết kiệm (sổ cái kép, không giữ tiền). Chấm sao món ăn để AI học khẩu vị cho tuần sau.
 
 ## Dùng thử
@@ -135,4 +135,4 @@ Kiểu dữ liệu dùng chung: `FE/lib/api/contracts.ts`.
 - Giá siêu thị lấy từ dữ liệu công khai của Co.op Online và GO!, tuân thủ robots.txt (chi tiết ở `docs/prices/coverage.md`).
 - Không commit `.env`, `.env.local` hay bất kỳ key nào. Key chỉ đặt ở `.env.local` và Vercel.
 - RLS trên mọi bảng người dùng; service role chỉ dùng ở server. Webhook so khoá bằng so sánh thời gian hằng.
-- Savory **không giữ tiền**: sổ tiết kiệm chỉ ghi chép, tiền vẫn nằm trong tài khoản ngân hàng của người dùng.
+- Savory **không giữ tiền** và không tự rút tiền của người dùng: thanh toán do người dùng duyệt trong MoMo, phần dư được chuyển về sổ tiết kiệm MoMo của chính họ. SePay chỉ là sandbox mô phỏng MoMo trong bản thử.

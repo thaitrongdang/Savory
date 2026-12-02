@@ -101,7 +101,7 @@ export function MobileHandoffCard() {
         <div className="mt-4 grid grid-cols-2 gap-2 border-t border-ink/[0.06] pt-3.5 text-[11.5px] text-muted">
           <span className="inline-flex items-center gap-1.5">
             <Database size={13} className="shrink-0 text-terra" />
-            {t('Lưu hồ sơ & ví vào DB', 'Save profile & wallet')}
+            {t('Lưu hồ sơ & ví', 'Save profile & wallet')}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck size={13} className="shrink-0 text-herb" />

@@ -42,8 +42,8 @@ export const GUIDE_TOPICS: Record<string, GuideTopic> = {
   'plan-cost': {
     title: 'Chi phí đi chợ dự kiến',
     titleEn: 'Estimated grocery cost',
-    body: 'Tổng tiền mua đủ nguyên liệu cả tuần ở siêu thị rẻ hơn. Phần còn lại so với ngân sách được ghi vào ví tiết kiệm.',
-    bodyEn: 'What the whole week’s ingredients cost at the cheaper store. Whatever is left of your budget goes to your savings wallet.',
+    body: 'Tổng tiền mua đủ nguyên liệu cả tuần ở siêu thị rẻ hơn. Phần còn lại so với ngân sách được chuyển vào sổ tiết kiệm MoMo của bạn.',
+    bodyEn: 'What the whole week’s ingredients cost at the cheaper store. Whatever is left of your budget goes to your MoMo savings.',
   },
   'create-cart': {
     title: 'Tạo giỏ hàng siêu thị',
@@ -108,14 +108,14 @@ export const GUIDE_TOPICS: Record<string, GuideTopic> = {
   checkout: {
     title: 'Thanh toán VietQR',
     titleEn: 'Pay with VietQR',
-    body: 'Bỏ chọn món nhà đã có rồi bấm đây. Quét mã bằng app ngân hàng, đơn được xác nhận tự động.',
-    bodyEn: 'Untick what you already have, then tap here. Scan with any banking app and the order is confirmed automatically.',
+    body: 'Bỏ chọn món nhà đã có rồi bấm đây. Quét mã bằng MoMo để thanh toán, đơn được xác nhận tự động (bản thử dùng sandbox SePay).',
+    bodyEn: 'Untick what you already have, then tap here. Pay by scanning with MoMo and the order is confirmed automatically (the pilot uses a SePay sandbox).',
   },
   'wallet-savings': {
     title: 'Sổ tiết kiệm',
-    titleEn: 'Savings ledger',
-    body: 'Phần dư sau mỗi tuần đi chợ được ghi vào đây cho tới khi đủ mục tiêu. Sổ chỉ ghi chép, tiền vẫn nằm trong tài khoản ngân hàng của bạn.',
-    bodyEn: 'Each week’s leftover budget is logged here until you reach your goal. It’s a ledger only; the money stays in your own bank account.',
+    titleEn: 'Savings',
+    body: 'Phần dư sau mỗi tuần đi chợ được chuyển vào sổ tiết kiệm MoMo của bạn cho tới khi đủ mục tiêu. Savory không giữ tiền.',
+    bodyEn: 'Each week’s leftover budget moves into your MoMo savings until you reach your goal. Savory never holds your money.',
   },
 }
 
