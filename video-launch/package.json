@@ -1,0 +1,12 @@
+{
+  "name": "savory-launch-film",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "stills": "node tools/render.mjs stills",
+    "render": "node tools/render.mjs video",
+    "sfx": "python tools/sfx.py",
+    "mix": "python tools/mix.py"
+  },
+  "dependencies": { "playwright-core": "1.57.0" }
+}

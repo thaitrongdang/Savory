@@ -1,0 +1,4 @@
+node_modules/
+proxy/
+out/
+audio/*.wav

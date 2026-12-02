@@ -242,6 +242,9 @@ export function trTxLabel(viLabel: string, lang: Lang) {
   if (surplusMatch) return `Budget surplus · Week ${surplusMatch[1]}`
   const groceryMatch = viLabel.match(/^Đi chợ\s+(.+)$/i)
   if (groceryMatch) return `Groceries · ${groceryMatch[1]}`
+  if (viLabel === 'Thanh toán giỏ hàng') return 'Grocery cart payment'
+  if (viLabel === 'Chuyển vào sổ tiết kiệm') return 'Moved to savings'
+  if (viLabel === 'Ngân sách tuần') return 'Weekly budget'
   const saveMatch = viLabel.match(/^Tiết kiệm\s+(.+)$/i)
   if (saveMatch) return `Savings · ${saveMatch[1]}`
   return viLabel
@@ -266,4 +269,26 @@ export function trCartQty(viQty: string, qtyEn: string | undefined, lang: Lang) 
     .replace(/\bcủ\b/gi, 'bulbs')
     .replace(/\btrái\b/gi, 'pcs')
     .replace(/\blít\b/gi, 'L')
+}
+
+/** Nhãn món (thời gian nấu, vùng miền) sinh ra ở mappers bằng tiếng Việt. */
+const TAG_EN: Record<string, string> = {
+  'Dưới 30 phút': 'Under 30 min',
+  'Đậm đà cơm nhà': 'Hearty home-style',
+  'Miền Bắc': 'Northern',
+  'Miền Trung': 'Central',
+  'Miền Nam': 'Southern',
+  'Tây Nguyên': 'Central Highlands',
+}
+
+export function trTag(vi: string, lang: Lang) {
+  return lang === 'en' ? (TAG_EN[vi] ?? vi) : vi
+}
+
+const STORE_EN: Record<string, string> = {
+  'Siêu thị GO!': 'GO! Supermarket',
+}
+
+export function trStoreName(vi: string, lang: Lang) {
+  return lang === 'en' ? (STORE_EN[vi] ?? vi) : vi
 }
