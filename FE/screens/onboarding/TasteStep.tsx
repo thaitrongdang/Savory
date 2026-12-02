@@ -14,7 +14,7 @@ import { toggle, type StepProps } from './types'
 const CUISINE_ICON: Record<CuisineId, LucideIcon> = { viet: Soup, a_dong: Soup, au_my: Pizza }
 const CUISINE_TINT: Record<CuisineId, string> = { viet: 'bg-sand text-ink', a_dong: 'bg-alert-wash text-alert', au_my: 'bg-amber-wash text-amber' }
 
-const DIET_EN: Record<string, string> = {
+export const DIET_EN: Record<string, string> = {
   binh_thuong: 'Regular',
   eat_clean: 'Eat Clean',
   giau_dam: 'High Protein',

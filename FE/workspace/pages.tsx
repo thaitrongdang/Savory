@@ -14,6 +14,7 @@ import { useApp } from '@/state/AppStore'
 import { Button, Empty, ErrorBox } from '@/components/ui'
 import { AuthScreen } from '@/screens/Auth'
 import { FamilyStep, KitchenBudgetStep, OnboardingShell, PantryStep, ScheduleStep, TasteStep } from '@/screens/onboarding'
+import { ConfirmProfileSheet } from '@/screens/onboarding/ConfirmSheet'
 import { AiLoadingScreen } from '@/screens/AiLoading'
 import { defaultProfile } from '@/data/mock'
 import { MAIN_TOUR, ONBOARDING_TOUR, useGuide } from '@/components/guide/Guide'
@@ -176,6 +177,8 @@ export function OnboardingPage() {
   const next = () => setOnboardingStep(Math.min(4, step + 1))
   const last = step === 4
   const disabled = (step === 0 && total === 0) || (step === 1 && meals === 0) || (last && !!budgetError(draft.budget))
+  // Bước cuối: hiện bảng tóm tắt hồ sơ để người dùng chốt trước khi AI lên thực đơn.
+  const [confirming, setConfirming] = useState(false)
 
   return (
     <AppViewport key={step}>
@@ -187,12 +190,7 @@ export function OnboardingPage() {
         ctaDisabled={disabled}
         onBack={() => (step > 0 ? setOnboardingStep(step - 1) : router.push(profile && plan ? '/workspace/plan' : '/workspace'))}
         onSkip={step === 3 ? next : undefined}
-        onNext={() => {
-          if (!last) return next()
-          completeOnboarding()
-          setOnboardingStep(0)
-          router.push('/workspace/plan')
-        }}
+        onNext={() => (last ? setConfirming(true) : next())}
       >
         {step === 0 && <FamilyStep draft={draft} update={updateDraft} onSkip={next} />}
         {step === 1 && <ScheduleStep draft={draft} update={updateDraft} />}
@@ -200,6 +198,23 @@ export function OnboardingPage() {
         {step === 3 && <PantryStep draft={draft} update={updateDraft} />}
         {step === 4 && <KitchenBudgetStep draft={draft} update={updateDraft} />}
       </OnboardingShell>
+      {confirming && (
+        <ConfirmProfileSheet
+          draft={draft}
+          regenerating={!!profile}
+          onClose={() => setConfirming(false)}
+          onEdit={(s) => {
+            setConfirming(false)
+            setOnboardingStep(s)
+          }}
+          onConfirm={() => {
+            setConfirming(false)
+            completeOnboarding()
+            setOnboardingStep(0)
+            router.push('/workspace/plan')
+          }}
+        />
+      )}
     </AppViewport>
   )
 }
