@@ -440,7 +440,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   // Tự động dựng giỏ hàng Co.op Online & GO! thật từ `/api/cart/from-plan` bất cứ khi nào plan thật thay đổi (kể cả sau khi swap món!)
   const planMealSig = plan && isValidUuid(plan.id) ? `${plan.id}:${plan.meals.map((m) => m.recipeId).join(',')}` : ''
   useEffect(() => {
-    if (!USE_API || !plan || !isValidUuid(plan.id) || !planMealSig) return
+    if (!useApiForSession || !plan || !isValidUuid(plan.id) || !planMealSig) return
     if (realCartData?.planKey === planMealSig) return
 
     let alive = true
@@ -524,11 +524,11 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const loginDemo = () => {
     // Tài khoản dùng thử luôn bắt đầu trắng hoàn toàn từ Bước 1 (Onboarding),
-    // không lưu localStorage và không tải lại dữ liệu cũ từ server;
-    // vẫn mở phiên server nền để Savory AI & giỏ hàng giá thật chạy trực tiếp cho giám khảo trải nghiệm.
+    // không lưu localStorage và không tải/ghi dữ liệu Supabase;
+    // khi hoàn tất Onboarding sẽ gọi Savory AI thật theo chế độ ephemeral để giám khảo thấy AI chạy trực tiếp.
     authEpoch++
-    demoFallback = true
-    startDemoBackendSession()
+    demoFallback = false
+    if (USE_API) void savoryApi.logout().catch(() => {})
     const fresh = newAccount(DEMO_EMAIL, '', 'Khách dùng thử')
     syncedSessionRef.current = DEMO_EMAIL
     setStore((s) => ({ accounts: { ...s.accounts, [DEMO_EMAIL]: fresh }, sessionEmail: DEMO_EMAIL }))
@@ -764,14 +764,26 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       }
       if (USE_API) {
         const apiProfile = toApiProfile(profile)
-        void ensureBackendSession()
-          .then(() => savoryApi.saveProfile(apiProfile))
-          .then(() =>
-            savoryApi.generatePlanStream(
-              { budget_vnd: profile.weeklyBudget, profile: apiProfile, locale: lang, ...(profile.cookDates?.length ? { cook_dates: profile.cookDates } : {}) },
+        const streamReq = isDemoSession
+          ? savoryApi.generatePlanStream(
+              {
+                budget_vnd: profile.weeklyBudget,
+                profile: apiProfile,
+                locale: lang,
+                ephemeral: true,
+                ...(profile.cookDates?.length ? { cook_dates: profile.cookDates } : {}),
+              },
               onStep,
-            ),
-          )
+            )
+          : ensureBackendSession()
+              .then(() => savoryApi.saveProfile(apiProfile))
+              .then(() =>
+                savoryApi.generatePlanStream(
+                  { budget_vnd: profile.weeklyBudget, profile: apiProfile, locale: lang, ...(profile.cookDates?.length ? { cook_dates: profile.cookDates } : {}) },
+                  onStep,
+                ),
+              )
+        void streamReq
           .then(async (apiPlan) => {
             // Món thật trong DB (id UUID) chưa có trong 12 món mẫu: lấy chi tiết để các màn hiển thị đúng.
             await loadPlanRecipes(apiPlan)
@@ -831,7 +843,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     swap: async (mealId) => {
       if (!plan || !profile) return false
       const target = plan.meals.find((m) => m.id === mealId)
-      if (USE_API && target && isValidUuid(plan.id)) {
+      if (useApiForSession && target && isValidUuid(plan.id)) {
         try {
           await ensureBackendSession()
           const updatedApiPlan = await savoryApi.swapMeal({

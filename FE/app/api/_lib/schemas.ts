@@ -57,6 +57,9 @@ export const LocaleSchema = z.enum(['vi', 'en']).optional();
 
 export const GeneratePlanSchema = z.object({
   budget_vnd: z.number().int().min(100000, 'Ngân sách tuần tối thiểu 100.000đ').optional(),
+  /** Hồ sơ gửi trực tiếp cho phiên dùng thử (ephemeral) — chạy AI thật nhưng không lưu DB. */
+  profile: ProfileSchema.optional(),
+  ephemeral: z.boolean().optional(),
   /** Ngày nấu thật, chọn tự do (không cần liên tiếp), tối đa 7 */
   cook_dates: z
     .array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày nấu phải có dạng YYYY-MM-DD'))

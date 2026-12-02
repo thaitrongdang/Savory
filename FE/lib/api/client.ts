@@ -72,7 +72,7 @@ export const savoryApi = {
    * `onStep` được gọi ngay khi mỗi giai đoạn bắt đầu / xong, kèm số ms tính từ lúc server nhận yêu cầu.
    */
   generatePlanStream: async (
-    payload: { budget_vnd?: number; profile?: ApiProfile; locale?: 'vi' | 'en'; cook_dates?: string[] },
+    payload: { budget_vnd?: number; profile?: ApiProfile; locale?: 'vi' | 'en'; cook_dates?: string[]; ephemeral?: boolean },
     onStep: (e: { step: PlanStepId; status: 'start' | 'done'; ms: number }) => void,
   ): Promise<ApiWeeklyPlan> => {
     const res = await fetch('/api/plan/generate', {
