@@ -13,6 +13,28 @@ Savory biến **ngân sách ăn uống mỗi tuần** thành **thực đơn 7 ng
 
 ---
 
+## Định hướng Đề bài & Phạm vi Người dùng
+
+### 1. Gắn kết đề bài *Imagine the Future Workspace (Human Centered. AI Powered)*
+
+Savory trả lời trực diện cả 4 trụ cột của đề bài bằng một **sản phẩm hoàn chỉnh dùng được ngay hôm nay**:
+
+- **Thay đổi cách con người mua sắm, thanh toán & quản lý tài chính:** Biến khoản chi tiêu thiết yếu lặp lại mỗi tuần (ăn uống — thường chiếm 30–40% chi tiêu sinh hoạt) từ cảm tính sang quản trị chủ động bằng AI. Người dùng chỉ cần chốt ngân sách tuần, Savory AI tự gộp nguyên liệu theo quy cách đóng gói thật tại siêu thị (**Co.op Online & GO!**), người dùng duyệt thanh toán qua **MoMo** và tự động biến phần tiền dư sau khi đi chợ thành khoản tích lũy trong **sổ tiết kiệm MoMo**.
+- **Lấy con người làm trung tâm & Tự bảo vệ mình trên không gian số (*Human Centered*):**
+  - *Bảo vệ sức khỏe:* Bộ biên dịch dị ứng 2 lớp chặn tuyệt đối thành phần gây dị ứng/không thích (kể cả khi người dùng tự nhập tự do hay dị ứng ẩn trong nước chấm/gia vị).
+  - *Bảo vệ tài chính & quyền kiểm soát:* **Savory không giữ tiền và không tự rút tiền** — mọi giao dịch do người dùng tự duyệt trong MoMo, server tự tính giá từ dữ liệu siêu thị thật, chống ghi trùng idempotent, và luôn hiển thị hộp xác nhận hồ sơ minh bạch trước khi AI hành động.
+- **Thay đổi cách đội ngũ Fintech xây dựng & vận hành sản phẩm:** Ứng dụng AI sâu vào cả quy trình kỹ thuật (thu thập & hậu kiểm 362+ công thức chuẩn hóa, Semantic RAG trên `pgvector`, tối ưu ngân sách bậc thang `Pack-Elimination` sai số `0đ`, kiểm thử tự động 19 test cases), giúp đội ngũ tinh gọn 3 thành viên biến ý tưởng thành hệ thống chạy thực tế (live) ngay hôm nay.
+
+### 2. Phạm vi & Đối tượng người dùng (Target Users)
+
+Savory tập trung giải quyết bài toán cho **người dùng cá nhân & hộ gia đình (B2C)** tại đô thị Việt Nam, đồng thời tạo cầu nối mở rộng tới hệ sinh thái bán lẻ & Fintech:
+
+- **Người đi làm bận rộn & Sinh viên sống một mình / ở ghép (1–2 người):** ít thời gian nghĩ món, thiết bị bếp tối giản (nồi cơm điện, chảo chống dính, nồi chiên không dầu), cần kiểm soát chặt ngân sách tuần nhưng vẫn ăn đa dạng, đủ chất và không lãng phí đồ thừa.
+- **Gia đình trẻ (2–4 người, có trẻ nhỏ hoặc thành viên ăn kiêng/dị ứng):** cần tính khẩu phần linh hoạt (người lớn + trẻ em), đáp ứng 9 chế độ ăn (Eat Clean, Giàu đạm, Ăn chay/Thuần chay, Keto, Low-Carb, Địa Trung Hải, Ít đường), chặn tuyệt đối dị ứng và gom giỏ đi chợ siêu thị trong một lần đặt.
+- **Giá trị mở rộng cho đối tác hệ sinh thái (B2B2C lộ trình tích hợp MoMo):** Chuỗi siêu thị (**Co.op Online, GO!**) gia tăng đơn giỏ hàng tuần ổn định; hệ sinh thái **MoMo** tăng tần suất thanh toán nhu yếu phẩm hằng tuần và nuôi dưỡng thói quen gửi tiết kiệm định kỳ.
+
+---
+
 ## Dùng thử trực tuyến
 
 Tài liệu hướng dẫn ngắn gọn 1 trang A4 (kèm mã QR):
